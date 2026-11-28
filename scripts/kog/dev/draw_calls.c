@@ -1,6 +1,7 @@
 // Counts the OpenGL draw calls and texture binds per frame of a process and writes "frames draws binds" to the file named by
 // DRAW_CALLS_FILE once a second (macOS interposer; the frame is a call of SDL_GL_SwapWindow).
 // cc -dynamiclib -undefined dynamic_lookup -framework OpenGL -o libdraw_calls.dylib draw_calls.c
+#define GL_SILENCE_DEPRECATION
 #include <OpenGL/gl3.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -49,6 +50,7 @@ INTERPOSE(CountedBindTexture, glBindTexture);
 
 static void *Writer(void *pArg)
 {
+	(void)pArg;
 	const char *pPath = getenv("DRAW_CALLS_FILE");
 	if(!pPath)
 		return NULL;
