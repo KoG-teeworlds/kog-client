@@ -398,8 +398,8 @@ bool VerifyChallenge(const uint8_t (&aPublicKey)[PUBLIC_KEY_SIZE], const char *p
 
 size_t BuildRegisterMessage(uint8_t *pOut, size_t OutSize, const char *pDeviceName)
 {
-	const size_t PrefixLength = str_length(REGISTER_PREFIX) + 1; // includes the 0 byte
-	const size_t NameLength = str_length(pDeviceName);
+	const size_t PrefixLength = static_cast<size_t>(str_length(REGISTER_PREFIX)) + 1; // includes the 0 byte
+	const size_t NameLength = static_cast<size_t>(str_length(pDeviceName));
 	if(NameLength == 0 || PrefixLength + NameLength > OutSize)
 		return 0;
 	mem_copy(pOut, REGISTER_PREFIX, PrefixLength);

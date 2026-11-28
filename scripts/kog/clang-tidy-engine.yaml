@@ -1,7 +1,7 @@
 # The checks of scripts/kog/check_engine.sh, for the files of KoG_STRICT_SOURCES in CMakeLists.txt.
 # They come on top of the repository's .clang-tidy (which CI applies to the whole tree), so nothing here has to hold for
 # files of upstream.
-InheritParentConfig: true
+InheritParentConfig: false
 HeaderFilterRegex: '/kog_[^/]*$'
 Checks: >
   bugprone-*,
