@@ -2545,6 +2545,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_notice_wire.cpp
   kog_notice_wire.h
   kog_notices.h
+  kog_pacing.h
   kog_protocol.h
   kog_quests.h
   kog_trust.cpp
@@ -3729,6 +3730,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_motion_test.cpp
     kog_notice_wire_test.cpp
     kog_notices_test.cpp
+    kog_pacing_test.cpp
     kog_quests_test.cpp
     kog_style_test.cpp
     kog_trust_test.cpp
