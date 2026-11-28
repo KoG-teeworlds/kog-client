@@ -50,6 +50,7 @@
 #include "components/infomessages.h"
 #include "components/items.h"
 #include "components/key_binder.h"
+#include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
 #include "components/kog/kog_login.h"
 #include "components/kog/kog_notices.h"
@@ -238,6 +239,7 @@ public:
 	KogQuests::CList m_KogQuests;
 	CKogNotices m_KogNotices;
 	CKogTrust m_KogTrust;
+	CKogAttest m_KogAttest;
 	CTrails m_Trails;
 	CPet m_Pet;
 	CPlayerIndicator m_PlayerIndicator;
@@ -731,6 +733,7 @@ public:
 	void KogServerHello(CUnpacker *pUnpacker) override { m_KogHello.OnServerHello(pUnpacker); }
 	void KogLoginChallenge(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginChallenge(pUnpacker); }
 	void KogLoginResult(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginResult(pUnpacker); }
+	void KogAttestChallenge(CUnpacker *pUnpacker) override { m_KogAttest.OnChallenge(pUnpacker); }
 	void KogNotice(CUnpacker *pUnpacker) override { m_KogNotices.OnNotice(pUnpacker); }
 	int ClientVersion7() const override;
 
