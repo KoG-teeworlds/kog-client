@@ -3,7 +3,6 @@
 # files of upstream.
 InheritParentConfig: true
 HeaderFilterRegex: '/kog_[^/]*$'
-ExcludeHeaderFilterRegex: '^$'
 Checks: >
   bugprone-*,
   -bugprone-easily-swappable-parameters,
