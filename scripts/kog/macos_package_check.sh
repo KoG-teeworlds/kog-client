@@ -29,6 +29,9 @@ fi
 exe=$(find "$work/app/Contents/MacOS" -type f -perm -100 | head -n 1)
 export HOME="$work/home" SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
 mkdir -p "$HOME"
+# From / like Finder: in the checkout the data/ of the repository would be found and hide an app that misses its own.
+# Every path from here on is absolute.
+cd / || exit 1
 env -i HOME="$HOME" PATH=/usr/bin:/bin SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
   "$exe" "cl_save_settings 0" "stdout_output_level 1" > "$work/out.txt" 2>&1 &
 pid=$!
@@ -42,6 +45,11 @@ echo "--- output"
 head -n 30 "$work/out.txt"
 if grep -E 'dyld|Library not loaded|image not found|Symbol not found' "$work/out.txt"; then
   echo "macos package check: the app does not load" >&2
+  exit 1
+fi
+# Asks for the line and does not look for an error, so an app that was killed or wrote nothing fails as well.
+if ! grep -q "added path '\$DATADIR'" "$work/out.txt"; then
+  echo "macos package check: the app did not find its data directory (the window would stay grey)" >&2
   exit 1
 fi
 echo "macos package check: started ok"
