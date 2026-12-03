@@ -3551,6 +3551,15 @@ void CClient::Run()
 			const int PaceMaxRate = RefreshRate && GfxRefreshRate ? std::min(RefreshRate, GfxRefreshRate) : std::max(RefreshRate, GfxRefreshRate);
 			if(Paced)
 			{
+				if(Pacing.DisplayQueryDue(Now))
+				{
+					// The display the window is on now; gfx_screen_refresh_rate is the saved fullscreen mode.
+					const int Screen = m_pGraphics->GetWindowScreen();
+					CVideoMode Mode{};
+					if(Screen >= 0)
+						m_pGraphics->GetCurrentVideoMode(Mode, Screen);
+					Pacing.SetDisplayRate(Mode.m_RefreshRate, Now, time_freq());
+				}
 				RenderDue = Pacing.RenderDue(Now, PaceWindow);
 				AsyncRenderOld = false;
 			}
@@ -3587,18 +3596,24 @@ void CClient::Run()
 				if(Paced)
 					Pacing.Rendered(Now, time_freq(), PaceWindow, PaceMaxRate);
 			}
+			// Paced, the pace alone decides when to wake: it already takes cl_refresh_rate and gfx_refresh_rate as limits, and
+			// their own deadlines, which only move when a frame of theirs is drawn, would lie in the past and make the wait spin.
 			if(Paced)
+			{
 				WakeTime = Pacing.WakeTime(time_get(), time_freq(), PaceWindow);
-
-			// Wake up for the next update or frame, whichever comes first. While playing, also wake up for
-			// the next prediction tick to send its input without delay, unless the window is inactive or
-			// the loop is not rate limited at all.
-			if(RefreshRate)
-				WakeTime = NextUpdateTime;
-			if(IsRenderActive && GfxRefreshRate)
-				WakeTime = std::min(WakeTime, NextRenderTime);
-			if(State() == IClient::STATE_ONLINE && m_aPredTick[g_Config.m_ClDummy] > 0 && !Inactive && WakeTime != std::numeric_limits<int64_t>::max())
-				WakeTime = std::min(WakeTime, Now + (m_aPredTick[g_Config.m_ClDummy] * time_freq() / GameTickSpeed() - m_PredictedTime.Get(Now)));
+			}
+			else
+			{
+				// Wake up for the next update or frame, whichever comes first. While playing, also wake up for
+				// the next prediction tick to send its input without delay, unless the window is inactive or
+				// the loop is not rate limited at all.
+				if(RefreshRate)
+					WakeTime = NextUpdateTime;
+				if(IsRenderActive && GfxRefreshRate)
+					WakeTime = std::min(WakeTime, NextRenderTime);
+				if(State() == IClient::STATE_ONLINE && m_aPredTick[g_Config.m_ClDummy] > 0 && !Inactive && WakeTime != std::numeric_limits<int64_t>::max())
+					WakeTime = std::min(WakeTime, Now + (m_aPredTick[g_Config.m_ClDummy] * time_freq() / GameTickSpeed() - m_PredictedTime.Get(Now)));
+			}
 		}
 
 		AutoScreenshot_Cleanup();

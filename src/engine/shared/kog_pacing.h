@@ -18,18 +18,36 @@ enum class EWindow
 	HIDDEN,
 };
 
+// A focused window draws at the refresh rate of its display, so the cursor and the menu background move as smoothly as the
+// screen can show them (a fixed 60 judders on a 120, 144 or 180 Hz display). RATE_FOCUSED is used while the display rate
+// is unknown, RATE_FOCUSED_MAX bounds a display that reports nonsense.
 constexpr int RATE_FOCUSED = 60;
+constexpr int RATE_FOCUSED_MAX = 500;
 constexpr int RATE_UNFOCUSED = 30;
 // While hidden nothing is drawn; the loop still wakes this often (in milliseconds) to serve the network, jobs and downloads.
 constexpr int HIDDEN_WAKE_MS = 250;
+// The window can move to another display and a display can change its rate, so the loop asks for the rate again this often
+// (in milliseconds) and not every frame.
+constexpr int DISPLAY_QUERY_MS = 1000;
 
 class CPacing
 {
 	int64_t m_NextRender = 0;
+	int64_t m_NextDisplayQuery = 0;
+	int m_DisplayRate = 0;
 	bool m_RedrawRequested = true;
 	EWindow m_LastWindow = EWindow::FOCUSED;
 
 public:
+	[[nodiscard]] bool DisplayQueryDue(int64_t Now) const { return Now >= m_NextDisplayQuery; }
+
+	// Rate is the refresh rate of the window's display in Hz, 0 or less when unknown.
+	void SetDisplayRate(int Rate, int64_t Now, int64_t Freq)
+	{
+		m_DisplayRate = Rate > 0 ? std::min(Rate, RATE_FOCUSED_MAX) : 0;
+		m_NextDisplayQuery = Now + Freq * DISPLAY_QUERY_MS / 1000;
+	}
+
 	[[nodiscard]] bool RenderDue(int64_t Now, EWindow Window) const
 	{
 		if(Window == EWindow::HIDDEN)
@@ -57,7 +75,12 @@ public:
 
 	void RequestRedraw() { m_RedrawRequested = true; }
 
-	[[nodiscard]] static int RateOf(EWindow Window) { return Window == EWindow::FOCUSED ? RATE_FOCUSED : RATE_UNFOCUSED; }
+	[[nodiscard]] int RateOf(EWindow Window) const
+	{
+		if(Window != EWindow::FOCUSED)
+			return RATE_UNFOCUSED;
+		return m_DisplayRate > 0 ? m_DisplayRate : RATE_FOCUSED;
+	}
 };
 } // namespace KogPacing
 
