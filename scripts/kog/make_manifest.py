@@ -264,4 +264,5 @@ def main():
     {"draft": cmd_draft, "finalize": cmd_finalize, "halt": cmd_halt, "newer": cmd_newer, "check": cmd_check}[args.command](args)
 
 
-main()
+if __name__ == "__main__":
+    main()
