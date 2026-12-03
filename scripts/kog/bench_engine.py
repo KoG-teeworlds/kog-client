@@ -14,8 +14,10 @@ Per scene and run, three measurements, each in its own run of the client with a 
               of the frames is dropped). The loop of the client draws every frame under `benchmark_quit`, so this is the cost
               of drawing and not of waiting.
   allocations malloc, calloc and realloc per frame in steady state (scripts/kog/dev/malloc_count.c), same setup.
-  idle        the window as the player has it: default frame limit and vsync, no benchmark. CPU percent of one core and
-              context switches (the wakeups) per second over `--seconds`, and the frames per second drawn. Only for `menu`.
+  idle        the window as the player has it: default frame limit and vsync, no benchmark, except that the menu is held
+              at 60 frames per second (`gfx_refresh_rate 60`): it follows the refresh rate of the display, and the limits
+              have to hold on any display. CPU percent of one core and context switches (the wakeups) per second over
+              `--seconds`, and the frames per second drawn. Only for `menu`.
 
 With --check the medians over the runs are compared with scripts/kog/bench_engine_limits.json and the script exits 1 when one is
 above its limit. docs/CLIENT-ENGINE.md says how the limits are chosen.
@@ -33,6 +35,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = "gfx_fullscreen 0;gfx_screen_width 1280;gfx_screen_height 720;snd_enable 0;cl_save_settings 0;cl_show_welcome 0;cl_menu_map \"auto\""
 UNCAPPED = BASE + ";gfx_vsync 0;cl_refresh_rate 0;cl_refresh_rate_inactive 0"
+IDLE = BASE + ";gfx_refresh_rate 60"
 
 SCENES = {
     "menu": {},
@@ -89,7 +92,7 @@ def idle(client, env_extra, seconds):
         library = build("frame_count.c", "libframe_count", home)
         counter = os.path.join(home, "frames")
         env = dict(os.environ, HOME=home, DYLD_INSERT_LIBRARIES=library, FRAME_COUNT_FILE=counter, **env_extra)
-        process = subprocess.Popen([client, BASE], env=env, cwd=home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen([client, IDLE], env=env, cwd=home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             time.sleep(10)
             before = int(open(counter).read())
