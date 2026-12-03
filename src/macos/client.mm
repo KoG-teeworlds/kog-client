@@ -2,22 +2,23 @@
 
 extern "C" int TWMain(int argc, const char **argv);
 
-static BOOL IsRunningInsideDDNetApp(void)
+// True when the binary runs from an app bundle, whatever the bundle or its folder is called: the bundle used to be
+// recognised by the name DDNet.app, so KoG-Client.app never found its data and showed a grey window. A binary started
+// from the build directory has no Info.plist, so it keeps its working directory.
+static BOOL IsRunningInsideAppBundle(void)
 {
-	NSBundle *bundle = [NSBundle mainBundle];
-	if(!bundle)
+	NSBundle *pBundle = [NSBundle mainBundle];
+	if(!pBundle)
 		return NO;
-	NSString *bundlePath = [bundle bundlePath];
-	if(!bundlePath)
-		return NO;
-	return [[bundlePath lastPathComponent] isEqualToString:@"DDNet.app"];
+	id pPackageType = [pBundle objectForInfoDictionaryKey:@"CFBundlePackageType"];
+	return [pPackageType isKindOfClass:[NSString class]] && [pPackageType isEqualToString:@"APPL"];
 }
 
 int main(int argc, const char **argv)
 {
 	BOOL FinderLaunch = argc >= 2 && !strncmp(argv[1], "-psn", 4);
 
-	if(IsRunningInsideDDNetApp())
+	if(IsRunningInsideAppBundle())
 	{
 		NSString *pResourcePath = [[NSBundle mainBundle] resourcePath];
 		if(!pResourcePath)
