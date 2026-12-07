@@ -9,19 +9,19 @@
 
 // BEGIN stable
 static const char *const KOG_MASTER_STABLE_ROOT_KEYS[] = {"", ""};
-#define KOG_MASTER_STABLE_URL "https://master.client.kog.tw/v1/stable/servers"
+#define KOG_MASTER_STABLE_URL "https://master.kog.tw/v1/stable/servers"
 #define KOG_MASTER_STABLE_MIRROR_URL "https://client.kog.tw/list/stable/servers.json"
 // END stable
 
 // BEGIN canary
 static const char *const KOG_MASTER_CANARY_ROOT_KEYS[] = {"", ""};
-#define KOG_MASTER_CANARY_URL "https://master.client.canary.kog.tw/v1/canary/servers"
+#define KOG_MASTER_CANARY_URL "https://master.canary.kog.tw/v1/canary/servers"
 #define KOG_MASTER_CANARY_MIRROR_URL "https://client.kog.tw/list/canary/servers.json"
 // END canary
 
 // BEGIN dev
 static const char *const KOG_MASTER_DEV_ROOT_KEYS[] = {"", ""};
-#define KOG_MASTER_DEV_URL "https://master.client.dev.kog.tw/v1/dev/servers"
+#define KOG_MASTER_DEV_URL "https://master.dev.kog.tw/v1/dev/servers"
 #define KOG_MASTER_DEV_MIRROR_URL "https://client.kog.tw/list/dev/servers.json"
 // END dev
 

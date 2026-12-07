@@ -28,10 +28,10 @@ constexpr int64_t MIN_TRY_SECONDS = 5 * 60;
 const char *MasterHost()
 {
 	if(str_comp(KOG_CLIENT_CHANNEL, "canary") == 0)
-		return "master.client.canary.kog.tw";
+		return "master.canary.kog.tw";
 	if(str_comp(KOG_CLIENT_CHANNEL, "dev") == 0)
-		return "master.client.dev.kog.tw";
-	return "master.client.kog.tw";
+		return "master.dev.kog.tw";
+	return "master.kog.tw";
 }
 
 const char *MirrorChannel()

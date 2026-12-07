@@ -48,7 +48,7 @@ ignored. A change of the anchor is therefore a client release, like a change of 
 Where the client looks, in this order, until one gives a verified file:
 
 1. `cl_kog_trust_url`, if set (https and a `*.kog.tw` host, the rule of the login hosts; it never changes the pinned keys);
-2. the master server of the environment: `https://master.client.kog.tw/list/trust.json` (stable), `master.client.canary.kog.tw`, `master.client.dev.kog.tw`;
+2. the master server of the environment: `https://master.kog.tw/list/trust.json` (stable), `master.canary.kog.tw`, `master.dev.kog.tw`;
 3. the mirror: `https://client.kog.tw/list/<channel>/trust.json`.
 
 Until the master server exists, step 2 does not answer and the mirror is used. The client does not care which host served
