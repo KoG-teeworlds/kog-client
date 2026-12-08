@@ -1,7 +1,8 @@
 # Homebrew tap for macOS
 
-Status: the kog-client part is built: the generator `scripts/kog/make_cask.py` with its template and test, and the jobs
-`tap` and `tap-push` in `kog-canary.yml` and `kog-dev.yml` behind `KOG_TAP_MODE` (section 8). Not built: the tap repository,
+Status: the kog-client part is built: the generator `scripts/kog/make_cask.py` with its template and test, the job `tap`
+in `kog-canary.yml` and `kog-dev.yml` and the job `tap-push` in `kog-canary.yml`, behind `KOG_TAP_MODE` (section 8). Not
+built: the tap repository,
 its CI and README, the deploy key and the environment `tap-publish` (infra-github), and the site. Written on 2026-11-24,
 updated on 2026-12-03 with what Homebrew 7.0.15 said about the cask (section 4). Client side only: the site copy is described
 here, the site and the tap repository are made in their own repositories.
@@ -139,8 +140,9 @@ is kept next to it. No value is typed twice.
 Where it runs: a job `tap` in `kog-canary.yml` and `kog-dev.yml`, `needs: sign`, so only after signing, verification
 (`verify_release.sh`: attestation, immutability, hashes) and publication. It has no secret: it makes the cask, compares it
 with the cask on `main` of the tap if there is one, and keeps it as the artifact `cask-<version>`. A second job `tap-push`
-(only with `KOG_TAP_MODE` `on`, environment `tap-publish`) takes that artifact and runs `scripts/kog/push_cask.sh`, so the
-deploy key is only in a job that runs no generator. For stable the signing is in `kog-client-updates`; see open question 3.
+in `kog-canary.yml` (only with `KOG_TAP_MODE` `on`, environment `tap-publish`) takes that artifact and runs
+`scripts/kog/push_cask.sh`, so the deploy key is only in a job that runs no generator. `kog-dev.yml` has no `tap-push`: dev
+stays at `dry-run` (section 8), one repository variable could not keep it there while canary is `on`. For stable the signing is in `kog-client-updates`; see open question 3.
 
 What was checked on 2026-12-03 (macOS, Homebrew 7.0.15), with the cask made from the published canary-56 manifest and its
 signature checked against the canary keys of the header:
@@ -253,7 +255,8 @@ Switch: repository variable `KOG_TAP_MODE` of kog-client with the values `off`, 
 - `dry-run`: the job makes the cask, runs the unit checks and uploads the cask as a workflow artifact. It pushes nothing.
 - `on`: the job pushes the branch.
 
-Default: `dry-run` until one cask has passed the tap CI, then `on` for canary and `dry-run` for dev. The owner sets it with
+Default: `dry-run` until one cask has passed the tap CI, then `on` for canary and `dry-run` for dev. `KOG_TAP_MODE` is one
+variable for both workflows, so dev has no push job: there `on` acts as `dry-run`. The owner sets it with
 `gh variable set KOG_TAP_MODE --body off --repo KoG-teeworlds/kog-client`; this is an owner command and never appears on the
 public pages. The site follows the same value (open question 6).
 
@@ -273,7 +276,7 @@ stays. A player who moves from canary to stable uninstalls one and installs the 
 2. kog-client: `make_cask.py`, its template and test, in `kog-checks.yml`. Dry run against the published canary manifest.
    **Done** (the dry run: section 4).
 3. kog-client: the `tap` job in `kog-canary.yml` (and `kog-dev.yml`) behind the switch; tap repository: `verify.yml` and
-   README. Switch `dry-run`, then `on` after one good run. **The kog-client part is done** (`tap`, `tap-push`,
+   README. Switch `dry-run`, then `on` after one good run. **The kog-client part is done** (`tap`, `tap-push` for canary,
    `push_cask.sh`); it runs in `dry-run` before step 1, because that needs nothing. `on` needs step 1 and the tap files.
 4. Site: the macOS tab (section 7).
 5. Stable cask when the first stable release is signed.
