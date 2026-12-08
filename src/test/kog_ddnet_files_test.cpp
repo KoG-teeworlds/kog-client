@@ -19,16 +19,16 @@
 
 namespace
 {
-	// A folder of this client and a DDNet folder next to each other, removed again at the end.
-	class CFolders
+	// A folder of this client and a DDNet folder next to each other, removed again after each test.
+	class CKogDdnetFilesTest : public ::testing::Test
 	{
-	public:
+	protected:
 		CTestInfo m_Info;
 		char m_aSave[IO_MAX_PATH_LENGTH] = "";
 		char m_aDDNet[IO_MAX_PATH_LENGTH] = "";
 		std::vector<std::string> m_vCreated;
 
-		CFolders()
+		void SetUp() override
 		{
 			m_Info.Filename(m_aSave, sizeof(m_aSave), ".save");
 			m_Info.Filename(m_aDDNet, sizeof(m_aDDNet), ".ddnet");
@@ -36,7 +36,8 @@ namespace
 			MakeDir(m_aDDNet);
 		}
 
-		~CFolders()
+		// TearDown, not a destructor: in a destructor clang-tidy 15 of CI reports bugprone-exception-escape for this loop
+		void TearDown() override
 		{
 			// a file written twice is in the list twice: only what is still there is removed
 			for(auto It = m_vCreated.rbegin(); It != m_vCreated.rend(); ++It)
@@ -97,14 +98,13 @@ namespace
 	}
 } // namespace
 
-TEST(KogDdnetFiles, TheDDNetFolderIsSearchedLast)
+TEST_F(CKogDdnetFilesTest, TheDDNetFolderIsSearchedLast)
 {
-	CFolders Folders;
-	Folders.MakeDir(Folders.Path(Folders.m_aDDNet, "skins").c_str());
-	Folders.Write(Folders.m_aDDNet, "skins/ddnet_only.png", "ddnet skin");
-	Folders.Write(Folders.m_aDDNet, "settings_ddnet.cfg", "player_name ddnet");
-	Folders.Write(Folders.m_aSave, "settings_ddnet.cfg", "player_name kog");
-	auto pStorage = Folders.Storage();
+	MakeDir(Path(m_aDDNet, "skins").c_str());
+	Write(m_aDDNet, "skins/ddnet_only.png", "ddnet skin");
+	Write(m_aDDNet, "settings_ddnet.cfg", "player_name ddnet");
+	Write(m_aSave, "settings_ddnet.cfg", "player_name kog");
+	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 
 	const int DDNet = pStorage->DDNetPath();
@@ -114,12 +114,11 @@ TEST(KogDdnetFiles, TheDDNetFolderIsSearchedLast)
 	EXPECT_EQ(ListedType(pStorage.get(), "skins", "ddnet_only.png"), DDNet);
 }
 
-TEST(KogDdnetFiles, NothingInTheDDNetFolderChanges)
+TEST_F(CKogDdnetFilesTest, NothingInTheDDNetFolderChanges)
 {
-	CFolders Folders;
-	Folders.MakeDir(Folders.Path(Folders.m_aDDNet, "demos").c_str());
-	Folders.Write(Folders.m_aDDNet, "demos/run.demo", "demo");
-	auto pStorage = Folders.Storage();
+	MakeDir(Path(m_aDDNet, "demos").c_str());
+	Write(m_aDDNet, "demos/run.demo", "demo");
+	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 	const int DDNet = pStorage->DDNetPath();
 
@@ -127,23 +126,22 @@ TEST(KogDdnetFiles, NothingInTheDDNetFolderChanges)
 	EXPECT_FALSE(pStorage->RenameFile("demos/run.demo", "demos/renamed.demo", DDNet));
 	EXPECT_FALSE(pStorage->RemoveFolder("demos", DDNet));
 	EXPECT_FALSE(pStorage->CreateFolder("made", DDNet));
-	EXPECT_NE(fs_is_file(Folders.Path(Folders.m_aDDNet, "demos/run.demo").c_str()), 0);
-	EXPECT_EQ(fs_is_file(Folders.Path(Folders.m_aDDNet, "demos/renamed.demo").c_str()), 0);
-	EXPECT_EQ(fs_is_dir(Folders.Path(Folders.m_aDDNet, "made").c_str()), 0);
+	EXPECT_NE(fs_is_file(Path(m_aDDNet, "demos/run.demo").c_str()), 0);
+	EXPECT_EQ(fs_is_file(Path(m_aDDNet, "demos/renamed.demo").c_str()), 0);
+	EXPECT_EQ(fs_is_dir(Path(m_aDDNet, "made").c_str()), 0);
 
 	IOHANDLE File = pStorage->OpenFile("written.txt", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_NE(File, nullptr);
 	io_close(File);
-	Folders.m_vCreated.push_back(Folders.Path(Folders.m_aSave, "written.txt"));
-	EXPECT_NE(fs_is_file(Folders.Path(Folders.m_aSave, "written.txt").c_str()), 0);
-	EXPECT_EQ(fs_is_file(Folders.Path(Folders.m_aDDNet, "written.txt").c_str()), 0);
+	m_vCreated.push_back(Path(m_aSave, "written.txt"));
+	EXPECT_NE(fs_is_file(Path(m_aSave, "written.txt").c_str()), 0);
+	EXPECT_EQ(fs_is_file(Path(m_aDDNet, "written.txt").c_str()), 0);
 }
 
-TEST(KogDdnetFiles, TheSwitchTakesTheFolderOut)
+TEST_F(CKogDdnetFilesTest, TheSwitchTakesTheFolderOut)
 {
-	CFolders Folders;
-	Folders.Write(Folders.m_aDDNet, "ddnet_only.txt", "x");
-	auto pStorage = Folders.Storage();
+	Write(m_aDDNet, "ddnet_only.txt", "x");
+	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 	const int Paths = pStorage->NumPaths();
 	EXPECT_TRUE(pStorage->FileExists("ddnet_only.txt", IStorage::TYPE_ALL));
@@ -156,21 +154,20 @@ TEST(KogDdnetFiles, TheSwitchTakesTheFolderOut)
 	EXPECT_EQ(pStorage->NumPaths(), Paths - 1);
 }
 
-TEST(KogDdnetFiles, ImportRunsTheDDNetFilesAndKeepsCopies)
+TEST_F(CKogDdnetFilesTest, ImportRunsTheDDNetFilesAndKeepsCopies)
 {
-	CFolders Folders;
-	Folders.Write(Folders.m_aSave, "settings_ddnet.cfg", "player_name kog");
-	Folders.Write(Folders.m_aSave, "tclient_profiles.cfg", "add_profile kog\n");
-	Folders.Write(Folders.m_aSave, "tclient_chatbinds.cfg", "\n");
-	Folders.Write(Folders.m_aSave, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n");
-	Folders.Write(Folders.m_aDDNet, "settings_ddnet.cfg", "player_name ddnet");
-	Folders.Write(Folders.m_aDDNet, "settings_tclient.cfg", "tc_setting 1");
-	Folders.Write(Folders.m_aDDNet, "tclient_profiles.cfg", "add_profile kog\r\nadd_profile ddnet\r\nadd_profile ddnet\r\n");
-	Folders.Write(Folders.m_aDDNet, "tclient_chatbinds.cfg", "add_chatbind ddnet");
-	Folders.Write(Folders.m_aDDNet, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n\nadd_war_entry 0 \"someone\"\n");
+	Write(m_aSave, "settings_ddnet.cfg", "player_name kog");
+	Write(m_aSave, "tclient_profiles.cfg", "add_profile kog\n");
+	Write(m_aSave, "tclient_chatbinds.cfg", "\n");
+	Write(m_aSave, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n");
+	Write(m_aDDNet, "settings_ddnet.cfg", "player_name ddnet");
+	Write(m_aDDNet, "settings_tclient.cfg", "tc_setting 1");
+	Write(m_aDDNet, "tclient_profiles.cfg", "add_profile kog\r\nadd_profile ddnet\r\nadd_profile ddnet\r\n");
+	Write(m_aDDNet, "tclient_chatbinds.cfg", "add_chatbind ddnet");
+	Write(m_aDDNet, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n\nadd_war_entry 0 \"someone\"\n");
 	for(const char *pName : {"settings_ddnet.cfg", "tclient_profiles.cfg", "tclient_chatbinds.cfg", "tclient_warlist.cfg"})
-		Folders.m_vCreated.push_back(Folders.Path(Folders.m_aSave, (std::string(pName) + KogDdnetImport::BACKUP_SUFFIX).c_str()));
-	auto pStorage = Folders.Storage();
+		m_vCreated.push_back(Path(m_aSave, (std::string(pName) + KogDdnetImport::BACKUP_SUFFIX).c_str()));
+	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 	const int DDNet = pStorage->DDNetPath();
 
@@ -202,18 +199,17 @@ TEST(KogDdnetFiles, ImportRunsTheDDNetFilesAndKeepsCopies)
 	EXPECT_FALSE(pStorage->FileExists("settings_tclient.cfg.before-ddnet-import", IStorage::TYPE_SAVE)) << "nothing to keep";
 
 	// a second import keeps the first copy, so the settings from before any import are not lost
-	Folders.Write(Folders.m_aSave, "settings_ddnet.cfg", "player_name changed");
+	Write(m_aSave, "settings_ddnet.cfg", "player_name changed");
 	vRun.clear();
 	EXPECT_EQ(KogDdnetImport::Run(pStorage.get(), ExecuteFile, ExecuteLine, Save), 5);
 	EXPECT_EQ(ReadText(pStorage.get(), "settings_ddnet.cfg.before-ddnet-import", IStorage::TYPE_SAVE), "player_name kog");
 }
 
-TEST(KogDdnetFiles, ImportSkipsAListWithNothingNew)
+TEST_F(CKogDdnetFilesTest, ImportSkipsAListWithNothingNew)
 {
-	CFolders Folders;
-	Folders.Write(Folders.m_aSave, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n");
-	Folders.Write(Folders.m_aDDNet, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\r\n");
-	auto pStorage = Folders.Storage();
+	Write(m_aSave, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\n");
+	Write(m_aDDNet, "tclient_warlist.cfg", "update_war_group 0 \"enemy\"\r\n");
+	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 	int Calls = 0;
 	EXPECT_EQ(KogDdnetImport::Run(
