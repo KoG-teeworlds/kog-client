@@ -11,6 +11,7 @@ jobs:
   guard:
     name: Only a checked head of main
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       checks: read
@@ -47,6 +48,7 @@ jobs:
   release:
     needs: package
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
