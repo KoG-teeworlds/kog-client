@@ -91,7 +91,7 @@ int KogDdnetImport::Run(IStorage *pStorage, const FExecuteFile &ExecuteFile, con
 	const int DDNetPath = pStorage->DDNetPath();
 	if(DDNetPath < 0)
 	{
-		log_error("kog", "there is no DDNet folder to import settings from (or cl_kog_ddnet_files is 0)");
+		log_error("kog", "there is no DDNet folder to import settings from, or cl_kog_ddnet_files is 0 (set it to 1 and restart first)");
 		return -1;
 	}
 	int Imported = 0;

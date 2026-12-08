@@ -138,20 +138,29 @@ TEST_F(CKogDdnetFilesTest, NothingInTheDDNetFolderChanges)
 	EXPECT_EQ(fs_is_file(Path(m_aDDNet, "written.txt").c_str()), 0);
 }
 
-TEST_F(CKogDdnetFilesTest, TheSwitchTakesTheFolderOut)
+TEST_F(CKogDdnetFilesTest, TheSwitchTakesTheFolderOutAndBack)
 {
 	Write(m_aDDNet, "ddnet_only.txt", "x");
 	auto pStorage = Storage();
 	ASSERT_NE(pStorage, nullptr);
 	const int Paths = pStorage->NumPaths();
+	const int DDNet = pStorage->DDNetPath();
 	EXPECT_TRUE(pStorage->FileExists("ddnet_only.txt", IStorage::TYPE_ALL));
 
-	pStorage->RemoveDDNetPath();
+	pStorage->UseDDNetPath(false);
 	EXPECT_EQ(pStorage->DDNetPath(), -1);
 	EXPECT_EQ(pStorage->NumPaths(), Paths - 1);
 	EXPECT_FALSE(pStorage->FileExists("ddnet_only.txt", IStorage::TYPE_ALL));
-	pStorage->RemoveDDNetPath();
+	pStorage->UseDDNetPath(false);
 	EXPECT_EQ(pStorage->NumPaths(), Paths - 1);
+
+	// a stable build starts without the folder and puts it back once the settings say so: last, with the same type
+	pStorage->UseDDNetPath(true);
+	EXPECT_EQ(pStorage->DDNetPath(), DDNet);
+	EXPECT_EQ(pStorage->NumPaths(), Paths);
+	EXPECT_TRUE(pStorage->FileExists("ddnet_only.txt", IStorage::TYPE_ALL));
+	pStorage->UseDDNetPath(true);
+	EXPECT_EQ(pStorage->NumPaths(), Paths);
 }
 
 TEST_F(CKogDdnetFilesTest, ImportRunsTheDDNetFilesAndKeepsCopies)
@@ -226,6 +235,8 @@ TEST(KogDdnetFiles, ImportWithoutADDNetFolderDoesNothing)
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
 	EXPECT_EQ(pStorage->DDNetPath(), -1);
+	pStorage->UseDDNetPath(true);
+	EXPECT_EQ(pStorage->DDNetPath(), -1) << "no DDNet folder, nothing to put in";
 	int Calls = 0;
 	EXPECT_EQ(KogDdnetImport::Run(
 			  pStorage.get(), [&](const char *, int) { return ++Calls > 0; }, [&](const char *) { ++Calls; }, [&]() { return ++Calls > 0; }),

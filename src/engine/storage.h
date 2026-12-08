@@ -76,8 +76,9 @@ public:
 	// KoG: the user folder of DDNet, searched after every other path and never written to (docs/DDNET-FILES.md).
 	// The type of that path, or -1 when there is none.
 	virtual int DDNetPath() const = 0;
-	// Takes the DDNet folder out of the search (cl_kog_ddnet_files 0). Only before anything was listed: types change.
-	virtual void RemoveDDNetPath() = 0;
+	// Puts the DDNet folder into the search as the last path, or takes it out (cl_kog_ddnet_files). Only before anything
+	// was listed: types change.
+	virtual void UseDDNetPath(bool Use) = 0;
 
 	static const char *FormatTmpPath(char *aBuf, unsigned BufSize, const char *pPath);
 };

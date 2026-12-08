@@ -31,7 +31,8 @@ class CStorage : public IStorage
 	char m_aDatadir[IO_MAX_PATH_LENGTH] = "";
 	char m_aCurrentdir[IO_MAX_PATH_LENGTH] = "";
 	char m_aBinarydir[IO_MAX_PATH_LENGTH] = "";
-	// KoG: the type of the user folder of DDNet, -1 without one (docs/DDNET-FILES.md)
+	// KoG: the user folder of DDNet, "" without one, and the type of its path, -1 while it is not searched (docs/DDNET-FILES.md)
+	char m_aDDNetDir[IO_MAX_PATH_LENGTH] = "";
 	int m_DDNetPath = -1;
 
 public:
@@ -56,9 +57,10 @@ public:
 			{
 				return false;
 			}
-			// KoG: skins, assets, maps, demos and, on a first start, the settings of DDNet; read only, searched last
-			if(InitializationType == EInitializationType::CLIENT)
-				AddPath("$DDNETDIR");
+			// KoG: skins, assets, maps, demos and, on a first start, the settings of DDNet; read only, searched last. Until the
+			// settings are loaded the default of the channel decides (cl_kog_ddnet_files)
+			if(InitializationType == EInitializationType::CLIENT && FindDDNetDirectory(nullptr))
+				UseDDNetPath(KOG_DDNET_FILES_DEFAULT != 0);
 		}
 
 		if(InitializationType == EInitializationType::BASIC)
@@ -240,13 +242,10 @@ public:
 		}
 		else if(!str_comp(pPath, "$DDNETDIR"))
 		{
-			char aDDNetDir[IO_MAX_PATH_LENGTH];
-			if(fs_storage_path("DDNet", aDDNetDir, sizeof(aDDNetDir)) != 0 || fs_is_dir(aDDNetDir) == 0)
-			{
-				log_info("storage", "no DDNet folder to read from");
+			if(m_DDNetPath >= 0 || !FindDDNetDirectory(nullptr))
 				return false;
-			}
-			return AddDDNetPath(aDDNetDir);
+			UseDDNetPath(true);
+			return m_DDNetPath >= 0;
 		}
 		else if(str_utf8_check(pPath))
 		{
@@ -269,16 +268,19 @@ public:
 		}
 	}
 
-	bool AddDDNetPath(const char *pDirectory)
+	// KoG: the user folder of DDNet, if there is one and it is not the client's own (a test passes its own folder)
+	bool FindDDNetDirectory(const char *pDirectory)
 	{
-		if(m_DDNetPath >= 0 || m_NumPaths >= MAX_PATHS || !str_comp(pDirectory, m_aUserdir))
+		if(pDirectory != nullptr)
+			str_copy(m_aDDNetDir, pDirectory);
+		else if(fs_storage_path("DDNet", m_aDDNetDir, sizeof(m_aDDNetDir)) != 0)
+			m_aDDNetDir[0] = '\0';
+		if(m_aDDNetDir[0] == '\0' || fs_is_dir(m_aDDNetDir) == 0 || !str_comp(m_aDDNetDir, m_aUserdir))
 		{
-			log_error("storage", "cannot add the DDNet folder '%s' as a path", pDirectory);
+			m_aDDNetDir[0] = '\0';
+			log_info("storage", "no DDNet folder to read from");
 			return false;
 		}
-		m_DDNetPath = m_NumPaths;
-		str_copy(m_aaStoragePaths[m_NumPaths++], pDirectory);
-		log_info("storage", "added path '$DDNETDIR' ('%s'), read only", pDirectory);
 		return true;
 	}
 
@@ -307,7 +309,11 @@ public:
 		char aImportDir[IO_MAX_PATH_LENGTH];
 		if(!fs_is_dir(m_aUserdir) && !fs_storage_path("DDNet", aImportDir, sizeof(aImportDir)) && fs_is_dir(aImportDir))
 		{
+#if KOG_DDNET_FILES_DEFAULT
 			log_info("storage", "No settings in \"%s\" yet: the settings of DDNet in \"%s\" are read at this start and saved here.", m_aUserdir, aImportDir);
+#else
+			log_info("storage", "No settings in \"%s\" yet. To use the files of DDNet in \"%s\": cl_kog_ddnet_files 1, restart, then kog_import_ddnet.", m_aUserdir, aImportDir);
+#endif
 		}
 #endif
 	}
@@ -918,15 +924,27 @@ public:
 		return m_DDNetPath;
 	}
 
-	void RemoveDDNetPath() override
+	void UseDDNetPath(bool Use) override
 	{
-		if(m_DDNetPath < 0)
-			return;
-		for(int i = m_DDNetPath; i + 1 < m_NumPaths; ++i)
-			str_copy(m_aaStoragePaths[i], m_aaStoragePaths[i + 1]);
-		m_NumPaths--;
-		m_DDNetPath = -1;
-		log_info("storage", "not reading the DDNet folder (cl_kog_ddnet_files 0)");
+		if(Use && m_DDNetPath < 0 && m_aDDNetDir[0] != '\0')
+		{
+			if(m_NumPaths >= MAX_PATHS)
+			{
+				log_error("storage", "cannot add the DDNet folder '%s' as a path", m_aDDNetDir);
+				return;
+			}
+			m_DDNetPath = m_NumPaths;
+			str_copy(m_aaStoragePaths[m_NumPaths++], m_aDDNetDir);
+			log_info("storage", "added path '$DDNETDIR' ('%s'), read only", m_aDDNetDir);
+		}
+		else if(!Use && m_DDNetPath >= 0)
+		{
+			for(int i = m_DDNetPath; i + 1 < m_NumPaths; ++i)
+				str_copy(m_aaStoragePaths[i], m_aaStoragePaths[i + 1]);
+			m_NumPaths--;
+			m_DDNetPath = -1;
+			log_info("storage", "not reading the DDNet folder (cl_kog_ddnet_files 0)");
+		}
 	}
 
 	void GetCompletePath(int Type, const char *pDir, char *pBuffer, unsigned BufferSize) override
@@ -1019,9 +1037,12 @@ std::unique_ptr<IStorage> CreateTempStorageWithDDNetPath(const char *pDirectory,
 		!pStorage->AddPath(pDirectory) ||
 		!pStorage->AddPath("$DATADIR") ||
 		!pStorage->AddPath("$CURRENTDIR") ||
-		!pStorage->AddDDNetPath(pDDNetDirectory))
+		!pStorage->FindDDNetDirectory(pDDNetDirectory))
 	{
 		return std::unique_ptr<IStorage>(nullptr);
 	}
+	pStorage->UseDDNetPath(true);
+	if(pStorage->DDNetPath() < 0)
+		return std::unique_ptr<IStorage>(nullptr);
 	return pStorage;
 }

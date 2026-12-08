@@ -1,5 +1,7 @@
 # Files of DDNet: skins, assets, maps, demos and settings
 
+Status: built. On by default in canary and dev builds, off by default in stable until it is switched on there (`Switch`).
+
 A player who comes from DDNet keeps what they have there: the client reads the user folder of DDNet, so skins, game,
 emoticon, particle, HUD and entity assets, maps, downloaded maps and demos are there without copying anything, and on the
 first start the settings, binds, profiles, chat binds and war list of DDNet are taken over. Nothing in the DDNet folder is
@@ -41,11 +43,16 @@ Only the client adds the path, and only with the standard paths: a `storage.cfg`
 
 ## Settings on the first start
 
-The settings files are looked up with the normal search. On a first start the client's folder has none, so the ones of
+In a canary or dev build: the settings files are looked up with the normal search. On a first start the client's folder has
+none, so the ones of
 DDNet are run: `settings_ddnet.cfg`, `settings_tclient.cfg`, `tclient_profiles.cfg`, `tclient_chatbinds.cfg`,
 `tclient_warlist.cfg` (whichever exist). When the client closes it saves its settings into its own folder, and from then on
 those are used. The log says so at the start: `No settings in "<KoG folder>" yet: the settings of DDNet in "<DDNet folder>"
 are read at this start and saved here.`
+
+In a stable build the switch is off by default, and on a first start there are no settings yet that could turn it on, so
+nothing of DDNet is read. The log says how to get it: `No settings in "<KoG folder>" yet. To use the files of DDNet in
+"<DDNet folder>": cl_kog_ddnet_files 1, restart, then kog_import_ddnet.`
 
 What follows from that:
 
@@ -77,13 +84,14 @@ kog_import_ddnet
   the first. To go back, rename the copies to the old names while the client is closed.
 - The settings are saved at once. Some (window size, fullscreen, sound device) only act after a restart.
 
-The import reads the DDNet folder even with `cl_kog_ddnet_files 0`, because it is asked for explicitly.
+The import reads the DDNet folder only while it is in the search: with `cl_kog_ddnet_files 0` it says so and changes
+nothing. Set the switch to 1, restart, then import.
 
 ## Switch
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `cl_kog_ddnet_files` | 1 | 0: from the next start the DDNet folder is not searched (`RemoveDDNetPath` after the settings are loaded). The settings were already read by then, which only matters on a first start, where the switch is still at its default |
+| `cl_kog_ddnet_files` | 1 in canary and dev, 0 in stable (`KOG_DDNET_FILES_DEFAULT`, like `KOG_LOGIN_DEFAULT`) | From the next start 1 searches the DDNet folder and 0 does not (`UseDDNetPath` after the settings are loaded). Until then the default of the channel decides, which only matters on a first start: a canary or dev build reads DDNet's settings then, a stable build does not |
 
 ## Code and merge points
 
@@ -91,8 +99,9 @@ New: `src/engine/shared/kog_ddnet_import.{h,cpp}` (the import, testable without 
 
 | Upstream file | Change | Size |
 | --- | --- | --- |
-| `src/engine/storage.h` | `DDNetPath()`, `RemoveDDNetPath()`, the test factory `CreateTempStorageWithDDNetPath` | 7 lines |
-| `src/engine/shared/storage.cpp` | `m_DDNetPath`, `$DDNETDIR` in `AddPath`, the path for the client in `Init`, `Writable()` in four functions, the two functions, the factory, the first start log line | about 80 lines |
+| `src/engine/storage.h` | `DDNetPath()`, `UseDDNetPath()`, the test factory `CreateTempStorageWithDDNetPath` | 8 lines |
+| `src/engine/shared/storage.cpp` | `m_aDDNetDir`, `m_DDNetPath`, `$DDNETDIR` in `AddPath`, the path for the client in `Init`, `Writable()` in four functions, `FindDDNetDirectory`, `DDNetPath`, `UseDDNetPath`, the factory, the first start log line | about 90 lines |
+| `CMakeLists.txt` | `KOG_DDNET_FILES_DEFAULT` next to the other defaults of the channel | 2 lines |
 | `src/engine/client/client.cpp`, `client.h` | the command `kog_import_ddnet`, the switch after the settings are loaded | about 20 lines |
 | `src/engine/client/serverbrowser.cpp` | `CleanFilters` keeps the filters while only the community "none" is known | 3 lines |
 | `src/engine/shared/config_variables_kog.h` | `cl_kog_ddnet_files` | 1 line |
@@ -104,7 +113,8 @@ folder); it is worth reporting there.
 
 `src/test/kog_ddnet_files_test.cpp`, on real folders: the DDNet folder is the last path, the client's own file wins over
 DDNet's, a DDNet skin is listed with the DDNet path's type; nothing in the DDNet folder is removed, renamed or created, and a
-write goes to the client's folder; the switch takes the path out; the import runs DDNet's files from the DDNet path, skips a
+write goes to the client's folder; the switch takes the path out and puts it back as the last path with the same type, and
+puts nothing in without a DDNet folder; the import runs DDNet's files from the DDNet path, skips a
 line the client's list already has (and a line DDNet lists twice), keeps a copy once, makes no copy when a list has
 nothing new, and saves once; without a DDNet folder it does nothing.
 
@@ -115,6 +125,11 @@ downloaded maps, 139 demos) in a temporary home: the five settings files of DDNe
 the client's folder; 91 of 94 settings and all 64 binds equal DDNet's after the save (the rest: `ui_page`, which the client
 resets while it has no community info, the favorite communities before the fix, and `tc_translate_target`); not one file of
 the DDNet folder changed (`find -newer`).
+
+A stable build, on macOS with a small DDNet folder in a temporary home (2026-12-08): on a first start nothing of DDNet is
+read and the log names the switch; with `cl_kog_ddnet_files 1` the DDNet folder is the last path from the next start and
+`kog_import_ddnet` takes its settings over and keeps a copy; with 0 the import refuses and changes nothing. The DDNet
+folder did not change in any of the runs.
 
 Not verified: Windows and Linux (the folder names are those of `fs_storage_path`, which DDNet uses for the same folder); a
 DDNet folder on another drive or a network share; a player with a `storage.cfg`.

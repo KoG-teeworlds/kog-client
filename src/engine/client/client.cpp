@@ -5309,9 +5309,8 @@ int main(int argc, const char **argv)
 		pConsole->ExecuteFile(AUTOEXEC_FILE, IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 
-	// KoG: the DDNet folder stays in the search unless the player turned it off (docs/DDNET-FILES.md)
-	if(g_Config.m_ClKogDdnetFiles == 0)
-		pStorage->RemoveDDNetPath();
+	// KoG: the DDNet folder is searched while the player wants it; until here the default of the channel decided
+	pStorage->UseDDNetPath(g_Config.m_ClKogDdnetFiles != 0);
 
 	if(g_Config.m_ClConfigVersion < 1)
 	{
