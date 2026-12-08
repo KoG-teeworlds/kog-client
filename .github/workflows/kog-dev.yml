@@ -69,7 +69,7 @@ jobs:
     permissions:
       contents: read
     env:
-      devANNEL: dev
+      CHANNEL: dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,11 +80,11 @@ jobs:
           path: signed
       - name: Make the cask from the signed manifest
         run: |
-          cask="tap/Casks/kog-client@$devANNEL.rb"
+          cask="tap/Casks/kog-client@$CHANNEL.rb"
           # the cask of the tap, if there is one: a version that is not newer is refused here already
-          curl -fsS --max-time 30 --create-dirs -o "$cask" "https://raw.githubusercontent.com/KoG-teeworlds/homebrew-kog/main/Casks/kog-client@$devANNEL.rb" ||
-            { rm -f "$cask"; echo "no cask of $devANNEL in the tap yet"; }
-          python3 scripts/kog/make_cask.py --channel "$devANNEL" --manifest signed/update.json --sig signed/update.json.sig --tap tap
+          curl -fsS --max-time 30 --create-dirs -o "$cask" "https://raw.githubusercontent.com/KoG-teeworlds/homebrew-kog/main/Casks/kog-client@$CHANNEL.rb" ||
+            { rm -f "$cask"; echo "no cask of $CHANNEL in the tap yet"; }
+          python3 scripts/kog/make_cask.py --channel "$CHANNEL" --manifest signed/update.json --sig signed/update.json.sig --tap tap
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cask-${{ needs.dev.outputs.manifest_version }}

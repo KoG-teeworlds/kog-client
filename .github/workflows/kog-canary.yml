@@ -68,7 +68,7 @@ jobs:
     permissions:
       contents: read
     env:
-      canaryANNEL: canary
+      CHANNEL: canary
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,11 +79,11 @@ jobs:
           path: signed
       - name: Make the cask from the signed manifest
         run: |
-          cask="tap/Casks/kog-client@$canaryANNEL.rb"
+          cask="tap/Casks/kog-client@$CHANNEL.rb"
           # the cask of the tap, if there is one: a version that is not newer is refused here already
-          curl -fsS --max-time 30 --create-dirs -o "$cask" "https://raw.githubusercontent.com/KoG-teeworlds/homebrew-kog/main/Casks/kog-client@$canaryANNEL.rb" ||
-            { rm -f "$cask"; echo "no cask of $canaryANNEL in the tap yet"; }
-          python3 scripts/kog/make_cask.py --channel "$canaryANNEL" --manifest signed/update.json --sig signed/update.json.sig --tap tap
+          curl -fsS --max-time 30 --create-dirs -o "$cask" "https://raw.githubusercontent.com/KoG-teeworlds/homebrew-kog/main/Casks/kog-client@$CHANNEL.rb" ||
+            { rm -f "$cask"; echo "no cask of $CHANNEL in the tap yet"; }
+          python3 scripts/kog/make_cask.py --channel "$CHANNEL" --manifest signed/update.json --sig signed/update.json.sig --tap tap
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cask-${{ needs.canary.outputs.manifest_version }}
@@ -101,7 +101,7 @@ jobs:
     permissions:
       contents: read
     env:
-      canaryANNEL: canary
+      CHANNEL: canary
       VERSION: ${{ needs.canary.outputs.manifest_version }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -117,4 +117,4 @@ jobs:
           TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
         run: |
           [ -n "$TAP_DEPLOY_KEY" ] || { echo "::error::TAP_DEPLOY_KEY is empty: the environment tap-publish gave this job no secret of that name"; exit 1; }
-          bash scripts/kog/push_cask.sh "$canaryANNEL" "$VERSION" "cask/kog-client@$canaryANNEL.rb"
+          bash scripts/kog/push_cask.sh "$CHANNEL" "$VERSION" "cask/kog-client@$CHANNEL.rb"
