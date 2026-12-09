@@ -10,8 +10,7 @@ on:
       - 'scripts/kog/clang-tidy-engine.yaml'
       - 'CMakeLists.txt'
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,6 +21,8 @@ jobs:
     name: Strict warnings and clang-tidy on the changed KoG files
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    permissions:
+      contents: read
     env:
       CARGO_HTTP_MULTIPLEXING: false
     steps:
@@ -39,4 +40,6 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang-15 -DCMAKE_CXX_COMPILER=clang++-15 -DCMAKE_BUILD_TYPE=Debug -DPRECOMPILE_HEADERS=OFF -DDOWNLOAD_GTEST=ON -DKOG_WERROR=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build build --target generate_protocol generate_content_types
       - name: Check the changed files
-        run: CLANG_TIDY=clang-tidy-15 bash scripts/kog/check_engine.sh build --changed "origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: CLANG_TIDY=clang-tidy-15 bash scripts/kog/check_engine.sh build --changed "origin/$BASE_REF"
