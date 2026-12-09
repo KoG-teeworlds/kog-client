@@ -2,7 +2,7 @@
 
 Unmodified copies of the official King of Gores logos from
 [KoG-teeworlds/brand_and_media](https://github.com/KoG-teeworlds/brand_and_media), commit
-`700f64d29bca1413a0c1fbab435852a5cc2e47c7` (`brand/logo/` and `LICENSE`).
+`212e66b584c3953d2330df825c193ac464df351e` (`brand/logo/` and `LICENSE`), plus the fox recoloured for the dev (blue) and canary (purple) environments, `brand/logo/env/<environment>/`, which the owner approved for internal services and that the canary and dev clients use as their icon (see docs/BRANDING.md).
 
 These files are **not** under the zlib licence of the client code. They are licensed under
 [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0](LICENSE). Do not edit, recolour, crop or redraw them.
