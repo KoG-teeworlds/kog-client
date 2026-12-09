@@ -27,11 +27,7 @@ constexpr int64_t MIN_TRY_SECONDS = 5 * 60;
 // The master server of this channel's environment serves the signed trust list next to the server list
 const char *MasterHost()
 {
-	if(str_comp(KOG_CLIENT_CHANNEL, "canary") == 0)
-		return "master.client.canary.kog.tw";
-	if(str_comp(KOG_CLIENT_CHANNEL, "dev") == 0)
-		return "master.client.dev.kog.tw";
-	return "master.client.kog.tw";
+	return KOG_MASTER_HOST;
 }
 
 const char *MirrorChannel()

@@ -68,6 +68,13 @@ public:
 	// Plain words for the settings box
 	const char *Message() const { return m_aMessage; }
 	bool MessageIsError() const { return m_Step == EStep::FAILED; }
+	// True once for each login or logout that failed, so the menu can say so wherever the player started it
+	bool TakeNewFailure()
+	{
+		const bool Result = m_FailureUnseen;
+		m_FailureUnseen = false;
+		return Result;
+	}
 
 	// What happened on this server: nothing, the proof is with the server, or the server answered
 	enum class EJoinState
@@ -116,6 +123,8 @@ private:
 	int m_Failures = 0;
 	int64_t m_RetryAtMs = 0;
 	bool m_ManualLogin = false;
+	bool m_InFlow = false;
+	bool m_FailureUnseen = false;
 	bool m_AnsweredThisJoin = false;
 	EJoinState m_JoinState = EJoinState::NONE;
 	char m_aJoinAccountName[64] = "";
