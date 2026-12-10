@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-COMMIT=700f64d29bca1413a0c1fbab435852a5cc2e47c7
+COMMIT=212e66b584c3953d2330df825c193ac464df351e
 BASE="https://raw.githubusercontent.com/KoG-teeworlds/brand_and_media/$COMMIT"
 DEST=other/brand
 tmp=$(mktemp -d)
