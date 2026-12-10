@@ -212,6 +212,8 @@ public:
 	void Prompt(char (&aPrompt)[32]);
 
 	void Toggle(int Type);
+	// Closes the console and removes what is in it: the lines, the history and the input (streamer panic)
+	void ClearAll();
 	bool IsActive() const { return m_ConsoleState != CONSOLE_CLOSED; }
 
 	void ForceUpdateRemoteCompletionSuggestions();

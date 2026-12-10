@@ -11,6 +11,7 @@
 #include <engine/shared/json.h>
 #include <engine/shared/kog_community.h>
 #include <engine/shared/kog_login_wire.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/shared/packer.h>
 #include <engine/storage.h>
 
@@ -725,7 +726,7 @@ void CKogLogin::StepDevice()
 	str_copy(g_Config.m_ClKogAccountName, m_aAccountName);
 	char aMessage[256];
 	if(m_aAccountName[0] != '\0')
-		str_format(aMessage, sizeof(aMessage), "%s %s.", Localize("Logged in as"), m_aAccountName);
+		str_format(aMessage, sizeof(aMessage), "%s %s.", Localize("Logged in as"), KogStreamer::On() ? KogStreamer::MASK : m_aAccountName);
 	else
 		str_copy(aMessage, Localize("Logged in."));
 	Succeed(aMessage);
@@ -800,7 +801,7 @@ void CKogLogin::OnLoginResult(CUnpacker *pUnpacker)
 	{
 		m_JoinState = EJoinState::LOGGED_IN;
 		str_copy(m_aJoinAccountName, Result.m_aAccountName);
-		str_format(aBuf, sizeof(aBuf), "%s %s", Localize("[KoG] Logged in as"), m_aJoinAccountName);
+		str_format(aBuf, sizeof(aBuf), "%s %s", Localize("[KoG] Logged in as"), KogStreamer::On() ? KogStreamer::MASK : m_aJoinAccountName);
 	}
 	else
 	{
