@@ -3,6 +3,7 @@
 #include <engine/graphics.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data.h>
@@ -352,7 +353,7 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 			const KogTheme::CTextColor PropsColor(TextRender(), LoggedIn ? Pal().m_BrandSoft : Pal().m_Fg);
 			Props.m_MaxWidth = Name.w;
 			Props.m_EllipsisAtEnd = true;
-			Ui()->DoLabel(&Name, LoggedIn ? g_Config.m_ClKogAccountName : (Busy ? Localize("Cancel") : Localize("Log in with KoG")), Font::Body, TEXTALIGN_TL, Props);
+			Ui()->DoLabel(&Name, LoggedIn ? (KogStreamer::On() ? Localize("Logged in") : g_Config.m_ClKogAccountName) : (Busy ? Localize("Cancel") : Localize("Log in with KoG")), Font::Body, TEXTALIGN_TL, Props);
 		}
 		if(Ui()->DoButtonLogic(&s_AccountButton, 0, &Block, BUTTONFLAG_LEFT) || (Enter && s_Focus == FOCUS_ACCOUNT))
 		{

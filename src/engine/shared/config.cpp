@@ -10,6 +10,7 @@
 #include <engine/console.h>
 #include <engine/shared/config.h>
 #include <engine/shared/console.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/shared/protocol.h>
 #include <engine/storage.h>
 
@@ -209,7 +210,7 @@ void SStringConfigVariable::CommandCallback(IConsole::IResult *pResult, void *pU
 	}
 	else
 	{
-		log_info("config", "Value: %s", pData->m_pStr);
+		log_info("config", "Value: %s", KogStreamer::On() && KogStreamer::IsSecretVariable(pData->m_pScriptName) ? KogStreamer::MASK : pData->m_pStr);
 	}
 }
 

@@ -13,7 +13,8 @@ replayed ever travels over the game's network connection. This page describes wh
 | `cl_kog_account_url` | `https://kog.tw` | Base URL of the account server, for staging. https only |
 | `cl_kog_account_extra_origins` | empty | Origins besides the account URL's own and `*.kog.tw` that its login description may name, `https://host[:port]` separated by spaces. See "Which hosts the login talks to" |
 | `cl_kog_device_name` | empty | Name of this device on your account, at most 40 characters. Empty means `KoG Client (macOS)`, `(Windows)` or `(Linux)`: the host name is never sent unless you type it |
-| `cl_kog_account_name` | empty | The account name shown in the settings. Not a secret |
+| `cl_kog_account_name` | empty | The account name shown in the settings. Not a secret, but streamer mode hides it |
+| `cl_kog_streamer_mode` | off | Streamer mode, see "Streaming" below. Also in the settings, KoG account |
 
 ## Flow
 
@@ -172,6 +173,34 @@ for the device; the client never tells the server which account it wants.
 A server that is not listed as a KoG server, or that did not agree to the feature, can send a challenge and gets
 nothing: no signature, no message.
 
+## Streaming
+
+If you show your screen to other people, nobody should be able to read your login. Log in with the device, not with a typed key:
+
+* Use **Log in with KoG** in the settings. The key of the device is the file `kog_device.key`. The client never shows it and never puts it in the
+  config, the console or the chat. Keep that file off the stream: do not open your save folder on camera.
+* Do not use `cl_run_on_join "login <key>"` or `bind f4 "say /login <key>"`. Both are plain text in your config file, and the config file
+  is the one thing streamer mode cannot protect, because it is just a file. If you have them from before, delete them and make a new key on kog.tw.
+* If you must log in without the device, use the quick code from kog.tw: it works once and ends after 10 minutes, so a code that was seen on stream is
+  useless later. Type it as `/login <code>` in the chat. Streamer mode shows it as stars.
+
+Turn on streamer mode in the settings (KoG account, "Streamer mode") or with `cl_kog_streamer_mode 1`. The setting is saved. While it is on:
+
+* The server password, the timeout seed, `cl_run_on_join`, the account name and the device name are not shown in the settings and not printed by the console
+  (`password` without an argument prints `***`).
+* What you type after `login`, `timeout`, `save`, `load`, `code`, `register`, `rcon` or a secret setting is shown as stars, in the chat and in the console.
+  The console line you ran is printed with stars and is not kept in the history. A bind that has such a command is shown with stars in the settings and in
+  `binds`.
+* The account name is not shown in the menu, the settings or the `[KoG] Logged in` line. The key fingerprint is hidden too.
+* A small note "Streamer mode" shows in the corner, so you can see that it is on.
+* The existing DDNet setting `cl_streamer_mode` does the same and turns it on too.
+
+The **panic command** `kog_streamer_panic` blanks the screen, closes the console and clears its lines and history and the chat lines. Run it again to
+bring the screen back. Bind it to a key you can hit blind, for example `bind f10 kog_streamer_panic`.
+
+For developers: `KogStreamer::MaskPrivate(text)` (`engine/shared/kog_streamer.h`) returns the text, or a neutral sentence while streamer mode is on.
+Anything private to the player that a screen shows, for example the content of a notification, goes through it. Nothing here changes the login protocol.
+
 ## Threat model
 
 | Threat | What happens |
@@ -200,3 +229,5 @@ and the public key are sent to register the device. The default name has no host
 wrong state, duplicate parameters, other methods), the listener (first matching request only, idle connections, refusal and timeout, close, a code of the maximum length), the allowed endpoint origins, the challenge bytes and signature (layout, the old ambiguity, a vector made outside this code base, binding to server, nonce, device and session), the neutral device name, the wiping of request bodies, a 307 that the token POST must not follow (against a loopback server and real libcurl), and the decision not to answer non-KoG servers or servers that did not agree to `client_login`.
 `src/test/kog_keyfile_test.cpp`: the plain and the locked file round trip, mode 0600, a link at the temporary name, wrong and too long passphrases, a changed or truncated file (every byte region), limits on the cost in the header, that a locked or damaged file is never replaced, and the migration (moves once, leaves an existing file alone, refuses garbage).
 The HTTP steps of the flow, the macOS and Windows migration source, the file access list on Windows, the settings box and the exchange with a running KoG server (challenge, proof, result on a real connection) need a running account server, a desktop session or a server and have no automated test.
+
+`src/test/kog_streamer_test.cpp`: the masking of secret commands, in chat messages, in `;` chains and in bind lines, lines that must stay as they are, quotes, a full buffer and the switch of the helpers.
