@@ -18,6 +18,7 @@
 #include <engine/graphics.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/shared/ringbuffer.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
@@ -241,6 +242,26 @@ CGameConsole::CInstance::CInstance(int Type)
 	m_QueueResetAnimation = false;
 	Reset();
 
+	// streamer mode: what is typed after the command is shown as stars, with the same length so the cursor stays right
+	m_Input.SetDisplayTextCallback([](char *pStr, size_t) -> const char * {
+		static char s_aDisplayText[IConsole::CMDLINE_LENGTH];
+		char aMasked[IConsole::CMDLINE_LENGTH];
+		if(!KogStreamer::On() || !KogStreamer::MaskCommandLine(aMasked, sizeof(aMasked), pStr))
+			return pStr;
+		size_t Out = 0;
+		bool Censor = false;
+		for(const char *p = pStr; *p != '\0' && Out < sizeof(s_aDisplayText) - 1; ++p)
+		{
+			if(!Censor)
+				s_aDisplayText[Out++] = *p;
+			else if((*p & 0xC0) != 0x80) // one star for each character, not for each byte
+				s_aDisplayText[Out++] = '*';
+			Censor = Censor || *p == ' ';
+		}
+		s_aDisplayText[Out] = '\0';
+		return s_aDisplayText;
+	});
+
 	m_aUser[0] = '\0';
 	m_UserGot = false;
 	m_UsernameReq = false;
@@ -427,8 +448,11 @@ void CGameConsole::CInstance::ExecuteLine(const char *pLine)
 {
 	if(m_Type == CONSOLETYPE_LOCAL || m_pGameConsole->Client()->RconAuthed())
 	{
+		char aMasked[IConsole::CMDLINE_LENGTH];
+		const bool HideLine = KogStreamer::On() && KogStreamer::MaskCommandLine(aMasked, sizeof(aMasked), pLine);
 		const char *pPrevEntry = m_History.Last();
-		if(pPrevEntry == nullptr || str_comp(pPrevEntry, pLine) != 0)
+		// a line with a secret is not kept in the history while streamer mode is on
+		if(!HideLine && (pPrevEntry == nullptr || str_comp(pPrevEntry, pLine) != 0))
 		{
 			const size_t Size = str_length(pLine) + 1;
 			char *pEntry = m_History.Allocate(Size);
@@ -436,7 +460,7 @@ void CGameConsole::CInstance::ExecuteLine(const char *pLine)
 		}
 		// print out the user's commands before they get run
 		char aBuf[IConsole::CMDLINE_LENGTH + 3];
-		str_format(aBuf, sizeof(aBuf), "> %s", pLine);
+		str_format(aBuf, sizeof(aBuf), "> %s", HideLine ? aMasked : pLine);
 		m_pGameConsole->PrintLine(m_Type, aBuf);
 	}
 
@@ -1684,6 +1708,17 @@ bool CGameConsole::OnInput(const IInput::CEvent &Event)
 	}
 
 	return true;
+}
+
+void CGameConsole::ClearAll()
+{
+	m_ConsoleState = CONSOLE_CLOSED;
+	for(CInstance *pInstance : {&m_LocalConsole, &m_RemoteConsole})
+	{
+		pInstance->ClearBacklog();
+		pInstance->ClearHistory();
+		pInstance->m_Input.Clear();
+	}
 }
 
 void CGameConsole::Toggle(int Type)

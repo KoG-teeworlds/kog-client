@@ -12,6 +12,7 @@
 #include <engine/shared/config.h>
 #include <engine/shared/kog_keyfile.h>
 #include <engine/shared/kog_login.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 #include <engine/updater.h>
@@ -28,6 +29,17 @@
 
 #include <algorithm>
 
+// One line of 12 unit text that gets smaller only down to 10, then ends in "..." and shows the whole text as a tooltip
+void CMenus::DoKogFittedLine(const void *pTipId, const CUIRect &Rect, const char *pText)
+{
+	SLabelProperties Props;
+	Props.m_MaxWidth = Rect.w;
+	Props.m_EllipsisAtEnd = true;
+	Props.m_MinimumFontSize = 10.0f;
+	if(Ui()->DoLabel(&Rect, pText, 12.0f, TEXTALIGN_ML, Props).m_Truncated)
+		GameClient()->m_Tooltips.DoToolTip(pTipId, &Rect, pText, Rect.w);
+}
+
 void CMenus::RenderKogDevices(CUIRect View)
 {
 	CKogLogin &Login = GameClient()->m_KogLogin;
@@ -37,7 +49,9 @@ void CMenus::RenderKogDevices(CUIRect View)
 
 	char aBuf[256];
 	bool Problem = false;
-	if(Login.KeyLocked())
+	if(KogStreamer::On())
+		str_copy(aBuf, Localize("Streamer mode is on: the key and the devices are hidden."));
+	else if(Login.KeyLocked())
 		str_copy(aBuf, Localize("Install key: locked. Unlock it to use it on KoG servers."));
 	else if(Login.KeyDamaged())
 		str_copy(aBuf, Localize("Install key: the key file cannot be read."));
@@ -58,7 +72,8 @@ void CMenus::RenderKogDevices(CUIRect View)
 	}
 	if(Problem)
 		TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
-	Ui()->DoLabel(&Text, aBuf, 12.0f, TEXTALIGN_ML);
+	static char s_DevicesTipId;
+	DoKogFittedLine(&s_DevicesTipId, Text, aBuf);
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 	static CButtonContainer s_ButtonDevices;
@@ -87,9 +102,10 @@ void CMenus::RenderKogAccount(CUIRect View)
 	}
 
 	char aBuf[256];
+	const bool Hide = KogStreamer::On();
 	if(Login.Message()[0] != '\0' && (Login.Busy() || Login.MessageIsError() || Login.Step() == CKogLogin::EStep::DONE))
 	{
-		str_copy(aBuf, Login.Message());
+		str_copy(aBuf, Hide && Login.Step() == CKogLogin::EStep::DONE ? Localize("Logged in.") : Login.Message());
 		if(Login.MessageIsError())
 			TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
 	}
@@ -97,6 +113,8 @@ void CMenus::RenderKogAccount(CUIRect View)
 		str_copy(aBuf, Localize("Not logged in: the device key is locked. Enter the passphrase."));
 	else if(Login.KeyDamaged())
 		str_copy(aBuf, Localize("Not logged in: the device key file cannot be read. Log out on this device to remove it."));
+	else if(Login.JoinState() == CKogLogin::EJoinState::LOGGED_IN && Hide)
+		str_copy(aBuf, Localize("Logged in on this server."));
 	else if(Login.JoinState() == CKogLogin::EJoinState::LOGGED_IN)
 		str_format(aBuf, sizeof(aBuf), "%s %s.", Localize("Logged in on this server as"), Login.JoinAccountName());
 	else if(Login.JoinState() == CKogLogin::EJoinState::REFUSED)
@@ -104,7 +122,7 @@ void CMenus::RenderKogAccount(CUIRect View)
 		str_copy(aBuf, Localize("This server did not accept the login of this device."));
 		TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
 	}
-	else if(Login.HasDeviceKey() && g_Config.m_ClKogAccountName[0] != '\0')
+	else if(Login.HasDeviceKey() && !Hide && g_Config.m_ClKogAccountName[0] != '\0')
 		str_format(aBuf, sizeof(aBuf), "%s %s.", Localize("Logged in as"), g_Config.m_ClKogAccountName);
 	else if(Login.HasDeviceKey())
 		str_copy(aBuf, Localize("Logged in."));
@@ -115,7 +133,8 @@ void CMenus::RenderKogAccount(CUIRect View)
 		str_append(aBuf, " ", sizeof(aBuf));
 		str_append(aBuf, Localize("(KoG certificate of the server: valid)"), sizeof(aBuf));
 	}
-	Ui()->DoLabel(&Status, aBuf, 12.0f, TEXTALIGN_ML);
+	static char s_StatusTipId;
+	DoKogFittedLine(&s_StatusTipId, Status, aBuf);
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 	CUIRect LoginButton, LogoutButton, CancelButton, NameLabel, NameBox;
@@ -146,12 +165,22 @@ void CMenus::RenderKogAccount(CUIRect View)
 	if(DoButton_CheckBox(&g_Config.m_ClKogAutoLogin, Localize("Log in automatically on KoG servers"), g_Config.m_ClKogAutoLogin, &Button))
 		g_Config.m_ClKogAutoLogin ^= 1;
 	NameLabel.VSplitLeft(110.0f, &NameLabel, &NameBox);
-	Ui()->DoLabel(&NameLabel, Localize("Device name:"), 12.0f, TEXTALIGN_ML);
-	static CLineInput s_DeviceName(g_Config.m_ClKogDeviceName, sizeof(g_Config.m_ClKogDeviceName));
-	char aDefault[161];
-	KogLogin::DefaultDeviceName(aDefault, sizeof(aDefault));
-	s_DeviceName.SetEmptyText(aDefault);
-	Ui()->DoEditBox(&s_DeviceName, &NameBox, 12.0f);
+	if(!Hide)
+	{
+		Ui()->DoLabel(&NameLabel, Localize("Device name:"), 12.0f, TEXTALIGN_ML);
+		static CLineInput s_DeviceName(g_Config.m_ClKogDeviceName, sizeof(g_Config.m_ClKogDeviceName));
+		char aDefault[161];
+		KogLogin::DefaultDeviceName(aDefault, sizeof(aDefault));
+		s_DeviceName.SetEmptyText(aDefault);
+		Ui()->DoEditBox(&s_DeviceName, &NameBox, 12.0f);
+	}
+	Options.HSplitTop(2.0f, nullptr, &Options);
+	Options.HSplitTop(20.0f, &Button, &Options);
+	if(DoButton_CheckBox(&g_Config.m_ClKogStreamerMode, Localize("Streamer mode (hide passwords, keys and names)"), Hide, &Button))
+	{
+		g_Config.m_ClKogStreamerMode = Hide ? 0 : 1;
+		g_Config.m_ClStreamerMode = 0; // the DDNet setting does a part of the same, it must not keep the mode on
+	}
 
 	if(!Login.HasDeviceKey())
 		return;
@@ -487,6 +516,7 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 	Miscellaneous.HSplitTop(20.0f, &Button, &Miscellaneous);
 	static CLineInput s_RunOnJoinInput(g_Config.m_ClRunOnJoin, sizeof(g_Config.m_ClRunOnJoin));
 	s_RunOnJoinInput.SetEmptyText(Localize("Chat command (e.g. showall 1)"));
+	s_RunOnJoinInput.SetHidden(KogStreamer::On());
 	Ui()->DoEditBox(&s_RunOnJoinInput, &Button, 14.0f);
 
 #if defined(CONF_FAMILY_WINDOWS)

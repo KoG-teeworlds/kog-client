@@ -2551,6 +2551,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_pacing.h
   kog_protocol.h
   kog_quests.h
+  kog_streamer.cpp
+  kog_streamer.h
   kog_trust.cpp
   kog_trust.h
   kog_update.cpp
@@ -2897,6 +2899,8 @@ if(CLIENT)
     components/kog/kog_menu_start.cpp
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
+    components/kog/kog_streamer.cpp
+    components/kog/kog_streamer.h
     components/kog/kog_trust.cpp
     components/kog/kog_trust.h
     components/local_server.cpp
@@ -3736,6 +3740,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notices_test.cpp
     kog_pacing_test.cpp
     kog_quests_test.cpp
+    kog_streamer_test.cpp
     kog_style_test.cpp
     kog_trust_test.cpp
     kog_update_test.cpp

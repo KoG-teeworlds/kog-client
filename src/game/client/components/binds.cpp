@@ -10,6 +10,7 @@
 #include <engine/config.h>
 #include <engine/console.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_streamer.h>
 
 #include <game/client/components/chat.h>
 #include <game/client/components/console.h>
@@ -66,7 +67,8 @@ void CBinds::Bind(int KeyId, const char *pStr, bool FreeOnly, int ModifierCombin
 		int Size = str_length(pStr) + 1;
 		m_aapKeyBindings[ModifierCombination][KeyId] = (char *)malloc(Size);
 		str_copy(m_aapKeyBindings[ModifierCombination][KeyId], pStr, Size);
-		log_info_color(BIND_PRINT_COLOR, "binds", "bound %s = %s", aBindName, m_aapKeyBindings[ModifierCombination][KeyId]);
+		char aShown[IConsole::CMDLINE_LENGTH];
+		log_info_color(BIND_PRINT_COLOR, "binds", "bound %s = %s", aBindName, KogStreamer::ShownCommand(m_aapKeyBindings[ModifierCombination][KeyId], aShown, sizeof(aShown)));
 	}
 }
 
@@ -365,7 +367,8 @@ void CBinds::ConBinds(IConsole::IResult *pResult, void *pUserData)
 			else
 			{
 				char *pBuf = pBinds->GetKeyBindCommand(BindSlot.m_ModifierMask, BindSlot.m_Key);
-				log_info_color(BIND_PRINT_COLOR, "binds", "%s", pBuf);
+				char aShown[IConsole::CMDLINE_LENGTH + 128];
+				log_info_color(BIND_PRINT_COLOR, "binds", "%s", KogStreamer::ShownCommand(pBuf, aShown, sizeof(aShown)));
 				free(pBuf);
 			}
 		}
@@ -379,7 +382,8 @@ void CBinds::ConBinds(IConsole::IResult *pResult, void *pUserData)
 				if(!pBinds->m_aapKeyBindings[Modifier][Key])
 					continue;
 				char *pBuf = pBinds->GetKeyBindCommand(Modifier, Key);
-				log_info_color(BIND_PRINT_COLOR, "binds", "%s", pBuf);
+				char aShown[IConsole::CMDLINE_LENGTH + 128];
+				log_info_color(BIND_PRINT_COLOR, "binds", "%s", KogStreamer::ShownCommand(pBuf, aShown, sizeof(aShown)));
 				free(pBuf);
 			}
 		}
