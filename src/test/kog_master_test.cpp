@@ -76,7 +76,7 @@ struct SParts
 	int64_t m_DelegationSeq = 1;
 	int64_t m_Seq = 1795500000;
 	int64_t m_ListNotAfter = 1795503600;
-	std::string m_Masters = R"({"t":"kog","u":"https://master.client.dev.kog.tw/v1/dev/servers"},{"t":"kog","u":"https://client.kog.tw/list/dev/servers.json"},{"t":"ddnet-json","u":"https://master1.ddnet.org/ddnet/15/servers.json"})";
+	std::string m_Masters = R"({"t":"kog","u":"https://master.dev.kog.tw/v1/dev/servers"},{"t":"kog","u":"https://client.kog.tw/list/dev/servers.json"},{"t":"ddnet-json","u":"https://master1.ddnet.org/ddnet/15/servers.json"})";
 	std::string m_Servers = R"([{"id":"a","addresses":["tw-0.6+udp://203.0.113.10:8303"],"name":"KoG A","map":"Kobra","players":1,"max":64,"community":"kog","version":"0.6.5"}])";
 	bool m_RootB = false;
 	bool m_TamperList = false;
@@ -251,12 +251,12 @@ TEST(KogMaster, ForeignMastersAreDropped)
 {
 	SKeys Keys;
 	SParts P;
-	P.m_Masters = R"({"t":"kog","u":"https://evil.example/list"},{"t":"kog","u":"http://master.client.dev.kog.tw/x"},{"t":"kog","u":"https://kog.tw.evil.example/x"},{"t":"kog","u":"https://master.client.dev.kog.tw/v1/dev/servers"},)"
+	P.m_Masters = R"({"t":"kog","u":"https://evil.example/list"},{"t":"kog","u":"http://master.dev.kog.tw/x"},{"t":"kog","u":"https://kog.tw.evil.example/x"},{"t":"kog","u":"https://master.dev.kog.tw/v1/dev/servers"},)"
 		R"({"t":"ddnet-json","u":"https://evil.example/ddnet/15/servers.json"},{"t":"ddnet-json","u":"https://master1.ddnet.org.evil.example/ddnet/15/servers.json"},{"t":"ddnet-json","u":"http://master1.ddnet.org/ddnet/15/servers.json"},{"t":"ddnet-json","u":"https://master2.ddnet.org/ddnet/15/servers.json"})";
 	SList List;
 	ASSERT_EQ(Check(Keys, Build(Keys, P), "dev", NOW, 0, 0, &List), EResult::OK);
 	ASSERT_EQ(List.m_vMasters.size(), 1u);
-	EXPECT_EQ(List.m_vMasters[0], "https://master.client.dev.kog.tw/v1/dev/servers");
+	EXPECT_EQ(List.m_vMasters[0], "https://master.dev.kog.tw/v1/dev/servers");
 	ASSERT_EQ(List.m_vDdnetFallbacks.size(), 1u);
 	EXPECT_EQ(List.m_vDdnetFallbacks[0], "https://master2.ddnet.org/ddnet/15/servers.json");
 	P.m_Masters = R"({"t":"ddnet-json","u":"https://master1.ddnet.org/other"},{"t":"kog","u":"https://master2.ddnet.org/ddnet/15/servers.json"},{"t":"other","u":"https://client.kog.tw/x"})";
@@ -298,10 +298,10 @@ TEST(KogMaster, SizeAndGarbage)
 
 TEST(KogMaster, Urls)
 {
-	EXPECT_TRUE(UrlAllowed("https://master.client.dev.kog.tw/v1/dev/servers", ""));
+	EXPECT_TRUE(UrlAllowed("https://master.dev.kog.tw/v1/dev/servers", ""));
 	EXPECT_TRUE(UrlAllowed("https://client.kog.tw/list/dev/servers.json", ""));
-	EXPECT_FALSE(UrlAllowed("http://master.client.dev.kog.tw/x", ""));
-	EXPECT_FALSE(UrlAllowed("https://master.client.dev.kog.tw:8443/x", ""));
+	EXPECT_FALSE(UrlAllowed("http://master.dev.kog.tw/x", ""));
+	EXPECT_FALSE(UrlAllowed("https://master.dev.kog.tw:8443/x", ""));
 	EXPECT_FALSE(UrlAllowed("http://127.0.0.1:8080/v1/dev/servers", ""));
 	EXPECT_FALSE(UrlAllowed("https://kog.tw@evil.example/x", ""));
 	EXPECT_TRUE(UrlAllowed("http://127.0.0.1:8080/v1/dev/servers", "http://127.0.0.1:8080/v1/dev/servers"));

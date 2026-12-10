@@ -14,6 +14,8 @@
 #include <engine/shared/config.h>
 #include <engine/shared/localization.h>
 
+#include <game/kog_channel.h>
+
 #if defined(CONF_PLATFORM_IOS)
 #include <ios/ios_main.h>
 #endif
@@ -952,7 +954,7 @@ static void SetKogWindowIcon(SDL_Window *pWindow, IStorage *pStorage)
 {
 	CImageInfo Image;
 	int PngliteIncompatible = 0;
-	if(!CImageLoader::LoadPng(pStorage->OpenFile("kog_icon.png", IOFLAG_READ, IStorage::TYPE_ALL), "kog_icon.png", Image, PngliteIncompatible))
+	if(!CImageLoader::LoadPng(pStorage->OpenFile(KOG_THIS_CHANNEL->m_pWindowIcon, IOFLAG_READ, IStorage::TYPE_ALL), KOG_THIS_CHANNEL->m_pWindowIcon, Image, PngliteIncompatible))
 		return;
 	if(Image.m_Format == CImageInfo::FORMAT_RGBA)
 	{

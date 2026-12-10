@@ -84,6 +84,12 @@ if(NOT KOG_CHANNEL MATCHES "^(stable|canary|dev)$")
   message(FATAL_ERROR "KOG_CHANNEL must be stable, canary or dev")
 endif()
 add_compile_definitions(KOG_CLIENT_CHANNEL="${KOG_CHANNEL}")
+# Stable keeps the original icons; canary and dev have their own, derived by scripts/kog/make_channel_icons.py
+if(KOG_CHANNEL STREQUAL "stable")
+  set(KOG_ICON_DIR other/icons)
+else()
+  set(KOG_ICON_DIR other/icons/${KOG_CHANNEL})
+endif()
 if(KOG_CHANNEL STREQUAL "stable")
   add_compile_definitions(KOG_LOGIN_DEFAULT=0)
   add_compile_definitions(KOG_HELLO_DEFAULT=0)
@@ -1756,6 +1762,8 @@ set(EXPECTED_DATA
   gui_logo.png
   hud.png
   kog_icon.png
+  kog_icon_canary.png
+  kog_icon_dev.png
   languages/README.txt
   languages/arabic.txt
   languages/azerbaijani.txt
@@ -2250,7 +2258,7 @@ set(COPY_FILES
 if(TARGET_OS STREQUAL "emscripten")
   list(APPEND COPY_FILES other/emscripten/background.png)
   list(APPEND COPY_FILES other/emscripten/index.html)
-  list(APPEND COPY_FILES other/icons/${CLIENT_EXECUTABLE}.ico)
+  list(APPEND COPY_FILES ${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}.ico)
 endif()
 file(COPY ${COPY_FILES} DESTINATION .)
 
@@ -2635,6 +2643,7 @@ set_src(GAME_SHARED GLOB src/game
   collision.h
   gamecore.cpp
   gamecore.h
+  kog_channel.h
   kog_version.h
   layers.cpp
   layers.h
@@ -3213,7 +3222,7 @@ if(CLIENT)
     set(VERSION_COMPANY "KoG")
     configure_file("other/versioninfo/versioninfo.rc.in" "client.versioninfo.rc")
     configure_file("other/manifest/client.manifest.in" "client.manifest")
-    set(CLIENT_ICON "other/icons/${CLIENT_EXECUTABLE}.rc")
+    set(CLIENT_ICON "${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}.rc")
     set(CLIENT_VERSIONINFO "${CMAKE_CURRENT_BINARY_DIR}/client.versioninfo.rc")
     if(NOT MINGW)
       set(CLIENT_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/client.manifest")
@@ -3724,6 +3733,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jsonwriter_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
+    kog_channel_test.cpp
     kog_community_test.cpp
     kog_draw_test.cpp
     kog_failsafe_test.cpp
@@ -4115,16 +4125,18 @@ if(NOT DEV)
   endif()
   foreach(SIZE 16 32 48 256)
     if(TARGET game-client)
-      install(FILES other/icons/${CLIENT_EXECUTABLE}_${SIZE}x${SIZE}x32.png DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}x${SIZE}/apps RENAME ${KOG_CLIENT_ID_LOWER}.png COMPONENT client)
+      install(FILES ${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}_${SIZE}x${SIZE}x32.png DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}x${SIZE}/apps RENAME ${KOG_CLIENT_ID_LOWER}.png COMPONENT client)
     endif()
     if(TARGET game-server)
       install(FILES other/icons/DDNet-Server_${SIZE}x${SIZE}x32.png DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}x${SIZE}/apps RENAME ddnet-server.png COMPONENT server)
     endif()
   endforeach()
   if(TARGET game-client)
-    install(FILES other/brand/logo/logo_short_black.svg DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps RENAME ${KOG_CLIENT_ID_LOWER}.svg COMPONENT client)
+    if(KOG_CHANNEL STREQUAL "stable")
+      install(FILES other/brand/logo/logo_short_black.svg DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps RENAME ${KOG_CLIENT_ID_LOWER}.svg COMPONENT client)
+    endif()
     foreach(SIZE 64 128 512)
-      install(FILES other/icons/${CLIENT_EXECUTABLE}_${SIZE}x${SIZE}x32.png DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}x${SIZE}/apps RENAME ${KOG_CLIENT_ID_LOWER}.png COMPONENT client)
+      install(FILES ${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}_${SIZE}x${SIZE}x32.png DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${SIZE}x${SIZE}/apps RENAME ${KOG_CLIENT_ID_LOWER}.png COMPONENT client)
     endforeach()
   endif()
   foreach(file ${VULKAN_SHADER_OUTPUT_PATHS})
@@ -4273,7 +4285,7 @@ if(CLIENT AND DMGBUILD_FOUND)
 
     # CLIENT
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/data ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Resources/data
-    COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_SOURCE_DIR}/other/icons/${CLIENT_EXECUTABLE}.icns ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Resources/
+    COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_SOURCE_DIR}/${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}.icns ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Resources/
     COMMAND ${CMAKE_COMMAND} -E copy bundle/client/Info.plist ${PROJECT_SOURCE_DIR}/other/bundle/client/PkgInfo ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/
     COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:game-client> ${TARGET_TOOLS_FILES} ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/MacOS/
     COMMAND /bin/cp -a ${PROJECT_SOURCE_DIR}/ddnet-libs/sdl/${LIB_DIR}/SDL2.framework ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Frameworks/
@@ -4308,7 +4320,7 @@ if(CLIENT AND DMGBUILD_FOUND)
       data
       other/bundle/client/PkgInfo
       other/dmgsettings.py
-      other/icons/${CLIENT_EXECUTABLE}.icns
+      ${KOG_ICON_DIR}/${CLIENT_EXECUTABLE}.icns
       # tidy-alphabetical-end
   )
   add_custom_target(package_dmg DEPENDS ${CPACK_PACKAGE_FILE_NAME}.dmg)

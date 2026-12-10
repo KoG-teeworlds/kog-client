@@ -50,7 +50,7 @@
 #define KOG_MASTER_HOST "master." KOG_PRERELEASE_HOST
 #else
 #define KOG_ACCOUNT_URL_DEFAULT "https://kog.tw"
-#define KOG_MASTER_HOST "master.client.kog.tw"
+#define KOG_MASTER_HOST "master.kog.tw"
 #endif
 
 #define KOG_BASED_ON_TCLIENT "10.9.0"

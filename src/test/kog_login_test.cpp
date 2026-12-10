@@ -456,7 +456,7 @@ TEST(KogLogin, DefaultAccountAndMasterHostsAreAllowedEndpoints)
 	EXPECT_STREQ(KOG_ACCOUNT_URL_DEFAULT, "https://" KOG_PRERELEASE_HOST);
 #else
 	EXPECT_STREQ(KOG_ACCOUNT_URL_DEFAULT, "https://kog.tw");
-	EXPECT_STREQ(KOG_MASTER_HOST, "master.client.kog.tw");
+	EXPECT_STREQ(KOG_MASTER_HOST, "master.kog.tw");
 #endif
 }
 

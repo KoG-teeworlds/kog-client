@@ -1,6 +1,6 @@
 # The KoG master list (client side)
 
-The server side, its format file and the local test recipe are in the repository `KoG-teeworlds/kog-master`. This page is what the client does.
+The server side is the master of `KoG-teeworlds/temp_backend` (`docs/MASTER-SERVER.md`; there is no separate master repository). This page is what the client does.
 Design: `docs/KOG-MASTER-SERVER.md` in `KoG-teeworlds/kog-2.0-server` (#241). Nothing here is needed to play: with the feature off or the master
 down the client behaves as before.
 
@@ -20,7 +20,7 @@ still loaded as before **[R]** `serverbrowser_http.cpp`.
 | `kog_master_dns` | `0` | Reserved, **not implemented**: DNS discovery (see below) |
 
 Why the URL is empty: no master is deployed yet and the built-in root keys (`src/engine/client/kog_master_pubkey.h`) are placeholders, so a
-release would have nothing to verify against. When the dev master is up: put the root keys of the channel in that header and set
+release would have nothing to verify against. The host of a channel is the name of its environment with `master.` in front: `master.dev.kog.tw`, `master.canary.kog.tw`, `master.kog.tw` (the compiled-in `KOG_MASTER_*_URL` in `kog_master_pubkey.h` and `MasterHost()` in `kog_trust.cpp`). When the dev master is up: put the root keys of the channel in that header and set
 `KOG_MASTER_URL_DEFAULT` for the channel. With no root key the feature stays off even if a URL is set.
 
 ## When it fetches
@@ -42,7 +42,7 @@ answer; step 5 is always loaded in this version because the browser's DDNet tab 
 
 ## Format
 
-Defined in `kog-master` (`docs/FORMAT.md`, `shared/SPEC.md`), checked here by `src/test/kog_master_test.cpp` including a **list that was
+Defined in `KoG-teeworlds/protocol` (`docs/KOG-CHAIN.md`) and in temp_backend, checked here by `src/test/kog_master_test.cpp` including a **list that was
 signed by the Rust tool and the python generator** (`src/test/kog_master_vector.h`).
 
 * The body is JSON, at most 1 MiB: `{"v":1,"delegation":{payload,root,sig},"list":{payload,sig}}`. A `payload` is a JSON document written as
@@ -99,7 +99,7 @@ cmake -S . -B build -G Ninja -DDEV=ON -DKOG_CHANNEL=dev -DKOG_BUILD_NUMBER=1 -DK
 `KOG_MASTER_DEV_ROOT` exists only for `-DKOG_CHANNEL=dev -DDEV=ON` (CMake refuses it otherwise): it adds one more root key and lets
 `kog_master_url` name `http://127.0.0.1:<port>`. It does not exist in any package. Also set `http_allow_insecure 1` (the existing DDNet
 switch for plain http) and `kog_master_url "http://127.0.0.1:8080/v1/dev/servers"` in the console or the settings file. The log line
-`kogmaster: Accepted a list with N servers` shows it worked **[T]**. Steps for the master side: the README of `kog-master`.
+`kogmaster: Accepted a list with N servers` shows it worked **[T]**. Steps for the master side: `docs/MASTER-SERVER.md` in temp_backend.
 
 ## Inventory: what the client takes from DDNet today
 

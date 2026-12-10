@@ -21,6 +21,7 @@ jobs:
       - run: bash scripts/kog/check_brand.sh
       - run: bash scripts/kog/test_native_changes.sh
       - run: bash scripts/kog/check_brand_assets.sh
+      - run: bash scripts/kog/check_channel_icons.sh
 
   hosted-runners:
     runs-on: ubuntu-latest
