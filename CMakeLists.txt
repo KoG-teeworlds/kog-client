@@ -2640,6 +2640,7 @@ set_src(GAME_SHARED GLOB src/game
   collision.h
   gamecore.cpp
   gamecore.h
+  kog_channel.h
   kog_version.h
   layers.cpp
   layers.h
