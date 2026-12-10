@@ -34,7 +34,9 @@ TEST(KogChannel, EachChannelHasItsOwnWindowIcon)
 		for(const SKogChannelInfo &B : KOG_CHANNELS)
 		{
 			if(A.m_Channel != B.m_Channel)
+			{
 				EXPECT_STRNE(A.m_pWindowIcon, B.m_pWindowIcon);
+			}
 		}
 	}
 }
