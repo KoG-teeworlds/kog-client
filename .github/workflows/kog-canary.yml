@@ -25,6 +25,7 @@ jobs:
     needs: canary
     if: needs.canary.outputs.manifest_version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: canary-signing
     permissions:
       contents: read

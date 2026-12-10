@@ -61,6 +61,60 @@ TEST(KogPacing, ThePlayersRateCanOnlyLower)
 	EXPECT_EQ(High.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / RATE_FOCUSED);
 }
 
+TEST(KogPacing, FocusedFollowsTheDisplay)
+{
+	CPacing Pacing;
+	Pacing.SetDisplayRate(180, 0, FREQ);
+	Pacing.Rendered(0, FREQ, EWindow::FOCUSED, 0);
+	EXPECT_EQ(Pacing.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / 180);
+}
+
+TEST(KogPacing, AnUnknownDisplayUsesTheDefault)
+{
+	CPacing Zero;
+	Zero.SetDisplayRate(0, 0, FREQ);
+	Zero.Rendered(0, FREQ, EWindow::FOCUSED, 0);
+	EXPECT_EQ(Zero.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / RATE_FOCUSED);
+
+	CPacing Negative;
+	Negative.SetDisplayRate(-1, 0, FREQ);
+	Negative.Rendered(0, FREQ, EWindow::FOCUSED, 0);
+	EXPECT_EQ(Negative.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / RATE_FOCUSED);
+}
+
+TEST(KogPacing, ADisplayRateIsBounded)
+{
+	CPacing Pacing;
+	Pacing.SetDisplayRate(100000, 0, FREQ);
+	Pacing.Rendered(0, FREQ, EWindow::FOCUSED, 0);
+	EXPECT_EQ(Pacing.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / RATE_FOCUSED_MAX);
+}
+
+TEST(KogPacing, TheDisplayDoesNotSpeedUpAnUnfocusedWindow)
+{
+	CPacing Pacing;
+	Pacing.SetDisplayRate(180, 0, FREQ);
+	Pacing.Rendered(0, FREQ, EWindow::UNFOCUSED, 0);
+	EXPECT_EQ(Pacing.WakeTime(MS, FREQ, EWindow::UNFOCUSED), FREQ / RATE_UNFOCUSED);
+}
+
+TEST(KogPacing, ThePlayersRateStillLowersTheDisplayRate)
+{
+	CPacing Pacing;
+	Pacing.SetDisplayRate(180, 0, FREQ);
+	Pacing.Rendered(0, FREQ, EWindow::FOCUSED, 90);
+	EXPECT_EQ(Pacing.WakeTime(MS, FREQ, EWindow::FOCUSED), FREQ / 90);
+}
+
+TEST(KogPacing, TheDisplayIsAskedAgainAfterTheInterval)
+{
+	CPacing Pacing;
+	EXPECT_TRUE(Pacing.DisplayQueryDue(0));
+	Pacing.SetDisplayRate(60, 0, FREQ);
+	EXPECT_FALSE(Pacing.DisplayQueryDue(DISPLAY_QUERY_MS * MS - 1));
+	EXPECT_TRUE(Pacing.DisplayQueryDue(DISPLAY_QUERY_MS * MS));
+}
+
 TEST(KogPacing, HiddenNeverRendersAndWakesForHousekeeping)
 {
 	const CPacing Pacing;

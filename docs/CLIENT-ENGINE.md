@@ -45,6 +45,13 @@ Start page with the live background map, default settings, no benchmark (`script
 Before, a focused menu drew 2000 frames per second and kept 1.7 cores busy. A window that is minimised and offline was
 drawn like a visible one (SDL reports a minimised window as shown): not measured on its own, it now draws nothing.
 
+The "after" rows are the fixed 60 of the first version. With the pace at the rate of the display, measured on an Apple M5 with a
+1920x1080 display at 180 Hz (the same counters, an interactive session, so few runs kept their focus state): focused 179.7 and
+180.8 frames per second, about 25% of a core and 12800 context switches per second in the one run that stayed focused the whole
+time; unfocused 30 frames per second, 3.7 to 4.9% and 720 to 760 context switches per second. On a 60 Hz display nothing changes.
+The focused cost grows with the rate of the display, about three times the 60 Hz cost at 180 Hz; a player who wants less sets
+`gfx_refresh_rate` (which also limits the game).
+
 ### Frame cost of a frame (drawing only, no frame limit)
 
 Start page: median 388 to 399 us per frame, p95 1.7 to 1.9 ms (no change by this work: the benchmark runs the loop as before).
@@ -56,13 +63,20 @@ HUD scenes: see `scripts/kog/bench_engine_limits.json` for the values of the bui
 
 When no game is running (state offline: menus, server browser, settings), the loop
 
-* draws at 60 frames per second with a focused window and 30 with an unfocused one, or lower when the player set
-  `cl_refresh_rate` or `gfx_refresh_rate` lower (they can only lower it);
+* draws at the refresh rate of the display the window is on with a focused window (60 while it is unknown, at most 500)
+  and 30 with an unfocused one, or lower when the player set `cl_refresh_rate` or `gfx_refresh_rate` lower (they can only
+  lower it). The rate is asked from SDL once a second, so moving the window to another display is picked up; it is not
+  `gfx_screen_refresh_rate`, which is the saved fullscreen mode. A fixed 60 juddered on 120 to 180 Hz displays: the
+  cursor and the menu background moved at 60 while the screen showed up to three times as many frames;
 * draws nothing while the window is minimised or hidden, and wakes every 250 ms to serve the network, jobs and downloads;
 * waits for events between frames (`IEngineInput::WaitForEvent`, `SDL_WaitEventTimeout`) instead of spinning, so a key or
   mouse event ends the wait at once and is handled in the same iteration;
 * draws at once when the window becomes visible or the focus state changes (`CPacing` compares the state of the last frame),
-  and on `RequestRedraw()`.
+  and on `RequestRedraw()`;
+* takes the time to wake up from the pace alone. Before, the deadlines of `cl_refresh_rate` and `gfx_refresh_rate` were applied
+  after it, and a `gfx_refresh_rate` above the pace (60 on an unfocused window, which draws 30) left a deadline that only moves
+  when a frame of its own is drawn: it lay in the past, the wait returned at once and the loop spun. Measured on the build of
+  `c6bd099` with `gfx_refresh_rate 60`: 94 to 100% of a core in the menu; after: 3.7%, 30 frames per second, unfocused.
 
 It does **not** apply, and the old loop runs unchanged, when a game is connected, connecting, loading or a demo plays (state
 not offline), in the editor, when video is recorded, under `benchmark_quit`, or when `gfx_backgroundrender 0` and the window
@@ -150,13 +164,14 @@ after.
 
 | file | change | size |
 | --- | --- | --- |
-| `src/engine/client/client.cpp` | include, `KogPacing::CPacing Pacing`, `Paced` flag in the render block, `WaitForEvent` in the wait | about 30 lines in `CClient::Run` |
+| `src/engine/client/client.cpp` | include, `KogPacing::CPacing Pacing`, `Paced` flag in the render block, the display rate query, the wake time from the pace alone (upstream's wake time block moved into an `else`), `WaitForEvent` in the wait | about 50 lines in `CClient::Run` |
 | `src/engine/client/input.cpp`, `input.h` | `WaitForEvent`, `m_WindowHidden` kept from the window events | about 25 lines |
 | `src/engine/input.h` | two virtual functions on `IEngineInput` | 4 lines |
 | `CMakeLists.txt` | `KOG_STRICT_SOURCES`, `KOG_WERROR`, the header and the test | about 25 lines |
 
 Everything else is in new KoG files. A merge conflict in `CClient::Run` is resolved by keeping upstream's loop and re-adding
-the `Paced` block: it only overrides `RenderDue`, `AsyncRenderOld`, `WakeTime` and the wait.
+the `Paced` block: it only overrides `RenderDue`, `AsyncRenderOld`, `WakeTime` and the wait. Keep upstream's own wake time
+lines inside the `else` of `if(Paced)`: applied after the pace they make the offline loop spin.
 
 ## Measuring
 

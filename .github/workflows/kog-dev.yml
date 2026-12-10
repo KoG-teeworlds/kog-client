@@ -25,6 +25,7 @@ jobs:
     needs: dev
     if: needs.dev.outputs.manifest_version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: dev-signing
     permissions:
       contents: read
