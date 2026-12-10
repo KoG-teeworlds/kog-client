@@ -10,11 +10,13 @@ replayed ever travels over the game's network connection. This page describes wh
 | `cl_kog_login` | on in canary and dev builds, off in stable | Off: no browser flow and no automatic login. The `/login <code>` chat command keeps working |
 | `cl_kog_auto_login` | off | Prove this device to KoG servers when joining (see "Join proof"). Off: the client never answers a login challenge, and does not offer the feature in the KoG hello |
 | `cl_kog_server_cert`, `cl_kog_require_server_cert`, `cl_kog_trust_url` | 1, 1 in canary and dev (else 0), empty | Check the KoG certificate of the server, see [SERVER-CERTIFICATES.md](SERVER-CERTIFICATES.md) |
-| `cl_kog_account_url` | `https://kog.tw` | Base URL of the account server, for staging. https only |
+| `cl_kog_account_url` | `https://kog.tw` in stable; in canary and dev builds `https://` plus `KOG_PRERELEASE_HOST` (`src/game/kog_version.h`, temporarily `dev.kog.tw`) | Base URL of the account server, for staging. https only. The login is off on the production website, so a canary build must not point there |
 | `cl_kog_account_extra_origins` | empty | Origins besides the account URL's own and `*.kog.tw` that its login description may name, `https://host[:port]` separated by spaces. See "Which hosts the login talks to" |
 | `cl_kog_device_name` | empty | Name of this device on your account, at most 40 characters. Empty means `KoG Client (macOS)`, `(Windows)` or `(Linux)`: the host name is never sent unless you type it |
 | `cl_kog_account_name` | empty | The account name shown in the settings. Not a secret, but streamer mode hides it |
 | `cl_kog_streamer_mode` | off | Streamer mode, see "Streaming" below. Also in the settings, KoG account |
+
+When a login fails, the main menu shows a message with the reason, and the settings box keeps it. A 404 means the account server does not offer the login (the website switch `OAUTH_CLIENT_LOGIN_ENABLED` is off there); a 5xx or no answer means it is down or not reachable.
 
 ## Flow
 

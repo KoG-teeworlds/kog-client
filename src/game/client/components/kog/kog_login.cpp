@@ -235,10 +235,13 @@ void CKogLogin::Fail(const char *pMessage)
 	Reset();
 	str_copy(m_aMessage, pMessage);
 	m_Step = EStep::FAILED;
+	m_FailureUnseen = m_FailureUnseen || m_InFlow;
+	m_InFlow = false;
 }
 
 void CKogLogin::Succeed(const char *pMessage)
 {
+	m_InFlow = false;
 	Reset();
 	str_copy(m_aMessage, pMessage);
 	m_Step = EStep::DONE;
@@ -248,6 +251,7 @@ void CKogLogin::Cancel()
 {
 	if(!Busy())
 		return;
+	m_InFlow = false;
 	Reset();
 	str_copy(m_aMessage, Localize("Cancelled."));
 	m_Step = EStep::FAILED;
@@ -338,6 +342,10 @@ void CKogLogin::FailHttp(const char *pWhat)
 	char aMessage[256];
 	if(m_pRequest->State() != EHttpState::DONE)
 		str_format(aMessage, sizeof(aMessage), "%s: %s", pWhat, Localize("network problem, could not reach the KoG account server."));
+	else if(m_pRequest->StatusCode() == 404)
+		str_format(aMessage, sizeof(aMessage), "%s: %s (404)", pWhat, Localize("this account server does not offer Log in with KoG yet. If you changed cl_kog_account_url, check it."));
+	else if(m_pRequest->StatusCode() >= 500)
+		str_format(aMessage, sizeof(aMessage), "%s: %s (%d)", pWhat, Localize("the KoG account server is not working right now. Try again later."), m_pRequest->StatusCode());
 	else
 		str_format(aMessage, sizeof(aMessage), "%s: %s (%d)", pWhat, Localize("the KoG account server refused it, status"), m_pRequest->StatusCode());
 	Fail(aMessage);
@@ -347,6 +355,7 @@ void CKogLogin::StartLogin()
 {
 	if(!g_Config.m_ClKogLogin || Busy())
 		return;
+	m_InFlow = true;
 	char aBase[256];
 	if(!BaseUrl(aBase, sizeof(aBase)))
 	{
@@ -383,6 +392,7 @@ void CKogLogin::StartLogout()
 {
 	if(Busy())
 		return;
+	m_InFlow = true;
 	KogLogin::SDeviceKey Key;
 	const bool Had = LoadKey(&Key);
 	const bool WasLocked = m_KeyState == EKeyState::LOCKED;

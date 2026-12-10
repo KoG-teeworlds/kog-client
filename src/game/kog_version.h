@@ -36,6 +36,23 @@
 #define KOG_HELLO_DEFAULT 0
 #endif
 
+// Canary and dev builds (CMake sets it)
+#ifndef KOG_PRERELEASE_BUILD
+#define KOG_PRERELEASE_BUILD 0
+#endif
+
+// TEMPORARY: until the canary servers are online, canary and dev builds use the dev environment. Account, master and trust
+// list all derive from this one name. To undo it, put "canary.kog.tw" here.
+#define KOG_PRERELEASE_HOST "dev.kog.tw"
+
+#if KOG_PRERELEASE_BUILD
+#define KOG_ACCOUNT_URL_DEFAULT "https://" KOG_PRERELEASE_HOST
+#define KOG_MASTER_HOST "master." KOG_PRERELEASE_HOST
+#else
+#define KOG_ACCOUNT_URL_DEFAULT "https://kog.tw"
+#define KOG_MASTER_HOST "master.kog.tw"
+#endif
+
 #define KOG_BASED_ON_TCLIENT "10.9.0"
 #define KOG_BASED_ON_DDNET "20.1"
 

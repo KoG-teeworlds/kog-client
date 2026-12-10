@@ -1072,6 +1072,8 @@ void CMenus::Render()
 		break;
 
 	case IClient::STATE_OFFLINE:
+		if(m_Popup == POPUP_NONE && GameClient()->m_KogLogin.TakeNewFailure())
+			PopupMessage(Localize("Log in with KoG"), GameClient()->m_KogLogin.Message(), Localize("Ok"));
 		if(m_Popup != POPUP_NONE)
 		{
 			RenderPopupFullscreen(Screen);

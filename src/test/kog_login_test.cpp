@@ -9,6 +9,8 @@
 #include <engine/shared/config.h>
 #include <engine/shared/kog_login.h>
 
+#include <game/kog_version.h>
+
 #include <gtest/gtest.h>
 
 #if defined(CONF_FAMILY_UNIX)
@@ -442,6 +444,19 @@ TEST(KogLogin, DeviceNameIsNeutralAndNotTheHostName)
 	{
 		EXPECT_EQ(str_find_nocase(aName, aHost), nullptr) << aName;
 	}
+#endif
+}
+
+TEST(KogLogin, DefaultAccountAndMasterHostsAreAllowedEndpoints)
+{
+	EXPECT_TRUE(EndpointAllowed(KOG_ACCOUNT_URL_DEFAULT, KOG_ACCOUNT_URL_DEFAULT "/oauth/token", ""));
+	EXPECT_TRUE(EndpointAllowed(KOG_ACCOUNT_URL_DEFAULT, "https://" KOG_MASTER_HOST "/list/trust.json", ""));
+	EXPECT_NE(str_startswith(KOG_ACCOUNT_URL_DEFAULT, "https://"), nullptr);
+#if KOG_PRERELEASE_BUILD
+	EXPECT_STREQ(KOG_ACCOUNT_URL_DEFAULT, "https://" KOG_PRERELEASE_HOST);
+#else
+	EXPECT_STREQ(KOG_ACCOUNT_URL_DEFAULT, "https://kog.tw");
+	EXPECT_STREQ(KOG_MASTER_HOST, "master.kog.tw");
 #endif
 }
 
