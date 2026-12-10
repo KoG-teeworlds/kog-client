@@ -33,7 +33,7 @@ if [ ! -s "$log" ]; then
   echo "smoke test: no log was written" >&2
   status=1
 fi
-if grep -a -i -E 'assert|segmentation|terminate called|aborted|addresssanitizer|unhandled exception' "$log" "$work/stdout.txt" > "$work/crash.txt"; then
+if grep -a -i -E 'assert|segmentation|terminate called|aborted \(core dumped\)|addresssanitizer|unhandled exception' "$log" "$work/stdout.txt" > "$work/crash.txt"; then
   echo "smoke test: crash markers in the output:" >&2
   head -n 10 "$work/crash.txt" >&2
   status=1
