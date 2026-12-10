@@ -29,6 +29,10 @@ done
 
 [ -n "$changed" ] || [ "$all" = 1 ] || { echo "give --changed <base ref> or --all" >&2; exit 2; }
 [ -f "$build/compile_commands.json" ] || { echo "no compile_commands.json in $build" >&2; exit 2; }
+if [ -n "$changed" ] && ! git -C "$root" rev-parse --verify --quiet "$changed^{commit}" >/dev/null; then
+	echo "check_engine: base ref $changed does not exist in this checkout (fetch it, or a shallow clone?)" >&2
+	exit 2
+fi
 
 list=""
 if [ "$all" = 1 ]; then
@@ -38,7 +42,20 @@ if [ -n "$changed" ]; then
 	list="$list
 $(git -C "$root" diff --name-only --diff-filter=AM "$changed"...HEAD | grep -E '^src/.*/kog_[^/]*\.cpp$' || true)"
 fi
-files="$(printf '%s\n' "$list" | grep . | sort -u)"
+# Only the files of KOG_STRICT_SOURCES are strict: the other kog_*.cpp include upstream headers that do not hold up to these warnings
+strict="$(sed -n '/KOG_STRICT_SOURCES/,/)/p' "$root/CMakeLists.txt" | grep -E '^\s+src/.*\.cpp' | tr -d ' \t')"
+files=""
+for file in $(printf '%s\n' "$list" | sort -u); do
+	if printf '%s\n' "$strict" | grep -qxF "$file"; then
+		files="$files $file"
+	else
+		echo "skip $file (not in KOG_STRICT_SOURCES in CMakeLists.txt; add it there to have it checked)"
+	fi
+done
+if [ -z "$files" ]; then
+	echo "check_engine: no changed file to check"
+	exit 0
+fi
 added=""
 if [ -n "$changed" ]; then
 	added="$(git -C "$root" diff --name-only --diff-filter=A "$changed"...HEAD)"
@@ -95,12 +112,14 @@ for entry in json.load(open(sys.argv[1] + "/compile_commands.json")):
 PY
 )"
 		if ! (cd "$build" && eval "$command -fsyntax-only -Wall -Wextra -Wconversion -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual -Wcast-qual -Wno-#warnings -Werror"); then
+			echo "check_engine: strict warnings failed for $file" >&2
 			status=1
 		fi
 	fi
 	# clang-tidy gates the files a branch adds: the older ones still have findings (see --all)
 	if [ "$run_tidy" = 1 ] && { [ "$all" = 1 ] || printf '%s\n' "$added" | grep -qx "$file"; }; then
-		"$tidy" -p "$build_db" --config-file="$root/scripts/kog/clang-tidy-engine.yaml" --quiet "$root/$file" || status=1
+		"$tidy" -p "$build_db" --config-file="$root/scripts/kog/clang-tidy-engine.yaml" --quiet "$root/$file" || { echo "check_engine: clang-tidy failed for $file" >&2; status=1; }
 	fi
 done
+[ "$status" = 0 ] || echo "check_engine: failed, see the messages above" >&2
 exit "$status"
