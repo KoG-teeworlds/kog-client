@@ -15,6 +15,7 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 #include <engine/shared/csv.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/textrender.h>
 
 #include <generated/protocol.h>
@@ -58,7 +59,7 @@ CChat::CChat()
 	m_Input.SetDisplayTextCallback([this](char *pStr, size_t NumChars) {
 		m_IsInputCensored = false;
 		if(
-			g_Config.m_ClStreamerMode &&
+			KogStreamer::On() &&
 			(str_startswith(pStr, "/login ") ||
 				str_startswith(pStr, "/register ") ||
 				str_startswith(pStr, "/code ") ||
@@ -1003,7 +1004,7 @@ void CChat::OnPrepareLines(float y)
 			str_format(aCount, sizeof(aCount), " [%d]", Line.m_TimesRepeated + 1);
 
 		const char *pText = Line.m_aText;
-		if(Config()->m_ClStreamerMode && Line.m_ClientId == SERVER_MSG)
+		if(KogStreamer::On() && Line.m_ClientId == SERVER_MSG)
 		{
 			if(str_startswith(Line.m_aText, "Team save in progress. You'll be able to load with '/load ") && str_endswith(Line.m_aText, "'"))
 			{

@@ -6,7 +6,9 @@
 
 #include <engine/font_icons.h>
 #include <engine/graphics.h>
+#include <engine/console.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_streamer.h>
 #include <engine/shared/localization.h>
 #include <engine/textrender.h>
 
@@ -503,12 +505,14 @@ void CMenusSettingsControls::RenderSettingsBinds(EBindOptionGroup Group, CUIRect
 		{
 			LabelProps.SetColor(ColorRGBA(0.4f, 0.4f, 0.9f, 1.0f));
 		}
-		const CLabelResult LabelResult = Ui()->DoLabel(&Label, BindOption.m_Group == EBindOptionGroup::CUSTOM ? BindOption.m_Command.c_str() : Localize(BindOption.m_pLabel),
+		char aShownCommand[IConsole::CMDLINE_LENGTH];
+		const char *pShownCommand = KogStreamer::ShownCommand(BindOption.m_Command.c_str(), aShownCommand, sizeof(aShownCommand));
+		const CLabelResult LabelResult = Ui()->DoLabel(&Label, BindOption.m_Group == EBindOptionGroup::CUSTOM ? pShownCommand : Localize(BindOption.m_pLabel),
 			FONT_SIZE, TEXTALIGN_ML, LabelProps);
 		if(BindOption.m_Group != EBindOptionGroup::CUSTOM || LabelResult.m_Truncated)
 		{
 			Ui()->DoButtonLogic(&BindOption.m_TooltipButtonId, 0, &Label, BUTTONFLAG_NONE);
-			GameClient()->m_Tooltips.DoToolTip(&BindOption.m_TooltipButtonId, &Label, BindOption.m_Command.c_str());
+			GameClient()->m_Tooltips.DoToolTip(&BindOption.m_TooltipButtonId, &Label, pShownCommand);
 		}
 
 		for(CBindSlotUiElement &CurrentBind : BindOption.m_vCurrentBinds)
