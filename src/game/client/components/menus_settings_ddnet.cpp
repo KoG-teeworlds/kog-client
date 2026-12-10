@@ -28,6 +28,17 @@
 
 #include <algorithm>
 
+// One line of 12 unit text that gets smaller only down to 10, then ends in "..." and shows the whole text as a tooltip
+void CMenus::DoKogFittedLine(const void *pTipId, const CUIRect &Rect, const char *pText)
+{
+	SLabelProperties Props;
+	Props.m_MaxWidth = Rect.w;
+	Props.m_EllipsisAtEnd = true;
+	Props.m_MinimumFontSize = 10.0f;
+	if(Ui()->DoLabel(&Rect, pText, 12.0f, TEXTALIGN_ML, Props).m_Truncated)
+		GameClient()->m_Tooltips.DoToolTip(pTipId, &Rect, pText, Rect.w);
+}
+
 void CMenus::RenderKogDevices(CUIRect View)
 {
 	CKogLogin &Login = GameClient()->m_KogLogin;
@@ -58,7 +69,8 @@ void CMenus::RenderKogDevices(CUIRect View)
 	}
 	if(Problem)
 		TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
-	Ui()->DoLabel(&Text, aBuf, 12.0f, TEXTALIGN_ML);
+	static char s_DevicesTipId;
+	DoKogFittedLine(&s_DevicesTipId, Text, aBuf);
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 	static CButtonContainer s_ButtonDevices;
@@ -115,7 +127,8 @@ void CMenus::RenderKogAccount(CUIRect View)
 		str_append(aBuf, " ", sizeof(aBuf));
 		str_append(aBuf, Localize("(KoG certificate of the server: valid)"), sizeof(aBuf));
 	}
-	Ui()->DoLabel(&Status, aBuf, 12.0f, TEXTALIGN_ML);
+	static char s_StatusTipId;
+	DoKogFittedLine(&s_StatusTipId, Status, aBuf);
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 	CUIRect LoginButton, LogoutButton, CancelButton, NameLabel, NameBox;

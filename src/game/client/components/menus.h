@@ -586,6 +586,7 @@ protected:
 
 	// found in menus_settings_general.cpp
 	void RenderSettingsGeneral(CUIRect MainView);
+	void DoKogFittedLine(const void *pTipId, const CUIRect &Rect, const char *pText);
 	void RenderKogDevices(CUIRect View);
 	void RenderKogAccount(CUIRect View);
 	void RenderThemeSelection(CUIRect MainView);
