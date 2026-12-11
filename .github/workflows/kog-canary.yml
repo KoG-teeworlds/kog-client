@@ -49,3 +49,73 @@ jobs:
           [ -n "$SIGNING_KEY" ] || { echo "::error::SIGNING_KEY is empty: the environment ${CHANNEL}-signing gave this job no secret of that name"; exit 1; }
           [ -n "$UPDATES_DEPLOY_KEY" ] || { echo "::error::UPDATES_DEPLOY_KEY is empty"; exit 1; }
           bash scripts/kog/sign_and_publish.sh "$CHANNEL" "$VERSION" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ needs.canary.outputs.manifest_version }}
+          path: |
+            out/update.json
+            out/update.json.sig
+          if-no-files-found: error
+          retention-days: 7
+
+  # The Homebrew cask (docs/HOMEBREW.md). The repository variable KOG_TAP_MODE: off skips it, dry-run (also when it is not
+  # set) only makes the cask and keeps it as an artifact, on also pushes it to the tap. Anything else counts as off.
+  tap:
+    name: Homebrew cask
+    needs: [canary, sign]
+    if: needs.canary.outputs.manifest_version != '' && (vars.KOG_TAP_MODE == '' || vars.KOG_TAP_MODE == 'dry-run' || vars.KOG_TAP_MODE == 'on')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      CHANNEL: canary
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-${{ needs.canary.outputs.manifest_version }}
+          path: signed
+      - name: Make the cask from the signed manifest
+        run: |
+          cask="tap/Casks/kog-client@$CHANNEL.rb"
+          # the cask of the tap, if there is one: a version that is not newer is refused here already
+          curl -fsS --max-time 30 --create-dirs -o "$cask" "https://raw.githubusercontent.com/KoG-teeworlds/homebrew-kog/main/Casks/kog-client@$CHANNEL.rb" ||
+            { rm -f "$cask"; echo "no cask of $CHANNEL in the tap yet"; }
+          python3 scripts/kog/make_cask.py --channel "$CHANNEL" --manifest signed/update.json --sig signed/update.json.sig --tap tap
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cask-${{ needs.canary.outputs.manifest_version }}
+          path: tap/Casks/kog-client@canary.rb
+          if-no-files-found: error
+          retention-days: 14
+
+  tap-push:
+    name: Push the cask to the tap
+    needs: [canary, tap]
+    if: vars.KOG_TAP_MODE == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: tap-publish
+    permissions:
+      contents: read
+    env:
+      CHANNEL: canary
+      VERSION: ${{ needs.canary.outputs.manifest_version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cask-${{ needs.canary.outputs.manifest_version }}
+          path: cask
+      - name: Push the branch bump/canary-<build> of the tap
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          [ -n "$TAP_DEPLOY_KEY" ] || { echo "::error::TAP_DEPLOY_KEY is empty: the environment tap-publish gave this job no secret of that name"; exit 1; }
+          bash scripts/kog/push_cask.sh "$CHANNEL" "$VERSION" "cask/kog-client@$CHANNEL.rb"
