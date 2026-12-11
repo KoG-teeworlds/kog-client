@@ -5,7 +5,7 @@ Input: other/brand/logo/env/<channel>/logo_short_black.1024.png (brand_and_media
 the orange replaced by blue (dev) or purple (canary), the same colours the website uses for those environments. Nothing is
 drawn or recoloured here, the files are only scaled and converted, like make_brand_assets.py does for stable.
 Output per channel: other/icons/<channel>/ (ICO, ICNS, RC, PNG 16 to 512) and data/kog_icon_<channel>.png (window icon).
-Stable keeps the unchanged files. Also writes other/icons/channel_inputs.sha256, which check_channel_icons.sh compares with the
+Stable keeps the unchanged files. Also writes other/icons/channel_inputs.sha256, which test_brand.py compares with the
 inputs, so a changed logo or generator fails the check until this script is run again.
 The channel names here must be the ones of KOG_CHANNEL in CMakeLists.txt and of src/game/kog_channel.h (checked).
 """

@@ -10,4 +10,4 @@ The KoG design team approved using them in the KoG client. Forks that are not Ko
 The logo does not mean a build is an official KoG release.
 
 Never copy files here by hand: `scripts/kog/sync_brand.sh` downloads them at the pinned commit and checks
-`SHA256SUMS`; `scripts/kog/check_brand_assets.sh` (run in CI) fails if a file differs.
+`SHA256SUMS`; `scripts/kog/test_brand.py` (run in CI) fails if a file differs.

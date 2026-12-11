@@ -10,7 +10,7 @@ check() {
 }
 
 check false docs/PRIVACY.md README.md
-check false .github/workflows/kog-spelling.yml scripts/kog/check_brand.sh
+check false .github/workflows/kog-spelling.yml scripts/kog/test_brand.py
 check false
 check true docs/PRIVACY.md src/engine/shared/kog_login.cpp
 check true CMakeLists.txt

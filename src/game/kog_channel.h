@@ -4,7 +4,7 @@
 #include "kog_version.h"
 
 // The update channels of a build. The one place that lists them and what depends on the channel: CMakeLists.txt checks
-// KOG_CHANNEL against the same names, and scripts/kog/check_brand_assets.sh checks both and that every file named here exists
+// KOG_CHANNEL against the same names, and scripts/kog/test_brand.py checks both and that every file named here exists
 enum class EKogChannel
 {
 	STABLE,

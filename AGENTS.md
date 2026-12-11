@@ -35,9 +35,8 @@ A change that makes a document untrue changes the document in the same pull requ
 cmake --build . --target run_tests
 # KoG checks that CI runs (kog-checks.yml)
 bash scripts/kog/test_release_chain.sh
-bash scripts/kog/check_brand.sh
+python3 -I scripts/kog/test_brand.py
 bash scripts/kog/test_native_changes.sh
-bash scripts/kog/check_brand_assets.sh
 # formatting
 python3 scripts/fix_style.py
 ```
