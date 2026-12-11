@@ -41,5 +41,5 @@ CMake picks the icon directory from `KOG_CHANNEL` (`KOG_ICON_DIR`): the Windows 
 the Linux hicolor icons. The window icon (the Linux window manager, and the dock while running from a build directory) is
 chosen by the client from the same table. The scalable SVG is installed for stable only.
 
-`scripts/kog/check_channel_icons.sh` (in the KoG checks) fails when the channel names in the header, in CMake and in the
+`scripts/kog/test_brand.py` (in the KoG checks) fails when the channel names in the header, in CMake and in the
 generator differ, when a file is missing, or when the logo or the generator changed without regenerating.
