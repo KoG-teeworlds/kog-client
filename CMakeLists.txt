@@ -2557,6 +2557,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_notice_wire.h
   kog_notices.h
   kog_pacing.h
+  kog_policy.cpp
+  kog_policy.h
   kog_protocol.h
   kog_quests.h
   kog_streamer.cpp
@@ -3749,6 +3751,8 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notice_wire_test.cpp
     kog_notices_test.cpp
     kog_pacing_test.cpp
+    kog_policy_test.cpp
+    kog_policy_vector.h
     kog_quests_test.cpp
     kog_streamer_test.cpp
     kog_style_test.cpp
@@ -4508,6 +4512,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp
+  src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_update.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp
