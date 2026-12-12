@@ -11,11 +11,6 @@
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *pData, size_t Size)
 {
-	static const bool s_Registered = []() {
-		RegisterUuids(&g_UuidManager);
-		return true;
-	}();
-	(void)s_Registered;
 	if(Size < 1 || Size > 1400)
 		return 0;
 	// the unpacker cleans strings in place, as it does in a packet buffer: it gets its own copy
