@@ -8,7 +8,7 @@ replayed ever travels over the game's network connection. This page describes wh
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `cl_kog_login` | on in canary and dev builds, off in stable | Off: no browser flow and no automatic login. The `/login <code>` chat command keeps working |
-| `cl_kog_auto_login` | off | Prove this device to KoG servers when joining (see "Join proof"). Off: the client never answers a login challenge, and does not offer the feature in the KoG hello |
+| `cl_kog_auto_login` | on, and only works with `cl_kog_login` and a device key (which exists only after you logged in with KoG) | Prove this device to KoG servers when joining (see "Join proof"). Off: the client never answers a login challenge, and does not offer the feature in the KoG hello |
 | `cl_kog_server_cert`, `cl_kog_require_server_cert`, `cl_kog_trust_url` | 1, 1 in canary and dev (else 0), empty | Check the KoG certificate of the server, see [SERVER-CERTIFICATES.md](SERVER-CERTIFICATES.md) |
 | `cl_kog_account_url` | `https://kog.tw` in stable; in canary and dev builds `https://` plus `KOG_PRERELEASE_HOST` (`src/game/kog_version.h`, temporarily `dev.kog.tw`) | Base URL of the account server, for staging. https only. The login is off on the production website, so a canary build must not point there |
 | `cl_kog_account_extra_origins` | empty | Origins besides the account URL's own and `*.kog.tw` that its login description may name, `https://host[:port]` separated by spaces. See "Which hosts the login talks to" |
@@ -162,6 +162,8 @@ The client answers a challenge only if all of these are true (`MayAnswerChalleng
 - the key can be read: a key that is missing, locked or damaged answers nothing, and the settings box shows the state it
   has always shown;
 - you did not already use `/login` in this join, and the client has not answered once already in this join.
+
+If the certificate of the server is the reason (none while one is required, not valid, revoked), the chat says so once per join with the sentence and the reference code of the reasons catalogue (`KOG-CRT-0001`, `KOG-CRT-0003`; `src/engine/shared/kog_reasons.h` is the generated file of the protocol repository, only its header guard differs). Nothing is said for your own settings or for a server that is not a KoG server.
 
 Vanilla and other servers never get an answer. The challenge itself is checked before anything is signed: nonce and
 session id of the right size, a time to live between 1 second and 5 minutes. It is answered at once, once per join.
