@@ -137,6 +137,82 @@ TEST(KogLogin, AuthorizeUrlCarriesTheContract)
 	EXPECT_NE(strstr(aUrl, "tenant=1&response_type=code"), nullptr);
 }
 
+TEST(KogLogin, AuthorizeUrlCarriesTheAnnouncedLogin)
+{
+	char aUrl[1024];
+	const char *pId = "0123456789abcdef0123456789abcdef";
+	ASSERT_TRUE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "STATE", "CHALLENGE", "my pc", pId));
+	EXPECT_NE(strstr(aUrl, "&login_start=0123456789abcdef0123456789abcdef"), nullptr);
+	ASSERT_TRUE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "STATE", "CHALLENGE", "my pc", ""));
+	EXPECT_EQ(strstr(aUrl, "login_start"), nullptr) << "no id: the address is the old one";
+	ASSERT_TRUE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "STATE", "CHALLENGE", "my pc", nullptr));
+	EXPECT_EQ(strstr(aUrl, "login_start"), nullptr);
+	// only an id as the website makes it goes on the address
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "short"));
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "0123456789abcdef0123456789abcdeg"));
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "0123456789ABCDEF0123456789ABCDEF"));
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "0123456789abcdef0123456789abcdef&x=1"));
+}
+
+TEST(KogLogin, AnnounceBody)
+{
+	char aBody[1024];
+	ASSERT_TRUE(BuildAnnounceBody(aBody, sizeof(aBody), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "My \"laptop\""));
+	EXPECT_STREQ(aBody, "{\"code_challenge\":\"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM\",\"device_name\":\"My \\\"laptop\\\"\"}");
+	char aSmall[16];
+	EXPECT_FALSE(BuildAnnounceBody(aSmall, sizeof(aSmall), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "d"));
+}
+
+static EAnnounceOutcome Read(int Status, const char *pBody, SAnnounce *pOut)
+{
+	return ReadAnnounce(Status, pBody, pBody ? strlen(pBody) : 0, pOut);
+}
+
+TEST(KogLogin, AnnounceAnswer)
+{
+	SAnnounce Out;
+	EXPECT_EQ(Read(201, "{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox\",\"expires_in\":600}", &Out), EAnnounceOutcome::ANNOUNCED);
+	EXPECT_STREQ(Out.m_aId, "0123456789abcdef0123456789abcdef");
+	EXPECT_STREQ(Out.m_aWords, "blue fox");
+	EXPECT_EQ(Out.m_ExpiresIn, 600);
+
+	// the old website, the switch off, a refusal, a rate limit: the login goes on without, and nothing is kept
+	EXPECT_EQ(Read(404, "{\"error\":\"not_found\"}", &Out), EAnnounceOutcome::OFF);
+	EXPECT_STREQ(Out.m_aWords, "");
+	EXPECT_EQ(Read(400, "{\"error\":\"invalid_code_challenge\"}", &Out), EAnnounceOutcome::REFUSED);
+	EXPECT_EQ(Read(429, "", &Out), EAnnounceOutcome::RATE_LIMITED);
+	EXPECT_EQ(Read(500, "oops", &Out), EAnnounceOutcome::OTHER);
+	EXPECT_EQ(Read(0, nullptr, &Out), EAnnounceOutcome::OTHER);
+	EXPECT_EQ(Read(201, nullptr, &Out), EAnnounceOutcome::OTHER);
+}
+
+TEST(KogLogin, AnnounceAnswerThatIsNotWhatTheContractSays)
+{
+	SAnnounce Out;
+	const char *apBad[] = {
+		"not json",
+		"[]",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox\"}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox\",\"expires_in\":0}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox\",\"expires_in\":99999}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox\",\"expires_in\":\"600\"}",
+		"{\"id\":\"short\",\"words\":\"blue fox\",\"expires_in\":600}",
+		"{\"id\":\"0123456789ABCDEF0123456789ABCDEF\",\"words\":\"blue fox\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox cat\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"Blue Fox\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue  fox\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\"blue fox!\",\"expires_in\":600}",
+		"{\"id\":\"0123456789abcdef0123456789abcdef\",\"words\":\" fox\",\"expires_in\":600}",
+	};
+	for(const char *pBody : apBad)
+	{
+		EXPECT_EQ(Read(201, pBody, &Out), EAnnounceOutcome::OTHER) << pBody;
+		EXPECT_STREQ(Out.m_aId, "") << pBody;
+		EXPECT_STREQ(Out.m_aWords, "") << pBody;
+	}
+}
+
 TEST(KogLogin, CallbackParsing)
 {
 	char aCode[MAX_CODE_LENGTH + 1], aError[128];

@@ -8,6 +8,7 @@
 #include <base/time.h>
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
+#include <engine/shared/json.h>
 
 #include <cstring>
 
@@ -179,15 +180,89 @@ void DefaultDeviceName(char *pBuf, size_t Size)
 #endif
 }
 
-bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, const char *pRedirectUri, const char *pState, const char *pChallenge, const char *pDeviceName)
+bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, const char *pRedirectUri, const char *pState, const char *pChallenge, const char *pDeviceName, const char *pLoginStart)
 {
 	char aRedirect[256], aScope[128], aDevice[512];
 	UrlEncode(aRedirect, sizeof(aRedirect), pRedirectUri);
 	UrlEncode(aScope, sizeof(aScope), SCOPE);
 	UrlEncode(aDevice, sizeof(aDevice), pDeviceName);
-	const int Length = str_format(pBuf, static_cast<int>(Size), "%s%cresponse_type=code&client_id=%s&redirect_uri=%s&scope=%s&state=%s&code_challenge=%s&code_challenge_method=S256&device_name=%s",
-		pAuthorizeEndpoint, strchr(pAuthorizeEndpoint, '?') ? '&' : '?', CLIENT_ID, aRedirect, aScope, pState, pChallenge, aDevice);
+	char aStart[ANNOUNCE_ID_LENGTH + 32] = "";
+	if(pLoginStart != nullptr && pLoginStart[0] != '\0')
+	{
+		// only what ReadAnnounce accepts goes on the address
+		if(str_length(pLoginStart) != ANNOUNCE_ID_LENGTH)
+			return false;
+		for(const char *p = pLoginStart; *p; p++)
+		{
+			if(!((*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f')))
+				return false;
+		}
+		str_format(aStart, sizeof(aStart), "&login_start=%s", pLoginStart);
+	}
+	const int Length = str_format(pBuf, static_cast<int>(Size), "%s%cresponse_type=code&client_id=%s&redirect_uri=%s&scope=%s&state=%s&code_challenge=%s&code_challenge_method=S256&device_name=%s%s",
+		pAuthorizeEndpoint, strchr(pAuthorizeEndpoint, '?') ? '&' : '?', CLIENT_ID, aRedirect, aScope, pState, pChallenge, aDevice, aStart);
 	return Length > 0 && (size_t)Length < Size;
+}
+
+bool BuildAnnounceBody(char *pBuf, size_t Size, const char *pChallenge, const char *pDeviceName)
+{
+	char aName[512];
+	EscapeJson(aName, sizeof(aName), pDeviceName);
+	// str_format cuts at the size, so the room is checked first: the two keys, the quotes and the braces take 38 characters
+	const size_t Needed = 38 + str_length(pChallenge) + str_length(aName) + 1;
+	if(Needed > Size)
+		return false;
+	return str_format(pBuf, static_cast<int>(Size), "{\"code_challenge\":\"%s\",\"device_name\":\"%s\"}", pChallenge, aName) > 0;
+}
+
+static bool IsWord(const char *pBegin, const char *pEnd)
+{
+	if(pEnd - pBegin < 2 || pEnd - pBegin > 16)
+		return false;
+	for(const char *p = pBegin; p < pEnd; p++)
+	{
+		if(*p < 'a' || *p > 'z')
+			return false;
+	}
+	return true;
+}
+
+EAnnounceOutcome ReadAnnounce(int Status, const char *pBody, size_t Length, SAnnounce *pOut)
+{
+	*pOut = SAnnounce();
+	if(Status == 404)
+		return EAnnounceOutcome::OFF;
+	if(Status == 400)
+		return EAnnounceOutcome::REFUSED;
+	if(Status == 429)
+		return EAnnounceOutcome::RATE_LIMITED;
+	if(Status != 201 || pBody == nullptr)
+		return EAnnounceOutcome::OTHER;
+	json_value *pJson = JsonParse(pBody, Length);
+	if(pJson == nullptr)
+		return EAnnounceOutcome::OTHER;
+	bool Valid = false;
+	const json_value *pId = json_object_get(pJson, "id");
+	const json_value *pWords = json_object_get(pJson, "words");
+	const json_value *pExpires = json_object_get(pJson, "expires_in");
+	if(pJson->type == json_object && pId->type == json_string && pWords->type == json_string && pExpires->type == json_integer)
+	{
+		const char *pIdText = pId->u.string.ptr;
+		const char *pWordsText = pWords->u.string.ptr;
+		const char *pSpace = strchr(pWordsText, ' ');
+		bool HexOk = str_length(pIdText) == ANNOUNCE_ID_LENGTH;
+		for(const char *p = pIdText; HexOk && *p; p++)
+			HexOk = (*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f');
+		Valid = HexOk && pSpace != nullptr && IsWord(pWordsText, pSpace) && IsWord(pSpace + 1, pWordsText + str_length(pWordsText)) && strchr(pSpace + 1, ' ') == nullptr && pExpires->u.integer >= 1 && pExpires->u.integer <= 3600;
+		if(Valid)
+		{
+			str_copy(pOut->m_aId, pIdText);
+			str_copy(pOut->m_aWords, pWordsText);
+			pOut->m_ExpiresIn = (int)pExpires->u.integer;
+		}
+	}
+	json_value_free(pJson);
+	return Valid ? EAnnounceOutcome::ANNOUNCED : EAnnounceOutcome::OTHER;
 }
 
 static bool ConstantTimeEquals(const char *pA, const char *pB)

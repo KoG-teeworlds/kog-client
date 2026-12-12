@@ -8,6 +8,7 @@ replayed ever travels over the game's network connection. This page describes wh
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `cl_kog_login` | on in canary and dev builds, off in stable | Off: no browser flow and no automatic login. The `/login <code>` chat command keeps working |
+| `cl_kog_login_announce` | on | Before the browser opens, tell the account server that a login starts (`POST /api/client/login/start`: the PKCE challenge and the device name, no token) and show the two words it answers with, in the main menu and the settings. The browser page shows the same two words, so a page that a stranger sent cannot pass as yours. Off, or the website does not offer it: the login goes on as before and the page warns that it was not announced |
 | `cl_kog_auto_login` | on, and only works with `cl_kog_login` and a device key (which exists only after you logged in with KoG) | Prove this device to KoG servers when joining (see "Join proof"). Off: the client never answers a login challenge, and does not offer the feature in the KoG hello |
 | `cl_kog_server_cert`, `cl_kog_require_server_cert`, `cl_kog_trust_url` | 1, 1 in canary and dev (else 0), empty | Check the KoG certificate of the server, see [SERVER-CERTIFICATES.md](SERVER-CERTIFICATES.md) |
 | `cl_kog_account_url` | `https://kog.tw` in stable; in canary and dev builds `https://` plus `KOG_PRERELEASE_HOST` (`src/game/kog_version.h`, temporarily `dev.kog.tw`) | Base URL of the account server, for staging. https only. The login is off on the production website, so a canary build must not point there |
@@ -17,6 +18,10 @@ replayed ever travels over the game's network connection. This page describes wh
 | `cl_kog_streamer_mode` | off | Streamer mode, see "Streaming" below. Also in the settings, KoG account |
 
 When a login fails, the main menu shows a message with the reason, and the settings box keeps it. A 404 means the account server does not offer the login (the website switch `OAUTH_CLIENT_LOGIN_ENABLED` is off there); a 5xx or no answer means it is down or not reachable.
+
+### The two words
+
+When a login is announced, the main menu shows them in large text with the sentence "Your browser should show the same two words. If it does not, close the page and do not continue." They are not secret, so streamer mode does not hide them. They are cleared when the browser step ends (code received, cancelled, failed or timed out). The id of the announcement goes on the authorize address as `login_start`; only a 32 character hex id from a 201 answer is ever used, and anything else (404 from an older website or a switch that is off, 400, 429, 5xx, no answer, an unreadable answer) means the login goes on without it. A 400 or 429 adds "The login was not announced." with the reference of the reasons catalogue (`KOG-LGN-0002`, `KOG-LIM-0001`) to the message. The call has a short timeout (3 s to connect, 6 s in all) and is never retried.
 
 ## Flow
 
