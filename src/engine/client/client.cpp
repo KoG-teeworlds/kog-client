@@ -46,6 +46,7 @@
 #include <engine/shared/demo.h>
 #include <engine/shared/fifo.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/filecollection.h>
@@ -198,6 +199,13 @@ void CClient::KogSendLoginProof(const uint8_t (&aDeviceId)[16], const uint8_t (&
 {
 	CMsgPacker Msg(NETMSG_KOG_LOGIN_PROOF, true);
 	KogLoginWire::PackProof(&Msg, aDeviceId, aSignature);
+	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::KogSendPuzzleSolution(const unsigned char *pData, int Size)
+{
+	CMsgPacker Msg(NETMSG_KOG_PUZZLE_SOLUTION, true);
+	Msg.AddRaw(pData, Size);
 	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
 }
 
@@ -1774,6 +1782,10 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 		{
 			GameClient()->KogAttestChallenge(&Unpacker);
 		}
+		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_PUZZLE)
+		{
+			GameClient()->KogPuzzleChallenge(&Unpacker);
+		}
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_NOTICE)
 		{
 			GameClient()->KogNotice(&Unpacker);
@@ -1795,7 +1807,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			{
 				return;
 			}
-			if(MapSize < 0 || MapSize > 1024 * 1024 * 1024) // 1 GiB
+			if(!KogLimits::MapSizeAllowed(MapSize))
 			{
 				DisconnectWithReason("invalid map size");
 				return;
@@ -1900,6 +1912,12 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			const unsigned char *pData = Unpacker.GetRaw(Size);
 			if(Unpacker.Error() || Size <= 0 || MapCRC != m_MapdownloadCrc || Chunk != m_MapdownloadChunk)
 			{
+				return;
+			}
+
+			if(!IsSixup() && !KogLimits::MapChunkFits(m_MapdownloadAmount, Size, m_MapdownloadTotalsize))
+			{
+				DisconnectWithReason("map data is larger than announced");
 				return;
 			}
 
