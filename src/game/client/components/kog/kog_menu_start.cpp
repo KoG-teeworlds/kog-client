@@ -366,6 +366,36 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 		}
 	}
 
+	// the two words of an announced login: the browser page shows the same two, so the player can tell that it is the page this client
+	// opened. Not secret, so streamer mode does not hide them. Only while the browser step waits.
+	if(g_Config.m_ClKogLogin && GameClient()->m_KogLogin.Words()[0] != '\0')
+	{
+		const float CardW = 460.0f, CardH = 170.0f;
+		const CUIRect Card = {MainView.x + Plan.m_CentreX - CardW / 2.0f, MainView.y + MainView.h / 2.0f - CardH / 2.0f, CardW, CardH};
+		Card.Draw(Pal().m_Panel.WithAlpha(0.97f), IGraphics::CORNER_ALL, Radius::Card);
+		CUIRect Inner = Card;
+		Inner.Margin(Space::M, &Inner);
+		CUIRect Heading, Words, Sentence;
+		Inner.HSplitTop(Font::Body + Space::S, &Heading, &Inner);
+		Inner.HSplitTop(Font::Title * 1.8f + Space::S, &Words, &Sentence);
+		{
+			SLabelProperties Props;
+			const KogTheme::CTextColor PropsColor(TextRender(), Pal().m_Muted);
+			Ui()->DoLabel(&Heading, Localize("Your browser should show these two words"), Font::Body, TEXTALIGN_MC, Props);
+		}
+		{
+			SLabelProperties Props;
+			const KogTheme::CTextColor PropsColor(TextRender(), Pal().m_BrandSoft);
+			Ui()->DoLabel(&Words, GameClient()->m_KogLogin.Words(), Font::Title * 1.8f, TEXTALIGN_MC, Props);
+		}
+		{
+			SLabelProperties Props;
+			Props.m_MaxWidth = Sentence.w;
+			const KogTheme::CTextColor PropsColor(TextRender(), Pal().m_Fg);
+			Ui()->DoLabel(&Sentence, Localize("Your browser should show the same two words. If it does not, close the page and do not continue."), Font::Body, TEXTALIGN_TC, Props);
+		}
+	}
+
 	// links in the right rail, from the bottom up, an icon and a word each
 	{
 		const struct
