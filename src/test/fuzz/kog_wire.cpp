@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace {
 constexpr size_t MAX_PACKET = 2048;
@@ -24,8 +25,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *pData, size_t Size)
 {
 	if(Size < 1 || Size > MAX_PACKET)
 		return 0;
+	// the unpacker cleans strings in place, as it does in a packet buffer: it gets its own copy
+	const std::vector<uint8_t> Payload(pData + 1, pData + Size);
 	CUnpacker Unpacker;
-	Unpacker.Reset(pData + 1, static_cast<int>(Size - 1));
+	Unpacker.Reset(Payload.data(), static_cast<int>(Payload.size()));
 	switch(pData[0] % 5)
 	{
 	case 0:
