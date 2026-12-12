@@ -85,6 +85,38 @@ class BrandAssets(unittest.TestCase):
         self.assertIn("NonCommercial-NoDerivatives", (BRAND / "LICENSE").read_text(encoding="utf-8"), "LICENSE is missing")
 
 
+class GeneratedAssets(unittest.TestCase):
+    """The rasters made from the logos (icons, banners) are exactly what scripts/kog/make_brand_assets.py made: not edited by hand,
+    not stale against the logos or the script, and every banner slot of the menus is one of them (the KoG art, never another image)."""
+
+    @classmethod
+    def setUpClass(cls):
+        rows = (line.split("  ", 1) for line in (BRAND / "GENERATED.sha256").read_text(encoding="utf-8").splitlines() if line.strip())
+        cls.listed = {name: digest for digest, name in rows}
+
+    def test_every_listed_file_is_as_generated(self):
+        differing = sorted(name for name, digest in self.listed.items() if not (ROOT / name).is_file() or sha256(ROOT / name) != digest)
+        self.assertEqual(differing, [], "differs from other/brand/GENERATED.sha256: do not edit these files; run scripts/kog/make_brand_assets.py and commit the result")
+
+    def test_the_logos_in_the_list_are_the_pinned_ones(self):
+        sums = {name: digest for digest, name in (line.split("  ", 1) for line in (BRAND / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if line.strip())}
+        for name, digest in self.listed.items():
+            if name.startswith("other/brand/logo/"):
+                self.assertEqual(sums.get(name.removeprefix("other/brand/")), digest, name)
+
+    def test_every_banner_slot_of_the_menus_is_generated_art(self):
+        slots = re.findall(r'Image\("(banner[a-z_]*)", "([^"]+)"\)', text("datasrc/content.py"))
+        self.assertTrue(slots, "no banner slot found in datasrc/content.py")
+        for name, path in slots:
+            self.assertIn(f"data/{path}", self.listed, f"the {name} image is not made from the KoG logo by make_brand_assets.py")
+
+    def test_the_window_icons_are_generated_art(self):
+        self.assertIn("data/kog_icon.png", self.listed)
+
+    def test_the_rule_is_written_down(self):
+        self.assertIn("scaled and converted only", text("docs/BRANDING.md"))
+
+
 class ChannelIcons(unittest.TestCase):
     """The channel icons (canary, dev) exist, match the channel list of the code and are not stale against their inputs."""
 
