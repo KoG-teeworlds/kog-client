@@ -63,6 +63,7 @@ namespace
 		{"settings-account", EScreen::SETTINGS, 8, false, ECheck::SECRET_SHOWN},
 		{"settings-account-streamer", EScreen::SETTINGS, 8, true, ECheck::SECRET_HIDDEN},
 		{"settings-kog", EScreen::SETTINGS, 10, false, ECheck::NONE},
+		{"settings-about", EScreen::SETTINGS, 13, false, ECheck::NONE}, // credits: the version, its base and the copy button
 		{"quit", EScreen::QUIT_POPUP, 0, false, ECheck::NONE},
 		{"network-connecting", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::CONNECTING},
 		{"network-degraded", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::DEGRADED},
