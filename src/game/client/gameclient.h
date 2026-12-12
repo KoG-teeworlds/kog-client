@@ -56,6 +56,7 @@
 #include "components/kog/kog_notices.h"
 #include "components/kog/kog_streamer.h"
 #include "components/kog/kog_trust.h"
+#include "components/kog/kog_ui_capture.h"
 #include "components/local_server.h"
 #include "components/mapimages.h"
 #include "components/maplayers.h"
@@ -241,6 +242,9 @@ public:
 	CKogNotices m_KogNotices;
 	CKogTrust m_KogTrust;
 	CKogStreamer m_KogStreamer;
+#if defined(KOG_UI_CAPTURE)
+	CKogUiCapture m_KogUiCapture;
+#endif
 	CKogAttest m_KogAttest;
 	CTrails m_Trails;
 	CPet m_Pet;
