@@ -1,4 +1,5 @@
 #include <game/client/kog_style.h>
+#include <game/client/kog_themes.h>
 
 #include <gtest/gtest.h>
 
@@ -152,7 +153,8 @@ TEST(KogStyle, GlassSelfRowAndTopOfThePanelKeepTextReadable)
 TEST(KogStyle, EveryThemeSettingIsValid)
 {
 	EXPECT_EQ(ThemeFromSetting(3), ETheme::GLASS);
-	EXPECT_EQ(ThemeFromSetting(4), ETheme::CLASSIC);
+	EXPECT_EQ(ThemeFromSetting(4), ETheme::HIGH_CONTRAST);
+	EXPECT_EQ(ThemeFromSetting(5), ETheme::CLASSIC);
 	EXPECT_EQ(ThemeFromSetting(-1), ETheme::CLASSIC);
 }
 
