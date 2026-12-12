@@ -53,8 +53,9 @@
 #define KOG_MASTER_HOST "master.kog.tw"
 #endif
 
-#define KOG_BASED_ON_TCLIENT "10.9.0"
-#define KOG_BASED_ON_DDNET "20.1"
+// The upstream versions are the constants of version.h, never typed a second time (docs/VERSIONS.md)
+#define KOG_BASED_ON_TCLIENT TCLIENT_VERSION
+#define KOG_BASED_ON_DDNET GAME_RELEASE_VERSION
 
 #define KOG_HOME_URL "https://kog.tw/"
 #define KOG_WEBSITE_URL "https://client.kog.tw/"
