@@ -401,26 +401,30 @@ bool IsAllowedPath(const char *pPath)
 {
 	if(!str_startswith(pPath, "data/") || str_length(pPath) > 200)
 		return false;
-	bool ComponentStart = true;
+	// every component must also be a file name that is safe on every system: no device names (CON, NUL, COM1, ...) and no
+	// trailing dot or space, which Windows drops (so "a.exe." would be "a.exe", past the extension check below)
+	char aComponent[256];
 	int ComponentLength = 0;
+	const auto ComponentAllowed = [&]() {
+		aComponent[ComponentLength] = '\0';
+		return ComponentLength > 0 && str_valid_filename(aComponent);
+	};
 	for(const char *p = pPath; *p; p++)
 	{
 		const unsigned char c = static_cast<unsigned char>(*p);
 		if(c == '/')
 		{
-			if(ComponentLength == 0)
+			if(!ComponentAllowed())
 				return false;
-			ComponentStart = true;
 			ComponentLength = 0;
 			continue;
 		}
 		const bool NameChar = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == ' ' || c == '+';
-		if(!NameChar || (ComponentStart && c == '.'))
+		if(!NameChar || (ComponentLength == 0 && c == '.'))
 			return false;
-		ComponentStart = false;
-		ComponentLength++;
+		aComponent[ComponentLength++] = static_cast<char>(c);
 	}
-	if(ComponentLength == 0)
+	if(!ComponentAllowed())
 		return false;
 	for(const char *pExtension : FORBIDDEN_EXTENSIONS)
 	{

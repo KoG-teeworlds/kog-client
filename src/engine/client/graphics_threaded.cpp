@@ -707,8 +707,10 @@ void CGraphics_Threaded::ScreenshotDirect(bool *pSwapped)
 	if(!m_DoScreenshot)
 		return;
 	m_DoScreenshot = false;
+#if !defined(KOG_UI_CAPTURE) // a headless session has no focused window
 	if(!WindowActive())
 		return;
+#endif
 
 	CImageInfo Image;
 
