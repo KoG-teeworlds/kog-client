@@ -36,14 +36,15 @@ namespace KogNetwork
 		PAUSED, // a signed notice of an incident says KoG paused services (the lockdown of the client policy)
 	};
 
-	// The levels and the reviewed sentences of the service notice of the client policy (protocol docs/CLIENT-POLICY.md): the client
-	// never shows free text of a notice, only one of these.
+	// The levels and the reviewed state sentences of the service notice of the client policy (protocol docs/CLIENT-POLICY.md): the
+	// client never shows free text of a notice. The player reads one generic sentence ("Some or all KoG services are paused while we
+	// fix a problem.") and the sentence of the state.
 	enum class EPauseLevel : uint8_t
 	{
 		NONE,
-		L1_PAUSE_WRITES, // login and claims are paused, reading goes on
-		L2_PERSONAL_DATA, // services with personal data are paused
-		L3_FULL, // every KoG service is paused
+		L1_PAUSE_WRITES, // writes are paused (events claims, name claims, ...); sign-in, news and the server list go on
+		L2_PERSONAL_DATA, // login and the services of personal data are paused; public reads go on
+		L3_FULL, // every KoG service is paused, login and news included
 	};
 
 	enum class EPauseText : uint8_t

@@ -21,16 +21,27 @@ namespace KogNetwork
 		return Delay;
 	}
 
+	namespace
+	{
+		constexpr uint32_t Bit(EService Service) { return 1u << (unsigned)Service; }
+
+		// What each level of the notice pauses, as data (infra-github docs/EMERGENCY-LOCKDOWN.md, sections 3.1 to 3.3):
+		// L1 pauses writes (new accounts, profile changes, exports, name claims, event writes): sign-in, news and the server list go on.
+		// L2 pauses login and the pages of personal data (guest play and public reads go on).
+		// L3 pauses everything of the website and its services, login and news included.
+		constexpr uint32_t PAUSED_BY_LEVEL[] = {
+			0, // NONE
+			Bit(EService::EVENTS), // L1_PAUSE_WRITES
+			Bit(EService::LOGIN) | Bit(EService::EVENTS), // L2_PERSONAL_DATA
+			Bit(EService::SERVER_LIST) | Bit(EService::LOGIN) | Bit(EService::NEWS) | Bit(EService::EVENTS) | Bit(EService::UPDATES), // L3_FULL
+		};
+	}
+
 	bool PausesService(EPauseLevel Level, EService Service)
 	{
-		switch(Level)
-		{
-		case EPauseLevel::NONE: return false;
-		case EPauseLevel::L1_PAUSE_WRITES: return Service == EService::LOGIN || Service == EService::EVENTS;
-		case EPauseLevel::L2_PERSONAL_DATA: return Service == EService::LOGIN || Service == EService::EVENTS || Service == EService::NEWS;
-		case EPauseLevel::L3_FULL: return true;
-		}
-		return false;
+		if((unsigned)Level >= sizeof(PAUSED_BY_LEVEL) / sizeof(PAUSED_BY_LEVEL[0]) || Service >= EService::COUNT)
+			return false;
+		return (PAUSED_BY_LEVEL[(unsigned)Level] & Bit(Service)) != 0;
 	}
 
 	const char *KindName(EKind Kind)

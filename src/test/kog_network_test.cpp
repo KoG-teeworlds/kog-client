@@ -195,14 +195,21 @@ TEST(KogNetwork, AnUnknownReasonIsTheGenericOne)
 
 TEST(KogNetwork, ThePauseOfTheNoticeCoversTheServicesOfItsLevel)
 {
-	EXPECT_FALSE(PausesService(EPauseLevel::NONE, EService::LOGIN));
-	EXPECT_TRUE(PausesService(EPauseLevel::L1_PAUSE_WRITES, EService::LOGIN));
+	// the levels of docs/EMERGENCY-LOCKDOWN.md: L1 writes only, L2 login and personal data, L3 everything
+	for(int i = 0; i < NUM_SERVICES; i++)
+		EXPECT_FALSE(PausesService(EPauseLevel::NONE, (EService)i));
 	EXPECT_TRUE(PausesService(EPauseLevel::L1_PAUSE_WRITES, EService::EVENTS));
+	EXPECT_FALSE(PausesService(EPauseLevel::L1_PAUSE_WRITES, EService::LOGIN)); // sign-in still works
+	EXPECT_FALSE(PausesService(EPauseLevel::L1_PAUSE_WRITES, EService::NEWS));
 	EXPECT_FALSE(PausesService(EPauseLevel::L1_PAUSE_WRITES, EService::SERVER_LIST));
-	EXPECT_TRUE(PausesService(EPauseLevel::L2_PERSONAL_DATA, EService::NEWS));
+	EXPECT_TRUE(PausesService(EPauseLevel::L2_PERSONAL_DATA, EService::LOGIN));
+	EXPECT_TRUE(PausesService(EPauseLevel::L2_PERSONAL_DATA, EService::EVENTS));
+	EXPECT_FALSE(PausesService(EPauseLevel::L2_PERSONAL_DATA, EService::NEWS)); // public reads go on
 	EXPECT_FALSE(PausesService(EPauseLevel::L2_PERSONAL_DATA, EService::SERVER_LIST));
 	for(int i = 0; i < NUM_SERVICES; i++)
 		EXPECT_TRUE(PausesService(EPauseLevel::L3_FULL, (EService)i));
+	EXPECT_FALSE(PausesService(EPauseLevel::L3_FULL, EService::COUNT));
+	EXPECT_FALSE(PausesService((EPauseLevel)200, EService::LOGIN));
 }
 
 TEST(KogNetwork, PausedWinsOverTheRestAndEndsWithTheNotice)
@@ -212,9 +219,9 @@ TEST(KogNetwork, PausedWinsOverTheRestAndEndsWithTheNotice)
 	State.Start(Clock.m_Now);
 	State.OnSuccess(EService::SERVER_LIST, Clock.m_Now);
 	Clock.Advance(100);
-	State.SetPause(EPauseLevel::L1_PAUSE_WRITES, EPauseText::PRECAUTION, Clock.m_Now);
+	State.SetPause(EPauseLevel::L2_PERSONAL_DATA, EPauseText::PRECAUTION, Clock.m_Now);
 	EXPECT_EQ(State.View().m_Kind, EKind::PAUSED);
-	EXPECT_EQ(State.View().m_PauseLevel, EPauseLevel::L1_PAUSE_WRITES);
+	EXPECT_EQ(State.View().m_PauseLevel, EPauseLevel::L2_PERSONAL_DATA);
 	EXPECT_EQ(State.View().m_PauseText, EPauseText::PRECAUTION);
 	EXPECT_FALSE(State.Usable(EService::LOGIN));
 	EXPECT_FALSE(State.ShouldAttempt(EService::LOGIN, Clock.m_Now)); // a paused service is not asked
@@ -232,7 +239,7 @@ TEST(KogNetwork, AFailureOfAPausedServiceDoesNotCountAgainstTheRest)
 	CState State;
 	State.Start(Clock.m_Now);
 	State.OnSuccess(EService::SERVER_LIST, Clock.m_Now);
-	State.SetPause(EPauseLevel::L1_PAUSE_WRITES, EPauseText::UNKNOWN_YET, Clock.m_Now);
+	State.SetPause(EPauseLevel::L2_PERSONAL_DATA, EPauseText::UNKNOWN_YET, Clock.m_Now);
 	State.OnFailure(EService::LOGIN, EReason::GenericUnavailable, 0, NO_JITTER, Clock.m_Now);
 	State.SetPause(EPauseLevel::NONE, EPauseText::UNKNOWN_YET, Clock.m_Now);
 	EXPECT_EQ(State.View().m_Kind, EKind::DEGRADED); // the login failed while paused; it is asked again after its wait
