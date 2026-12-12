@@ -200,6 +200,17 @@ option(DISCORD_DYNAMIC "Enable discovering Discord rich presence libraries at ru
 option(PREFER_BUNDLED_LIBS "Prefer bundled libraries over system libraries" ${AUTO_DEPENDENCIES_DEFAULT})
 option(DEV "Don't generate stuff necessary for packaging, don't strip absolute paths from debug info, enable additional assertions" OFF)
 option(VULKAN "Enable the vulkan backend" ${AUTO_VULKAN_BACKEND})
+option(KOG_FUZZ "Build the libFuzzer targets of src/test/fuzz with ASan and UBSan (clang only, a DEV build, never a release; see docs/FUZZING.md)" OFF)
+if(KOG_FUZZ)
+  if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    message(FATAL_ERROR "KOG_FUZZ needs clang (libFuzzer): -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++")
+  endif()
+  if(NOT DEV)
+    message(FATAL_ERROR "KOG_FUZZ is only for a development build: add -DDEV=ON. A fuzz build is never shipped")
+  endif()
+  add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
 
 option(EXCEPTION_HANDLING "Enable crashdumps (only works with Windows)" OFF)
 option(IPO "Enable interprocedural optimizations" OFF)
@@ -3704,6 +3715,29 @@ add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/src/generated/checksum.cpp
     ${PROJECT_BINARY_DIR}/checksummed_extra.txt
     scripts/checksum.py
 )
+
+########################################################################
+# FUZZ TARGETS (docs/FUZZING.md)
+########################################################################
+
+if(KOG_FUZZ)
+  set(KOG_FUZZ_TARGETS kog_login kog_master kog_text kog_trust kog_update kog_wire)
+  add_custom_target(kog_fuzz)
+  foreach(fuzz_target ${KOG_FUZZ_TARGETS})
+    set(fuzz_name fuzz_${fuzz_target})
+    add_executable(${fuzz_name} EXCLUDE_FROM_ALL
+      src/test/fuzz/${fuzz_target}.cpp
+      $<TARGET_OBJECTS:engine-shared>
+      $<TARGET_OBJECTS:rust-bridge-shared>
+      ${DEPS}
+    )
+    target_link_libraries(${fuzz_name} ${LIBS})
+    target_link_options(${fuzz_name} PRIVATE -fsanitize=fuzzer)
+    list(APPEND TARGETS_OWN ${fuzz_name})
+    list(APPEND TARGETS_LINK ${fuzz_name})
+    add_dependencies(kog_fuzz ${fuzz_name})
+  endforeach()
+endif()
 
 ########################################################################
 # TESTS
