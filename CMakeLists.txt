@@ -2551,7 +2551,6 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_login.h
   kog_login_wire.cpp
   kog_login_wire.h
-  kog_reasons.h
   kog_master.cpp
   kog_master.h
   kog_notice_wire.cpp
@@ -2560,6 +2559,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_pacing.h
   kog_protocol.h
   kog_quests.h
+  kog_reasons.h
   kog_streamer.cpp
   kog_streamer.h
   kog_trust.cpp
