@@ -1,7 +1,6 @@
 #ifndef ENGINE_SHARED_KOG_POLICY_DOC_H
 #define ENGINE_SHARED_KOG_POLICY_DOC_H
 
-#include <engine/shared/kog_network.h>
 #include <engine/shared/kog_policy.h>
 
 #include <cstddef>
@@ -22,6 +21,24 @@ enum
 	MAX_LIFT_SECONDS = 14 * 24 * 60 * 60,
 	// a record issued further ahead than this is refused (clock skew)
 	SKEW_SECONDS = 300,
+};
+
+// The levels and the reviewed state sentences of a notice. They are the same as KogNetwork::EPauseLevel and EPauseText,
+// which the wiring to the network state converts to; this module does not depend on that header.
+enum class ELevel
+{
+	NONE,
+	L1_PAUSE_WRITES,
+	L2_PERSONAL_DATA,
+	L3_FULL,
+};
+
+enum class EState
+{
+	UNKNOWN_YET,
+	PRECAUTION,
+	NO_EVIDENCE_OF_ACCESS,
+	DATA_MAY_BE_AFFECTED,
 };
 
 enum class EVerdict
@@ -48,7 +65,7 @@ const char *VerdictName(EVerdict Verdict);
 // The notice of an infrastructure incident. The text of it is never in the document: only the ids of reviewed sentences.
 struct SServiceStatus
 {
-	KogNetwork::EPauseLevel m_Level = KogNetwork::EPauseLevel::NONE;
+	ELevel m_Level = ELevel::NONE;
 	std::string m_Ref; // the incident id
 	int64_t m_Since = 0;
 	int64_t m_NextUpdateBy = 0;
@@ -56,7 +73,7 @@ struct SServiceStatus
 	std::string m_TextId;
 	// false: the id is not one of the sentences compiled into this client, so the record is valid and shows nothing
 	bool m_KnownText = false;
-	KogNetwork::EPauseText m_Text = KogNetwork::EPauseText::UNKNOWN_YET;
+	EState m_Text = EState::UNKNOWN_YET;
 };
 
 struct SRecord
@@ -69,8 +86,8 @@ struct SRecord
 // What a client shows. Level NONE: nothing.
 struct SNotice
 {
-	KogNetwork::EPauseLevel m_Level = KogNetwork::EPauseLevel::NONE;
-	KogNetwork::EPauseText m_Text = KogNetwork::EPauseText::UNKNOWN_YET;
+	ELevel m_Level = ELevel::NONE;
+	EState m_Text = EState::UNKNOWN_YET;
 	std::string m_Ref;
 	int64_t m_Since = 0;
 	int64_t m_NextUpdateBy = 0;

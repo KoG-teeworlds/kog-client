@@ -121,30 +121,30 @@ bool DecodeFixed(const json_value *pValue, uint8_t *pOut, size_t Size)
 struct SKey
 {
 	std::string m_Id;
-	uint8_t m_aKey[KEY_SIZE];
+	uint8_t m_aKey[KEY_SIZE] = {};
 };
 
-KogNetwork::EPauseLevel LevelOf(const std::string &Name)
+ELevel LevelOf(const std::string &Name)
 {
 	if(Name == "l1_pause_writes")
-		return KogNetwork::EPauseLevel::L1_PAUSE_WRITES;
+		return ELevel::L1_PAUSE_WRITES;
 	if(Name == "l2_personal_data")
-		return KogNetwork::EPauseLevel::L2_PERSONAL_DATA;
+		return ELevel::L2_PERSONAL_DATA;
 	if(Name == "l3_full")
-		return KogNetwork::EPauseLevel::L3_FULL;
-	return KogNetwork::EPauseLevel::NONE;
+		return ELevel::L3_FULL;
+	return ELevel::NONE;
 }
 
-bool TextOf(const std::string &Id, KogNetwork::EPauseText *pText)
+bool TextOf(const std::string &Id, EState *pText)
 {
 	if(Id == "unknown_yet")
-		*pText = KogNetwork::EPauseText::UNKNOWN_YET;
+		*pText = EState::UNKNOWN_YET;
 	else if(Id == "precaution")
-		*pText = KogNetwork::EPauseText::PRECAUTION;
+		*pText = EState::PRECAUTION;
 	else if(Id == "no_evidence_of_access")
-		*pText = KogNetwork::EPauseText::NO_EVIDENCE_OF_ACCESS;
+		*pText = EState::NO_EVIDENCE_OF_ACCESS;
 	else if(Id == "data_may_be_affected")
-		*pText = KogNetwork::EPauseText::DATA_MAY_BE_AFFECTED;
+		*pText = EState::DATA_MAY_BE_AFFECTED;
 	else
 		return false;
 	return true;
@@ -169,7 +169,7 @@ std::vector<SKey> ReadKeys(const json_value *pCerts, const uint8_t (&aRootKey)[K
 		const std::vector<uint8_t> Message = Signed(CERT_DOMAIN, sizeof(CERT_DOMAIN) - 1, Payload);
 		if(crypto_ed25519_check(aSig, aRootKey, Message.data(), Message.size()) != 0)
 			continue;
-		SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
+		const SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
 		const json_value *pBody = Parsed.m_pValue;
 		if(!IsObject(pBody))
 			continue;
@@ -230,13 +230,13 @@ EVerdict Verify(const char *pText, size_t Length, const uint8_t (&aRootKey)[KEY_
 {
 	if(pText == nullptr || Length > MAX_DOCUMENT)
 		return EVerdict::TOO_BIG;
-	SJson Document(JsonParse(pText, Length));
+	const SJson Document(JsonParse(pText, Length));
 	if(!IsObject(Document.m_pValue))
 		return EVerdict::BAD_JSON;
 	std::vector<uint8_t> Payload;
 	if(!DecodeBase64(json_object_get(Document.m_pValue, "payload"), &Payload))
 		return EVerdict::BAD_JSON;
-	SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
+	const SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
 	const json_value *pRec = Parsed.m_pValue;
 	if(!IsObject(pRec))
 		return EVerdict::BAD_JSON;
@@ -299,7 +299,7 @@ EVerdict Verify(const char *pText, size_t Length, const uint8_t (&aRootKey)[KEY_
 
 	// the caps
 	const char *pNewest = pNewestBuild != nullptr ? pNewestBuild : "";
-	bool NewestKnown = KogPolicy::ParseBuild(pNewest);
+	const bool NewestKnown = KogPolicy::ParseBuild(pNewest);
 	const json_value *pRevoked = json_object_get(pRec, "revoked_builds");
 	if(IsPresent(pRevoked))
 	{
@@ -382,7 +382,7 @@ EVerdict Verify(const char *pText, size_t Length, const uint8_t (&aRootKey)[KEY_
 		const json_value *pLevel = json_object_get(pStatus, "level");
 		const json_value *pRef = json_object_get(pStatus, "ref");
 		const json_value *pTextId = json_object_get(pStatus, "text_id");
-		if(!IsString(pLevel) || LevelOf(Str(pLevel)) == KogNetwork::EPauseLevel::NONE || !IsString(pRef) || pRef->u.string.length < 1 || pRef->u.string.length > 40 ||
+		if(!IsString(pLevel) || LevelOf(Str(pLevel)) == ELevel::NONE || !IsString(pRef) || pRef->u.string.length < 1 || pRef->u.string.length > 40 ||
 			!IsString(pTextId) || pTextId->u.string.length > MAX_STRING || !IsInt(json_object_get(pStatus, "since")) || !IsInt(json_object_get(pStatus, "next_update_by")) || !IsInt(json_object_get(pStatus, "lift_at")))
 			return EVerdict::BAD_RECORD;
 		SServiceStatus &Status = Record.m_Status;

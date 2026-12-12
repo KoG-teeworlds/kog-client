@@ -37,7 +37,7 @@ const SKogPolicySigningCase &Find(const char *pName)
 	return KOG_POLICY_SIGNING_CASES[0];
 }
 
-EVerdict Run(const SKogPolicySigningCase &Case, int64_t Now, int64_t LastSeq, SRecord *pRecord)
+EVerdict VerifyCase(const SKogPolicySigningCase &Case, int64_t Now, int64_t LastSeq, SRecord *pRecord)
 {
 	uint8_t aRoot[KEY_SIZE];
 	RootKey(aRoot);
@@ -53,15 +53,15 @@ TEST(KogPolicyDoc, EveryDocumentOfTheProtocolVectorGetsTheVerdictOfTheProtocol)
 	for(const SKogPolicySigningCase &Case : KOG_POLICY_SIGNING_CASES)
 	{
 		SRecord Record;
-		const EVerdict Verdict = Run(Case, Case.m_Now, Case.m_LastSeq, &Record);
+		const EVerdict Verdict = VerifyCase(Case, Case.m_Now, Case.m_LastSeq, &Record);
 		EXPECT_EQ(Verdict == EVerdict::OK, Case.m_Ok) << Case.m_pName;
 		if(Case.m_Ok)
 		{
 			const SNotice Notice = NoticeOf(Record, Case.m_Now);
-			EXPECT_EQ(Notice.m_Level != KogNetwork::EPauseLevel::NONE, Case.m_pNoticeLevel != nullptr) << Case.m_pName;
+			EXPECT_EQ(Notice.m_Level != ELevel::NONE, Case.m_pNoticeLevel != nullptr) << Case.m_pName;
 			if(Case.m_pNoticeLevel != nullptr)
 			{
-				const char *pLevel = Notice.m_Level == KogNetwork::EPauseLevel::L1_PAUSE_WRITES ? "l1_pause_writes" : Notice.m_Level == KogNetwork::EPauseLevel::L2_PERSONAL_DATA ? "l2_personal_data" : "l3_full";
+				const char *pLevel = Notice.m_Level == ELevel::L1_PAUSE_WRITES ? "l1_pause_writes" : Notice.m_Level == ELevel::L2_PERSONAL_DATA ? "l2_personal_data" : "l3_full";
 				EXPECT_STREQ(pLevel, Case.m_pNoticeLevel) << Case.m_pName;
 				const char *apText[] = {"unknown_yet", "precaution", "no_evidence_of_access", "data_may_be_affected"};
 				EXPECT_STREQ(apText[static_cast<int>(Notice.m_Text)], Case.m_pNoticeText) << Case.m_pName;
@@ -80,7 +80,7 @@ TEST(KogPolicyDoc, ARefusedDocumentLeavesTheRecordAlone)
 {
 	SRecord Record;
 	Record.m_Policy.m_Seq = 99;
-	EXPECT_NE(Run(Find("no signature"), Find("no signature").m_Now, 7, &Record), EVerdict::OK);
+	EXPECT_NE(VerifyCase(Find("no signature"), Find("no signature").m_Now, 7, &Record), EVerdict::OK);
 	EXPECT_EQ(Record.m_Policy.m_Seq, 99);
 }
 
@@ -88,11 +88,11 @@ TEST(KogPolicyDoc, ARollbackIsRefused)
 {
 	const SKogPolicySigningCase &Case = Find("one signature is enough for a revoked build"); // seq 8
 	SRecord Record;
-	EXPECT_EQ(Run(Case, Case.m_Now, 7, &Record), EVerdict::OK);
+	EXPECT_EQ(VerifyCase(Case, Case.m_Now, 7, &Record), EVerdict::OK);
 	EXPECT_EQ(Record.m_Policy.m_Seq, 8);
-	EXPECT_EQ(Run(Case, Case.m_Now, 8, &Record), EVerdict::STALE_SEQ) << "the same seq again is a replay";
-	EXPECT_EQ(Run(Case, Case.m_Now, 9, &Record), EVerdict::STALE_SEQ) << "a lower seq is a rollback";
-	EXPECT_EQ(Run(Case, Case.m_Now, -1, &Record), EVerdict::OK) << "nothing held yet";
+	EXPECT_EQ(VerifyCase(Case, Case.m_Now, 8, &Record), EVerdict::STALE_SEQ) << "the same seq again is a replay";
+	EXPECT_EQ(VerifyCase(Case, Case.m_Now, 9, &Record), EVerdict::STALE_SEQ) << "a lower seq is a rollback";
+	EXPECT_EQ(VerifyCase(Case, Case.m_Now, -1, &Record), EVerdict::OK) << "nothing held yet";
 }
 
 TEST(KogPolicyDoc, ClockSkewOfFiveMinutesIsAccepted)
@@ -101,8 +101,8 @@ TEST(KogPolicyDoc, ClockSkewOfFiveMinutesIsAccepted)
 	SRecord Record;
 	// issued is Case.m_Now + one day; the certificates are valid for months
 	const int64_t Issued = Case.m_Now + 86400;
-	EXPECT_EQ(Run(Case, Issued - SKEW_SECONDS, 7, &Record), EVerdict::OK);
-	EXPECT_EQ(Run(Case, Issued - SKEW_SECONDS - 1, 7, &Record), EVerdict::FROM_THE_FUTURE);
+	EXPECT_EQ(VerifyCase(Case, Issued - SKEW_SECONDS, 7, &Record), EVerdict::OK);
+	EXPECT_EQ(VerifyCase(Case, Issued - SKEW_SECONDS - 1, 7, &Record), EVerdict::FROM_THE_FUTURE);
 }
 
 TEST(KogPolicyDoc, ADocumentOverTheLimitIsNotLookedAt)
@@ -131,19 +131,19 @@ TEST(KogPolicyDoc, AnUnknownTextIdIsAValidRecordThatShowsNothing)
 {
 	const SKogPolicySigningCase &Case = Find("a notice with an id that this client does not have is a record that shows nothing");
 	SRecord Record;
-	ASSERT_EQ(Run(Case, Case.m_Now, 7, &Record), EVerdict::OK);
+	ASSERT_EQ(VerifyCase(Case, Case.m_Now, 7, &Record), EVerdict::OK);
 	EXPECT_TRUE(Record.m_HasServiceStatus);
 	EXPECT_FALSE(Record.m_Status.m_KnownText);
-	EXPECT_EQ(NoticeOf(Record, Case.m_Now).m_Level, KogNetwork::EPauseLevel::NONE);
+	EXPECT_EQ(NoticeOf(Record, Case.m_Now).m_Level, ELevel::NONE);
 }
 
 TEST(KogPolicyDoc, ANoticeEndsAtLiftAtAndNeverBlocks)
 {
 	const SKogPolicySigningCase &Case = Find("a notice alone, signed by one key, with no build requirement");
 	SRecord Record;
-	ASSERT_EQ(Run(Case, Case.m_Now, 7, &Record), EVerdict::OK);
-	EXPECT_NE(NoticeOf(Record, Record.m_Status.m_LiftAt - 1).m_Level, KogNetwork::EPauseLevel::NONE);
-	EXPECT_EQ(NoticeOf(Record, Record.m_Status.m_LiftAt).m_Level, KogNetwork::EPauseLevel::NONE);
+	ASSERT_EQ(VerifyCase(Case, Case.m_Now, 7, &Record), EVerdict::OK);
+	EXPECT_NE(NoticeOf(Record, Record.m_Status.m_LiftAt - 1).m_Level, ELevel::NONE);
+	EXPECT_EQ(NoticeOf(Record, Record.m_Status.m_LiftAt).m_Level, ELevel::NONE);
 	EXPECT_EQ(KogPolicy::Decide("0.1.0-canary.1", &Record.m_Policy, Case.m_Now), KogPolicy::EDecision::OK) << "a notice has no build requirement";
 }
 
@@ -151,7 +151,7 @@ TEST(KogPolicyDoc, ALockdownRecordMakesOlderBuildsHardUntilItEnds)
 {
 	const SKogPolicySigningCase &Case = Find("a lockdown with two keys");
 	SRecord Record;
-	ASSERT_EQ(Run(Case, Case.m_Now, 7, &Record), EVerdict::OK);
+	ASSERT_EQ(VerifyCase(Case, Case.m_Now, 7, &Record), EVerdict::OK);
 	EXPECT_EQ(KogPolicy::Decide("0.1.0-canary.67", &Record.m_Policy, Case.m_Now), KogPolicy::EDecision::HARD);
 	EXPECT_EQ(KogPolicy::Decide("0.1.0-canary.68", &Record.m_Policy, Case.m_Now), KogPolicy::EDecision::OK);
 	EXPECT_EQ(KogPolicy::Decide("0.1.0-canary.67", &Record.m_Policy, Record.m_Policy.m_LockdownLiftAt), KogPolicy::EDecision::OK);
