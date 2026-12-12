@@ -144,6 +144,8 @@ void CKogUiCapture::OnRender()
 	switch(m_Phase)
 	{
 	case EPhase::APPLY:
+		g_Config.m_ClShowWelcome = 0;
+		Menus.m_Popup = CMenus::POPUP_NONE; // the language and welcome popups of a first launch cover every scene
 		g_Config.m_ClKogStreamerMode = Scene.m_Streamer ? 1 : 0;
 		g_Config.m_ClKogLogin = 1;
 		g_Config.m_UiSettingsPage = Scene.m_SettingsPage;
