@@ -5,7 +5,7 @@
 #include <base/str.h>
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
-#include <engine/shared/json.h>
+#include <engine/shared/kog_policy_json.h>
 #include <engine/shared/kog_trust.h>
 #include <engine/shared/kog_update.h>
 
@@ -17,35 +17,24 @@ namespace KogPolicyDoc {
 
 namespace {
 
+using KogPolicyJson::CTree;
+using KogPolicyJson::EType;
+using KogPolicyJson::SValue;
+
 constexpr const char RECORD_DOMAIN[] = "kog-client-policy-v1";
 constexpr const char CERT_DOMAIN[] = "kog-policy-cert-v1";
 constexpr int SIGNATURE_SIZE = 64;
-constexpr unsigned MAX_ENTRIES = 8; // certificates and signatures that are read; more are not looked at
+constexpr size_t MAX_ENTRIES = 8; // certificates and signatures: more are refused
 constexpr size_t MAX_STRING = 64; // build strings, ids and references
-constexpr int64_t INT_LIMIT = int64_t(1) << 53; // the unix times and seqs of the protocol fit a double and a 64 bit integer alike
 
-struct SJson
+bool IsType(const SValue *pValue, EType Type)
 {
-	json_value *m_pValue = nullptr;
-	SJson() = default;
-	explicit SJson(json_value *pValue) :
-		m_pValue(pValue) {}
-	SJson(const SJson &) = delete;
-	SJson &operator=(const SJson &) = delete;
-	~SJson()
-	{
-		if(m_pValue != nullptr)
-			json_value_free(m_pValue);
-	}
-};
-
-bool IsObject(const json_value *pValue) { return pValue != nullptr && pValue->type == json_object; }
-bool IsArray(const json_value *pValue) { return pValue != nullptr && pValue->type == json_array; }
-bool IsString(const json_value *pValue) { return pValue != nullptr && pValue->type == json_string; }
-bool IsInt(const json_value *pValue) { return pValue != nullptr && pValue->type == json_integer && pValue->u.integer >= -INT_LIMIT && pValue->u.integer <= INT_LIMIT; }
-bool IsPresent(const json_value *pValue) { return pValue != nullptr && pValue->type != json_none && pValue->type != json_null; }
-
-std::string Str(const json_value *pValue) { return std::string(pValue->u.string.ptr, pValue->u.string.length); }
+	return pValue != nullptr && pValue->m_Type == Type;
+}
+bool IsPresent(const SValue *pValue)
+{
+	return pValue != nullptr && pValue->m_Type != EType::NUL;
+}
 
 bool SameChannelBuild(const std::string &Text, const std::string &Channel)
 {
@@ -92,26 +81,24 @@ std::vector<uint8_t> Signed(const char *pDomain, size_t DomainLength, const std:
 	return Out;
 }
 
-bool DecodeBase64(const json_value *pValue, std::vector<uint8_t> *pOut)
+bool DecodeBase64(const SValue *pValue, std::vector<uint8_t> *pOut)
 {
-	if(!IsString(pValue) || pValue->u.string.length == 0 || pValue->u.string.length > MAX_DOCUMENT)
+	if(!IsType(pValue, EType::STRING) || pValue->m_String.empty() || pValue->m_String.size() > MAX_DOCUMENT)
 		return false;
-	pOut->assign(pValue->u.string.length, 0);
-	const int Size = KogTrust::Base64Decode(pOut->data(), pOut->size(), pValue->u.string.ptr, pValue->u.string.length);
+	pOut->assign(pValue->m_String.size(), 0);
+	const int Size = KogTrust::Base64Decode(pOut->data(), pOut->size(), pValue->m_String.data(), pValue->m_String.size());
 	if(Size <= 0)
 		return false;
 	pOut->resize(static_cast<size_t>(Size));
 	return true;
 }
 
-bool DecodeFixed(const json_value *pValue, uint8_t *pOut, size_t Size)
+bool DecodeFixed(const SValue *pValue, uint8_t *pOut, size_t Size)
 {
-	if(!IsString(pValue))
+	if(!IsType(pValue, EType::STRING) || pValue->m_String.size() > 192)
 		return false;
 	uint8_t aBuf[96];
-	if(pValue->u.string.length > sizeof(aBuf) * 2)
-		return false;
-	const int Got = KogTrust::Base64Decode(aBuf, sizeof(aBuf), pValue->u.string.ptr, pValue->u.string.length);
+	const int Got = KogTrust::Base64Decode(aBuf, sizeof(aBuf), pValue->m_String.data(), pValue->m_String.size());
 	if(Got < 0 || static_cast<size_t>(Got) != Size)
 		return false;
 	mem_copy(pOut, aBuf, Size);
@@ -151,44 +138,42 @@ bool TextOf(const std::string &Id, EState *pText)
 }
 
 // The keys that a document names, as far as the root signed them: a certificate that the root did not sign, that is outside its dates, whose
-// id does not fit its key or that is not for a policy key is not a key. A bad certificate is skipped, never an error.
-std::vector<SKey> ReadKeys(const json_value *pCerts, const uint8_t (&aRootKey)[KEY_SIZE], int64_t Now)
+// id does not fit its key, that is not for a policy key or that is not exactly the strict JSON is not a key. A bad certificate is skipped, never an error.
+std::vector<SKey> ReadKeys(const CTree &Doc, const SValue *pCerts, const uint8_t (&aRootKey)[KEY_SIZE], int64_t Now)
 {
 	std::vector<SKey> vKeys;
-	if(!IsArray(pCerts))
+	if(!IsType(pCerts, EType::ARRAY))
 		return vKeys;
-	for(unsigned i = 0; i < pCerts->u.array.length && i < MAX_ENTRIES; i++)
+	for(size_t i = 0; i < pCerts->m_vItems.size(); i++)
 	{
-		const json_value *pCert = pCerts->u.array.values[i];
-		if(!IsObject(pCert))
-			continue;
+		const SValue *pCert = Doc.Item(*pCerts, i);
 		std::vector<uint8_t> Payload;
 		uint8_t aSig[SIGNATURE_SIZE];
-		if(!DecodeBase64(json_object_get(pCert, "payload"), &Payload) || !DecodeFixed(json_object_get(pCert, "sig"), aSig, sizeof(aSig)))
+		if(!IsType(pCert, EType::OBJECT) || !DecodeBase64(Doc.Member(*pCert, "payload"), &Payload) || !DecodeFixed(Doc.Member(*pCert, "sig"), aSig, sizeof(aSig)))
 			continue;
 		const std::vector<uint8_t> Message = Signed(CERT_DOMAIN, sizeof(CERT_DOMAIN) - 1, Payload);
 		if(crypto_ed25519_check(aSig, aRootKey, Message.data(), Message.size()) != 0)
 			continue;
-		const SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
-		const json_value *pBody = Parsed.m_pValue;
-		if(!IsObject(pBody))
+		CTree Body;
+		if(!Body.Parse(reinterpret_cast<const char *>(Payload.data()), Payload.size()) || Body.Root().m_Type != EType::OBJECT ||
+			!CTree::OnlyKeys(Body.Root(), {"v", "id", "pub", "role", "not_before", "not_after"}))
 			continue;
-		const json_value *pRole = json_object_get(pBody, "role");
-		const json_value *pId = json_object_get(pBody, "id");
-		const json_value *pNotBefore = json_object_get(pBody, "not_before");
-		const json_value *pNotAfter = json_object_get(pBody, "not_after");
+		const SValue *pRole = Body.Member(Body.Root(), "role");
+		const SValue *pId = Body.Member(Body.Root(), "id");
+		const SValue *pNotBefore = Body.Member(Body.Root(), "not_before");
+		const SValue *pNotAfter = Body.Member(Body.Root(), "not_after");
 		SKey Key;
-		if(!IsString(pRole) || Str(pRole) != "policy" || !IsString(pId) || !IsInt(pNotBefore) || !IsInt(pNotAfter) || !DecodeFixed(json_object_get(pBody, "pub"), Key.m_aKey, KEY_SIZE))
+		if(!IsType(pRole, EType::STRING) || pRole->m_String != "policy" || !IsType(pId, EType::STRING) || !IsType(pNotBefore, EType::INT) || !IsType(pNotAfter, EType::INT) || !DecodeFixed(Body.Member(Body.Root(), "pub"), Key.m_aKey, KEY_SIZE))
 			continue;
-		Key.m_Id = Str(pId);
-		if(!IdMatches(Key.m_Id, Key.m_aKey) || Now < pNotBefore->u.integer || Now > pNotAfter->u.integer)
+		Key.m_Id = pId->m_String;
+		if(!IdMatches(Key.m_Id, Key.m_aKey) || Now < pNotBefore->m_Int || Now > pNotAfter->m_Int)
 			continue;
 		vKeys.push_back(Key);
 	}
 	return vKeys;
 }
 
-} // namespace
+}
 
 const char *VerdictName(EVerdict Verdict)
 {
@@ -230,64 +215,82 @@ EVerdict Verify(const char *pText, size_t Length, const uint8_t (&aRootKey)[KEY_
 {
 	if(pText == nullptr || Length > MAX_DOCUMENT)
 		return EVerdict::TOO_BIG;
-	const SJson Document(JsonParse(pText, Length));
-	if(!IsObject(Document.m_pValue))
+
+	// the syntax and the keys come first, before any signature is looked at
+	CTree Doc;
+	if(!Doc.Parse(pText, Length) || Doc.Root().m_Type != EType::OBJECT || !CTree::OnlyKeys(Doc.Root(), {"v", "payload", "sigs", "certs"}))
 		return EVerdict::BAD_JSON;
+	const SValue *pSigs = Doc.Member(Doc.Root(), "sigs");
+	const SValue *pCerts = Doc.Member(Doc.Root(), "certs");
+	for(const SValue *pList : {pSigs, pCerts})
+	{
+		if(pList == nullptr)
+			continue;
+		if(pList->m_Type != EType::ARRAY || pList->m_vItems.size() > MAX_ENTRIES)
+			return EVerdict::BAD_JSON;
+		for(size_t i = 0; i < pList->m_vItems.size(); i++)
+		{
+			const SValue *pItem = Doc.Item(*pList, i);
+			const bool Sig = pList == pSigs;
+			if(!IsType(pItem, EType::OBJECT) || !CTree::OnlyKeys(*pItem, Sig ? std::initializer_list<const char *>{"id", "sig"} : std::initializer_list<const char *>{"payload", "sig"}))
+				return EVerdict::BAD_JSON;
+		}
+	}
 	std::vector<uint8_t> Payload;
-	if(!DecodeBase64(json_object_get(Document.m_pValue, "payload"), &Payload))
+	if(!DecodeBase64(Doc.Member(Doc.Root(), "payload"), &Payload))
 		return EVerdict::BAD_JSON;
-	const SJson Parsed(JsonParse(reinterpret_cast<const char *>(Payload.data()), Payload.size()));
-	const json_value *pRec = Parsed.m_pValue;
-	if(!IsObject(pRec))
+	CTree Rec;
+	if(!Rec.Parse(reinterpret_cast<const char *>(Payload.data()), Payload.size()))
 		return EVerdict::BAD_JSON;
-	const json_value *pDocVersion = json_object_get(Document.m_pValue, "v");
-	const json_value *pRecVersion = json_object_get(pRec, "v");
-	if(!IsInt(pDocVersion) || pDocVersion->u.integer != 1 || !IsInt(pRecVersion) || pRecVersion->u.integer != 1)
+	const SValue &RecordRoot = Rec.Root();
+	const SValue *pDocVersion = Doc.Member(Doc.Root(), "v");
+	const SValue *pRecVersion = Rec.Member(RecordRoot, "v");
+	if(!IsType(pDocVersion, EType::INT) || pDocVersion->m_Int != 1 || RecordRoot.m_Type != EType::OBJECT || !IsType(pRecVersion, EType::INT) || pRecVersion->m_Int != 1)
 		return EVerdict::BAD_VERSION;
+	const SValue *pLockdown = Rec.Member(RecordRoot, "lockdown");
+	if(!CTree::OnlyKeys(RecordRoot, {"v", "channel", "seq", "issued", "expires", "min_build", "revoked_builds", "grace_until", "reason", "advisory", "lockdown", "updater_disabled", "service_status"}) ||
+		(IsType(pLockdown, EType::OBJECT) && !CTree::OnlyKeys(*pLockdown, {"min_secure_build", "lift_at"})))
+		return EVerdict::BAD_RECORD;
 
-	const std::vector<SKey> vKeys = ReadKeys(json_object_get(Document.m_pValue, "certs"), aRootKey, Now);
+	const std::vector<SKey> vKeys = ReadKeys(Doc, pCerts, aRootKey, Now);
 
-	const json_value *pChannel = json_object_get(pRec, "channel");
-	const json_value *pSeq = json_object_get(pRec, "seq");
-	const json_value *pIssued = json_object_get(pRec, "issued");
-	const json_value *pExpires = json_object_get(pRec, "expires");
-	if(!IsString(pChannel) || !IsInt(pSeq) || !IsInt(pIssued) || !IsInt(pExpires) || pExpires->u.integer <= pIssued->u.integer)
+	const SValue *pChannel = Rec.Member(RecordRoot, "channel");
+	const SValue *pSeq = Rec.Member(RecordRoot, "seq");
+	const SValue *pIssued = Rec.Member(RecordRoot, "issued");
+	const SValue *pExpires = Rec.Member(RecordRoot, "expires");
+	if(!IsType(pChannel, EType::STRING) || !IsType(pSeq, EType::INT) || !IsType(pIssued, EType::INT) || !IsType(pExpires, EType::INT) || pExpires->m_Int <= pIssued->m_Int)
 		return EVerdict::BAD_RECORD;
 	SRecord Record;
 	KogPolicy::SPolicy &Policy = Record.m_Policy;
-	Policy.m_Channel = Str(pChannel);
+	Policy.m_Channel = pChannel->m_String;
 	if(Policy.m_Channel != "stable" && Policy.m_Channel != "canary" && Policy.m_Channel != "dev")
 		return EVerdict::BAD_RECORD;
-	Policy.m_Seq = pSeq->u.integer;
-	Policy.m_Issued = pIssued->u.integer;
-	Policy.m_Expires = pExpires->u.integer;
+	Policy.m_Seq = pSeq->m_Int;
+	Policy.m_Issued = pIssued->m_Int;
+	Policy.m_Expires = pExpires->m_Int;
 
 	// the signatures: each key counts once
-	const json_value *pSigs = json_object_get(Document.m_pValue, "sigs");
 	std::set<std::string> Good;
-	if(IsArray(pSigs))
+	if(pSigs != nullptr)
 	{
-		std::vector<uint8_t> Message = Signed(RECORD_DOMAIN, sizeof(RECORD_DOMAIN) - 1, Payload);
-		for(unsigned i = 0; i < pSigs->u.array.length && i < MAX_ENTRIES; i++)
+		const std::vector<uint8_t> Message = Signed(RECORD_DOMAIN, sizeof(RECORD_DOMAIN) - 1, Payload);
+		for(size_t i = 0; i < pSigs->m_vItems.size(); i++)
 		{
-			const json_value *pSig = pSigs->u.array.values[i];
-			if(!IsObject(pSig) || !IsString(json_object_get(pSig, "id")))
-				continue;
-			const std::string Id = Str(json_object_get(pSig, "id"));
+			const SValue *pSig = Doc.Item(*pSigs, i);
+			const SValue *pId = Doc.Member(*pSig, "id");
 			uint8_t aSig[SIGNATURE_SIZE];
-			if(!DecodeFixed(json_object_get(pSig, "sig"), aSig, sizeof(aSig)))
+			if(!IsType(pId, EType::STRING) || !DecodeFixed(Doc.Member(*pSig, "sig"), aSig, sizeof(aSig)))
 				continue;
 			for(const SKey &Key : vKeys)
 			{
-				if(Key.m_Id == Id && crypto_ed25519_check(aSig, Key.m_aKey, Message.data(), Message.size()) == 0)
-					Good.insert(Id);
+				if(Key.m_Id == pId->m_String && crypto_ed25519_check(aSig, Key.m_aKey, Message.data(), Message.size()) == 0)
+					Good.insert(Key.m_Id);
 			}
 		}
 	}
 
-	const json_value *pLockdown = json_object_get(pRec, "lockdown");
-	const json_value *pUpdaterDisabled = json_object_get(pRec, "updater_disabled");
-	const bool Strong = IsPresent(pLockdown) || (IsPresent(pUpdaterDisabled) && !(pUpdaterDisabled->type == json_boolean && !pUpdaterDisabled->u.boolean));
+	const SValue *pUpdaterDisabled = Rec.Member(RecordRoot, "updater_disabled");
+	const bool Strong = IsPresent(pLockdown) || (IsPresent(pUpdaterDisabled) && !(pUpdaterDisabled->m_Type == EType::BOOL && !pUpdaterDisabled->m_Bool));
 	if(Good.empty())
 		return EVerdict::BAD_SIGNATURE;
 	if(Good.size() < (Strong ? 2u : 1u))
@@ -300,98 +303,95 @@ EVerdict Verify(const char *pText, size_t Length, const uint8_t (&aRootKey)[KEY_
 	// the caps
 	const char *pNewest = pNewestBuild != nullptr ? pNewestBuild : "";
 	const bool NewestKnown = KogPolicy::ParseBuild(pNewest);
-	const json_value *pRevoked = json_object_get(pRec, "revoked_builds");
+	const SValue *pRevoked = Rec.Member(RecordRoot, "revoked_builds");
 	if(IsPresent(pRevoked))
 	{
-		if(!IsArray(pRevoked) || pRevoked->u.array.length > (unsigned)KogPolicy::MAX_REVOKED)
+		if(!IsType(pRevoked, EType::ARRAY) || pRevoked->m_vItems.size() > static_cast<size_t>(KogPolicy::MAX_REVOKED))
 			return EVerdict::CAP_TOO_MANY_REVOKED;
-		for(unsigned i = 0; i < pRevoked->u.array.length; i++)
+		for(size_t i = 0; i < pRevoked->m_vItems.size(); i++)
 		{
-			const json_value *pBuild = pRevoked->u.array.values[i];
-			if(!IsString(pBuild) || !SameChannelBuild(Str(pBuild), Policy.m_Channel))
+			const SValue *pBuild = Rec.Item(*pRevoked, i);
+			if(!IsType(pBuild, EType::STRING) || !SameChannelBuild(pBuild->m_String, Policy.m_Channel))
 				return EVerdict::BAD_RECORD;
-			if(Str(pBuild) == pNewest)
+			if(pBuild->m_String == pNewest)
 				return EVerdict::CAP_REVOKE_NEWEST;
-			Policy.m_RevokedBuilds.push_back(Str(pBuild));
+			Policy.m_RevokedBuilds.push_back(pBuild->m_String);
 		}
 	}
-	const json_value *pMin = json_object_get(pRec, "min_build");
-	if(IsPresent(pMin) && !(IsString(pMin) && pMin->u.string.length == 0))
+	const SValue *pMin = Rec.Member(RecordRoot, "min_build");
+	if(IsPresent(pMin) && !(IsType(pMin, EType::STRING) && pMin->m_String.empty()))
 	{
-		if(!IsString(pMin) || !SameChannelBuild(Str(pMin), Policy.m_Channel))
+		if(!IsType(pMin, EType::STRING) || !SameChannelBuild(pMin->m_String, Policy.m_Channel))
 			return EVerdict::BAD_RECORD;
-		if(NewestKnown && Above(Str(pMin), pNewest))
+		if(NewestKnown && Above(pMin->m_String, pNewest))
 			return EVerdict::CAP_MIN_ABOVE_NEWEST;
-		Policy.m_MinBuild = Str(pMin);
+		Policy.m_MinBuild = pMin->m_String;
 	}
-	const json_value *pGrace = json_object_get(pRec, "grace_until");
+	const SValue *pGrace = Rec.Member(RecordRoot, "grace_until");
 	if(IsPresent(pGrace))
 	{
-		if(!IsInt(pGrace))
+		if(!IsType(pGrace, EType::INT))
 			return EVerdict::BAD_RECORD;
-		Policy.m_GraceUntil = pGrace->u.integer;
+		Policy.m_GraceUntil = pGrace->m_Int;
 	}
-	const json_value *pReason = json_object_get(pRec, "reason");
+	const SValue *pReason = Rec.Member(RecordRoot, "reason");
 	if(IsPresent(pReason))
 	{
-		if(!IsString(pReason) || pReason->u.string.length > MAX_STRING)
+		if(!IsType(pReason, EType::STRING) || pReason->m_String.size() > MAX_STRING)
 			return EVerdict::BAD_RECORD;
-		Policy.m_Reason = Str(pReason);
+		Policy.m_Reason = pReason->m_String;
 	}
-	const json_value *pAdvisory = json_object_get(pRec, "advisory");
+	const SValue *pAdvisory = Rec.Member(RecordRoot, "advisory");
 	if(IsPresent(pAdvisory))
 	{
-		if(!IsString(pAdvisory) || pAdvisory->u.string.length > MAX_STRING)
+		if(!IsType(pAdvisory, EType::STRING) || pAdvisory->m_String.size() > MAX_STRING)
 			return EVerdict::BAD_RECORD;
-		Policy.m_Advisory = Str(pAdvisory);
+		Policy.m_Advisory = pAdvisory->m_String;
 	}
 	if(IsPresent(pLockdown))
 	{
-		const json_value *pSecure = json_object_get(pLockdown, "min_secure_build");
-		const json_value *pLift = json_object_get(pLockdown, "lift_at");
-		if(!IsObject(pLockdown) || !IsString(pSecure) || !SameChannelBuild(Str(pSecure), Policy.m_Channel) || !IsInt(pLift))
+		const SValue *pSecure = Rec.Member(*pLockdown, "min_secure_build");
+		const SValue *pLift = Rec.Member(*pLockdown, "lift_at");
+		if(!IsType(pLockdown, EType::OBJECT) || !IsType(pSecure, EType::STRING) || !SameChannelBuild(pSecure->m_String, Policy.m_Channel) || !IsType(pLift, EType::INT))
 			return EVerdict::BAD_RECORD;
-		if(NewestKnown && Above(Str(pSecure), pNewest))
+		if(NewestKnown && Above(pSecure->m_String, pNewest))
 			return EVerdict::CAP_LOCKDOWN_ABOVE_NEWEST;
-		if(pLift->u.integer > Policy.m_Issued + MAX_LIFT_SECONDS)
+		if(pLift->m_Int > Policy.m_Issued + MAX_LIFT_SECONDS)
 			return EVerdict::CAP_LIFT_TOO_FAR;
-		Policy.m_LockdownMinSecure = Str(pSecure);
-		Policy.m_LockdownLiftAt = pLift->u.integer;
+		Policy.m_LockdownMinSecure = pSecure->m_String;
+		Policy.m_LockdownLiftAt = pLift->m_Int;
 	}
 	if(IsPresent(pUpdaterDisabled))
 	{
-		if(pUpdaterDisabled->type != json_boolean)
+		if(!IsType(pUpdaterDisabled, EType::BOOL))
 			return EVerdict::BAD_RECORD;
-		Policy.m_UpdaterDisabled = pUpdaterDisabled->u.boolean != 0;
+		Policy.m_UpdaterDisabled = pUpdaterDisabled->m_Bool;
 		// it ends with the lockdown, at its lift time, so it cannot stand alone
 		if(Policy.m_UpdaterDisabled && Policy.m_LockdownMinSecure.empty())
 			return EVerdict::BAD_RECORD;
 	}
-	const json_value *pStatus = json_object_get(pRec, "service_status");
+	const SValue *pStatus = Rec.Member(RecordRoot, "service_status");
 	if(IsPresent(pStatus))
 	{
 		// exactly these six keys: there is no place for free text
-		static const char *const s_apKeys[] = {"level", "ref", "since", "next_update_by", "text_id", "lift_at"};
-		if(!IsObject(pStatus) || pStatus->u.object.length != std::size(s_apKeys))
+		const SValue *pLevel = Rec.Member(*pStatus, "level");
+		const SValue *pRef = Rec.Member(*pStatus, "ref");
+		const SValue *pSince = Rec.Member(*pStatus, "since");
+		const SValue *pNext = Rec.Member(*pStatus, "next_update_by");
+		const SValue *pTextId = Rec.Member(*pStatus, "text_id");
+		const SValue *pLiftAt = Rec.Member(*pStatus, "lift_at");
+		if(!IsType(pStatus, EType::OBJECT) || pStatus->m_vMembers.size() != 6 || !CTree::OnlyKeys(*pStatus, {"level", "ref", "since", "next_update_by", "text_id", "lift_at"}))
 			return EVerdict::BAD_RECORD;
-		for(const char *pKey : s_apKeys)
-		{
-			if(!IsPresent(json_object_get(pStatus, pKey)))
-				return EVerdict::BAD_RECORD;
-		}
-		const json_value *pLevel = json_object_get(pStatus, "level");
-		const json_value *pRef = json_object_get(pStatus, "ref");
-		const json_value *pTextId = json_object_get(pStatus, "text_id");
-		if(!IsString(pLevel) || LevelOf(Str(pLevel)) == ELevel::NONE || !IsString(pRef) || pRef->u.string.length < 1 || pRef->u.string.length > 40 ||
-			!IsString(pTextId) || pTextId->u.string.length > MAX_STRING || !IsInt(json_object_get(pStatus, "since")) || !IsInt(json_object_get(pStatus, "next_update_by")) || !IsInt(json_object_get(pStatus, "lift_at")))
+		if(!IsType(pLevel, EType::STRING) || LevelOf(pLevel->m_String) == ELevel::NONE || !IsType(pRef, EType::STRING) || pRef->m_String.empty() || pRef->m_String.size() > 40 ||
+			!IsType(pTextId, EType::STRING) || pTextId->m_String.size() > MAX_STRING || !IsType(pSince, EType::INT) || !IsType(pNext, EType::INT) || !IsType(pLiftAt, EType::INT))
 			return EVerdict::BAD_RECORD;
 		SServiceStatus &Status = Record.m_Status;
-		Status.m_Level = LevelOf(Str(pLevel));
-		Status.m_Ref = Str(pRef);
-		Status.m_Since = json_object_get(pStatus, "since")->u.integer;
-		Status.m_NextUpdateBy = json_object_get(pStatus, "next_update_by")->u.integer;
-		Status.m_LiftAt = json_object_get(pStatus, "lift_at")->u.integer;
-		Status.m_TextId = Str(pTextId);
+		Status.m_Level = LevelOf(pLevel->m_String);
+		Status.m_Ref = pRef->m_String;
+		Status.m_Since = pSince->m_Int;
+		Status.m_NextUpdateBy = pNext->m_Int;
+		Status.m_LiftAt = pLiftAt->m_Int;
+		Status.m_TextId = pTextId->m_String;
 		Status.m_KnownText = TextOf(Status.m_TextId, &Status.m_Text);
 		if(Status.m_LiftAt > Policy.m_Issued + MAX_LIFT_SECONDS)
 			return EVerdict::CAP_LIFT_TOO_FAR;
