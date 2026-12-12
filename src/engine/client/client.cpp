@@ -201,6 +201,13 @@ void CClient::KogSendLoginProof(const uint8_t (&aDeviceId)[16], const uint8_t (&
 	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
 }
 
+void CClient::KogSendPuzzleSolution(const unsigned char *pData, int Size)
+{
+	CMsgPacker Msg(NETMSG_KOG_PUZZLE_SOLUTION, true);
+	Msg.AddRaw(pData, Size);
+	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
+}
+
 void CClient::KogSendAttestResponse(const uint8_t (&aKeyId)[16], const uint8_t (&aMeasurement)[32], const uint8_t (&aSignature)[64])
 {
 	CMsgPacker Msg(NETMSG_KOG_ATTEST_RESPONSE, true);
@@ -1773,6 +1780,10 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_ATTEST_CHALLENGE)
 		{
 			GameClient()->KogAttestChallenge(&Unpacker);
+		}
+		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_PUZZLE)
+		{
+			GameClient()->KogPuzzleChallenge(&Unpacker);
 		}
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_NOTICE)
 		{

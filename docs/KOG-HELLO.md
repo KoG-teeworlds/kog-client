@@ -39,6 +39,7 @@ The numbers are written once and never reused. They are the same on every client
 | 1 | `client_login` | `cl_kog_login` and `cl_kog_auto_login` are on and this device has a key | the client may prove your account at join (see [LOGIN.md](LOGIN.md)) |
 | 2 | `notices` | always | the server sends achievements, quests and maintenance as the message `kog-notice@kog.tw` instead of a chat line; the client shows a toast and writes the same text into the chat log (see [KOG-NOTICE.md](KOG-NOTICE.md)) |
 | 4 | `client_attest` | the same as `client_login` | the client may answer a fresh challenge with the install key (see [CLIENT-ATTEST.md](CLIENT-ATTEST.md)) |
+| 6 | `puzzle` | `cl_kog_puzzle` (on) | the client solves one small SHA-256 puzzle if the server asks while it is under pressure: one thread, at most 5 seconds, never above difficulty 24; the server only counts it for now (shadow). See `docs/protocol/connect-puzzle.md` in `kog-2.0-server` |
 
 The list is generated from one table in `src/engine/shared/kog_protocol.h` (`KOG_CAPABILITIES`); adding a feature is
 one line there. A feature is offered only if its own settings are on.

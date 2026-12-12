@@ -2558,6 +2558,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_notices.h
   kog_pacing.h
   kog_protocol.h
+  kog_puzzle.cpp
+  kog_puzzle.h
   kog_quests.h
   kog_reasons.h
   kog_streamer.cpp
@@ -2598,6 +2600,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   ringbuffer.h
   serverinfo.cpp
   serverinfo.h
+  siphash.cpp
+  siphash.h
   sixup_translate_snapshot.cpp
   snapshot.cpp
   snapshot.h
@@ -2909,6 +2913,8 @@ if(CLIENT)
     components/kog/kog_menu_start.cpp
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
+    components/kog/kog_puzzle.cpp
+    components/kog/kog_puzzle.h
     components/kog/kog_streamer.cpp
     components/kog/kog_streamer.h
     components/kog/kog_trust.cpp
@@ -3750,6 +3756,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notice_wire_test.cpp
     kog_notices_test.cpp
     kog_pacing_test.cpp
+    kog_puzzle_test.cpp
     kog_quests_test.cpp
     kog_streamer_test.cpp
     kog_style_test.cpp

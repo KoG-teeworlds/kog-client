@@ -8,7 +8,8 @@
 #define KOG_CAPABILITIES(X) \
 	X(CLIENT_LOGIN, 1, "client_login") \
 	X(NOTICES, 2, "notices") \
-	X(CLIENT_ATTEST, 4, "client_attest")
+	X(CLIENT_ATTEST, 4, "client_attest") \
+	X(PUZZLE, 6, "puzzle")
 
 enum class EKogCap
 {
