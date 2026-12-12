@@ -2543,6 +2543,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_failsafe.cpp
   kog_failsafe.h
   kog_free_list.h
+  kog_limits.h
   kog_hello.cpp
   kog_hello.h
   kog_keyfile.cpp
@@ -3742,6 +3743,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_hello_test.cpp
     kog_hud_test.cpp
     kog_keyfile_test.cpp
+    kog_limits_test.cpp
     kog_login_test.cpp
     kog_login_wire_test.cpp
     kog_master_test.cpp
