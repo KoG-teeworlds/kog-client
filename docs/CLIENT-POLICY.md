@@ -38,6 +38,10 @@ The last good document is kept in `kog_policy.json` with the time it was taken i
 
 A channel with no pinned root (stable today) does not fetch either.
 
+## Console
+
+`kog_policy` prints what the client holds, read only (it asks for nothing and changes nothing): whether the switch is on and a root is pinned, the held seq with where it came from (cache, first address, mirror) and how long ago, what the policy says about this build (ok, soft, hard), the notice of an incident with its level, state, reference and times, and a lockdown with the time it ends.
+
 ## What this client does not check yet
 
 The caps that need the newest published build (never revoke or lock it, a minimum not above it) need the version of the signed update manifest, which this component does not read. They are checked by the servers. The root and the delegated policy keys are not created yet: the tests use test keys only. Once the owner has made them, the client needs nothing embedded except the root of the channel that it already pins; the certificates of the policy keys travel inside `policy.json`.

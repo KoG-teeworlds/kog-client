@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+class IConsole;
 class IHttp;
 class IHttpRequest;
 class IStorage;
@@ -38,6 +39,8 @@ public:
 	// The lockdown says that the updater must not run
 	bool UpdaterDisabled() const;
 	const CKogPolicyKeeper *Keeper() const { return m_pKeeper.get(); }
+	// What is held, in plain lines for the console command kog_policy (read only: it changes nothing and asks for nothing)
+	void PrintStatus(IConsole *pConsole) const;
 	// True once after a new record was taken in
 	bool TakeChanged() { return m_pKeeper != nullptr && m_pKeeper->TakeChanged(); }
 
@@ -52,6 +55,14 @@ private:
 	std::string m_aUrls[2];
 	std::unique_ptr<CKogPolicyKeeper> m_pKeeper;
 	int64_t m_LastModified = 0; // the Last-Modified of the held document, for If-Modified-Since
+	enum class ESource
+	{
+		NONE,
+		CACHE,
+		PRIMARY,
+		MIRROR,
+	};
+	ESource m_Source = ESource::NONE;
 };
 
 #endif
