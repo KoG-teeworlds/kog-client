@@ -358,10 +358,11 @@ bool ParseVersion(const char *pVersion, SVersion *pOut)
 	int Digits = 0;
 	while(*pRest >= '0' && *pRest <= '9')
 	{
-		pOut->m_Number = pOut->m_Number * 10 + (*pRest - '0');
-		pRest++;
+		// count first: a tenth digit would overflow the int before it is refused
 		if(++Digits > 9)
 			return false;
+		pOut->m_Number = pOut->m_Number * 10 + (*pRest - '0');
+		pRest++;
 	}
 	return Digits > 0 && *pRest == '\0';
 }
