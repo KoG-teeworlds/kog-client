@@ -94,10 +94,12 @@ if(KOG_CHANNEL STREQUAL "stable")
   add_compile_definitions(KOG_LOGIN_DEFAULT=0)
   add_compile_definitions(KOG_HELLO_DEFAULT=0)
   add_compile_definitions(KOG_REQUIRE_CERT_DEFAULT=0)
+  add_compile_definitions(KOG_POLICY_DEFAULT=0)
 else()
   add_compile_definitions(KOG_LOGIN_DEFAULT=1)
   add_compile_definitions(KOG_HELLO_DEFAULT=1)
   add_compile_definitions(KOG_REQUIRE_CERT_DEFAULT=1)
+  add_compile_definitions(KOG_POLICY_DEFAULT=1)
   add_compile_definitions(KOG_PRERELEASE_BUILD=1)
 endif()
 if(NOT KOG_CHANNEL STREQUAL "stable")
@@ -2846,6 +2848,8 @@ if(CLIENT)
     kog_master_list.cpp
     kog_master_list.h
     kog_master_pubkey.h
+    kog_policy_fetch.cpp
+    kog_policy_fetch.h
     kog_trust_pins.h
     kog_update_pubkey.h
     notifications.cpp

@@ -2919,6 +2919,7 @@ void CClient::UpdateDemoIntraTimers()
 void CClient::Update()
 {
 	PumpNetwork();
+	m_KogPolicy.Update();
 
 	// update editor/gameclient, before input snapping
 	if(m_EditorActive)
@@ -3264,6 +3265,8 @@ void CClient::InitInterfaces()
 
 	m_ServerBrowser.SetBaseInfo(&m_aNetClient[CONN_CONTACT], m_pGameClient->NetVersion());
 
+	// the policy is read before the updater starts: it has its own code, so a flaw in the updater cannot keep a lock from being read
+	m_KogPolicy.Init(m_pStorage, m_pHttp);
 #if defined(CONF_AUTOUPDATE)
 	m_Updater.Init();
 	m_Updater.OnLaunch();
@@ -3694,6 +3697,7 @@ void CClient::Run()
 	}
 
 	m_ServerBrowser.Shutdown();
+	m_KogPolicy.Shutdown();
 	m_Fifo.Shutdown();
 	m_pHttp->Shutdown();
 	Engine()->ShutdownJobs();

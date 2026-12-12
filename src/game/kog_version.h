@@ -26,6 +26,11 @@
 #define KOG_MASTER_URL_DEFAULT ""
 #endif
 
+// Reading the signed client policy is on by default in canary and dev builds only (CMake sets it)
+#ifndef KOG_POLICY_DEFAULT
+#define KOG_POLICY_DEFAULT 0
+#endif
+
 // Requiring a KoG certificate before answering a login challenge is on by default in canary and dev builds only (CMake sets it)
 #ifndef KOG_REQUIRE_CERT_DEFAULT
 #define KOG_REQUIRE_CERT_DEFAULT 0
