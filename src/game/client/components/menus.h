@@ -867,6 +867,9 @@ private:
 	CCommunityIcons m_CommunityIcons;
 	CMenusIngameTouchControls m_MenusIngameTouchControls;
 	friend CMenusIngameTouchControls;
+#if defined(KOG_UI_CAPTURE)
+	friend class CKogUiCapture; // the CI picture job closes the first-launch popup
+#endif
 	CMenusSettingsControls m_MenusSettingsControls;
 	friend CMenusSettingsControls;
 	CMenusStart m_MenusStart;
