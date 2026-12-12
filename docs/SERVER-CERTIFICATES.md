@@ -77,7 +77,10 @@ Revocation reaches a connecting client in about the edge cache time plus 5 minut
 
 Requiring a certificate is a safety setting, not a privacy one. It stays off in stable until all KoG servers present a
 certificate, because turning it on earlier would end automatic login there; the plan is to switch the default to 1 in the
-release after that. Without a key pinned for the channel (the placeholder state of the pins file) nothing is checked.
+release after that. Without a key pinned for the channel nothing is checked. Canary and dev pin the two staging anchors of `cloudflare/zone/trust-anchors.yaml`
+(`dev.kog.tw` and `canary.kog.tw`, the same keys as the DNS record `v1._kogkey.dev.kog.tw`); stable has none yet. With a key pinned and
+`cl_kog_require_server_cert` on, a server is answered only when the signed trust list can be fetched, so that list must be served at one of
+the three places above.
 
 ## What a valid certificate does not show
 
