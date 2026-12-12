@@ -58,6 +58,8 @@ uint32_t CKogHello::Offer() const
 		Offer |= KogHello::Bit(EKogCap::CLIENT_ATTEST);
 	}
 	Offer |= KogHello::Bit(EKogCap::NOTICES);
+	if(g_Config.m_ClKogPuzzle)
+		Offer |= KogHello::Bit(EKogCap::PUZZLE);
 	return Offer;
 }
 

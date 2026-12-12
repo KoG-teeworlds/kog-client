@@ -8,6 +8,7 @@ Outputs: other/icons (ICO 16 to 256, ICNS, PNG for the hicolor theme and the .de
 data/tclient/gui_logo.png and gui_logo_light.png (menu logos). The Linux scalable icon is the unmodified
 logo_short_black.svg, installed by CMake.
 """
+import hashlib
 import io
 import os
 import re
@@ -48,7 +49,34 @@ def write_icns(path):
     images[-1].save(path, append_images=images[:-1])
 
 
+MANIFEST = "other/brand/GENERATED.sha256"
+
+
+def outputs():
+    """Every file this script writes, in a fixed order."""
+    files = [f"{OUT_ICONS}/{ID}_{size}x{size}x32.png" for size in SIZES]
+    files += [f"{OUT_ICONS}/{ID}.ico", f"{OUT_ICONS}/{ID}.icns", f"{OUT_ICONS}/{ID}.rc", "data/kog_icon.png",
+              "data/tclient/gui_logo.png", "data/tclient/gui_logo_light.png", f"other/{ID.lower()}.desktop"]
+    return files
+
+
+def digest(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def record():
+    """Write the hash of every logo that is an input and of every file made from them. scripts/kog/test_brand.py compares
+    them, so a raster edited by hand, or a logo or this script changed without regenerating, fails the checks."""
+    rows = [f"{digest(path)}  {path}" for path in sorted(os.path.join(dp, f) for dp, _, fs in os.walk(LOGO) for f in fs if f.endswith(".svg"))]
+    rows.append(f"{digest(__file__)}  scripts/kog/make_brand_assets.py")
+    rows += [f"{digest(path)}  {path}" for path in outputs()]
+    open(MANIFEST, "w").write("\n".join(rows) + "\n")
+
+
 def main():
+    if "--record" in sys.argv:
+        record()  # only the hashes, from the files as they are (no renderer needed)
+        return
     for size in SIZES:
         render("logo_short_black.svg", size).save(f"{OUT_ICONS}/{ID}_{size}x{size}x32.png")
     ico = [render("logo_short_black.svg", s) for s in ICO_SIZES]
@@ -63,6 +91,7 @@ def main():
         f"Icon={ID.lower()}\nTerminal=false\nKeywords=game;multiplayer;teeworlds;kog;\nCategories=Game;ArcadeGame;\n"
         f"Comment=Launch {NAME}\n"
     )
+    record()
 
 
 if __name__ == "__main__":

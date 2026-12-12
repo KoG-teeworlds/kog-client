@@ -11,7 +11,7 @@
 namespace KogUpdate
 {
 constexpr int MANIFEST_FORMAT = 2;
-constexpr size_t MAX_MANIFEST_SIZE = 4 * 1024 * 1024;
+constexpr size_t MAX_MANIFEST_SIZE = size_t(4) * 1024 * 1024;
 constexpr size_t MAX_FILES = 4096;
 constexpr int64_t MAX_FILE_SIZE = 512ll * 1024 * 1024;
 constexpr int64_t CLOCK_SKEW_SECONDS = 2ll * 24 * 3600;
@@ -41,11 +41,11 @@ struct SOwnerKey
 // m_pCiKeys come from the infrastructure, m_pBackupCiKeys is the offline backup that only the owner holds
 struct SChannelKeys
 {
-	const char *m_pChannel;
-	const SPublicKey *m_pCiKeys;
-	int m_NumCiKeys;
-	const SOwnerKey *m_pOwnerKeys;
-	int m_NumOwnerKeys;
+	const char *m_pChannel = nullptr;
+	const SPublicKey *m_pCiKeys = nullptr;
+	int m_NumCiKeys = 0;
+	const SOwnerKey *m_pOwnerKeys = nullptr;
+	int m_NumOwnerKeys = 0;
 	const SPublicKey *m_pBackupCiKeys = nullptr;
 	int m_NumBackupCiKeys = 0;
 };
@@ -129,8 +129,8 @@ bool ParseManifest(const char *pJson, size_t Length, const char *pPlatform, SMan
 
 struct SDecideInput
 {
-	const char *m_pChannel;
-	const char *m_pCurrentVersion;
+	const char *m_pChannel = nullptr;
+	const char *m_pCurrentVersion = nullptr;
 	int64_t m_LastSequence = 0;
 	int64_t m_Now = 0;
 	int m_Bucket = 0;

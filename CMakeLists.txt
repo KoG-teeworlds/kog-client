@@ -181,6 +181,7 @@ option(MYSQL "Enable mysql support" OFF)
 option(TEST_MYSQL "Test mysql support in unit tests (also sets -DMYSQL=ON)" OFF)
 option(AUTOUPDATE "Enable the autoupdater" OFF)
 option(INFORM_UPDATE "Inform about available updates" ON)
+option(KOG_UI_CAPTURE "Build the client that takes pictures of the menus for the CI job of docs/UI-DESIGN.md (never shipped)" OFF)
 option(KOG_WERROR "Treat warnings in the files of KOG_STRICT_SOURCES as errors" OFF)
 option(KOG_ALLOW_PLACEHOLDER_KEY "Allow a release build with the update signing key still being the placeholder" OFF)
 set(KOG_MASTER_DEV_ROOT "" CACHE STRING "Hex public key of a throwaway master root for local tests. Only for -DKOG_CHANNEL=dev -DDEV=ON: it also lets kog_master_url name http://127.0.0.1")
@@ -2558,6 +2559,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_hello.h
   kog_keyfile.cpp
   kog_keyfile.h
+  kog_limits.h
   kog_login.cpp
   kog_login.h
   kog_login_wire.cpp
@@ -2568,13 +2570,18 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_notice_wire.h
   kog_notices.h
   kog_pacing.h
+  kog_policy.cpp
+  kog_policy.h
   kog_protocol.h
+  kog_puzzle.cpp
+  kog_puzzle.h
   kog_quests.h
   kog_reasons.h
   kog_streamer.cpp
   kog_streamer.h
   kog_trust.cpp
   kog_trust.h
+  kog_ui_capture.h
   kog_update.cpp
   kog_update.h
   linereader.cpp
@@ -2609,6 +2616,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   ringbuffer.h
   serverinfo.cpp
   serverinfo.h
+  siphash.cpp
+  siphash.h
   sixup_translate_snapshot.cpp
   snapshot.cpp
   snapshot.h
@@ -2920,10 +2929,14 @@ if(CLIENT)
     components/kog/kog_menu_start.cpp
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
+    components/kog/kog_puzzle.cpp
+    components/kog/kog_puzzle.h
     components/kog/kog_streamer.cpp
     components/kog/kog_streamer.h
     components/kog/kog_trust.cpp
     components/kog/kog_trust.h
+    components/kog/kog_ui_capture.cpp
+    components/kog/kog_ui_capture.h
     components/local_server.cpp
     components/local_server.h
     components/mapimages.cpp
@@ -3775,8 +3788,10 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
+    kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_keyfile_test.cpp
+    kog_limits_test.cpp
     kog_login_test.cpp
     kog_login_wire_test.cpp
     kog_master_test.cpp
@@ -3785,6 +3800,9 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notice_wire_test.cpp
     kog_notices_test.cpp
     kog_pacing_test.cpp
+    kog_policy_test.cpp
+    kog_policy_vector.h
+    kog_puzzle_test.cpp
     kog_quests_test.cpp
     kog_streamer_test.cpp
     kog_style_test.cpp
@@ -4544,6 +4562,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp
+  src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_update.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp
@@ -4610,6 +4629,9 @@ foreach(target ${TARGETS_OWN})
     target_compile_definitions(${target} PRIVATE _LIBCPP_DEBUG=0)
   endif()
 
+  if(KOG_UI_CAPTURE)
+    target_compile_definitions(${target} PRIVATE KOG_UI_CAPTURE)
+  endif()
   if(CRYPTO_FOUND)
     target_compile_definitions(${target} PRIVATE CONF_OPENSSL)
     target_include_directories(${target} SYSTEM PRIVATE ${CRYPTO_INCLUDE_DIRS})

@@ -10,10 +10,12 @@
 #endif
 
 MACRO_CONFIG_INT(KogHello, kog_hello, KOG_HELLO_DEFAULT, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Tell KoG servers (only those listed for the KoG community) which KoG features this client supports, and use only what both sides have. Off: nothing is sent; stock behaviour")
+MACRO_CONFIG_INT(ClKogPuzzle, cl_kog_puzzle, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Kill switch: solve the small puzzle that a KoG server may ask for while it is under attack (one hash loop on one thread, at most five seconds, never more than difficulty 24). Off: the client does not offer it; the server then lets it wait or play as it decides")
 MACRO_CONFIG_INT(KogTelemetry, kog_telemetry, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Send client-side network statistics to servers that ask for them (opt-in, not implemented yet)")
 MACRO_CONFIG_INT(KogCheckUpdates, kog_check_updates, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Look for a new version of this client on client.kog.tw (the manifest is signed; nothing is installed without asking)")
 MACRO_CONFIG_STR(KogUpdateChannel, kog_update_channel, 16, KOG_CLIENT_CHANNEL, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Update channel: stable, canary or dev. Only set it here or in the settings, never from a server")
 MACRO_CONFIG_STR(KogUpdateUrl, kog_update_url, 256, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Override the host of the update manifest (https only; empty = the built-in KoG address)")
+MACRO_CONFIG_INT(KogShellDdnetProtocol, kog_shell_ddnet_protocol, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Windows: also register this client for ddnet:// links (0 = only kog://, so a DDNet install keeps its links; 1 = the old behaviour, this client takes ddnet:// from DDNet)")
 MACRO_CONFIG_INT(KogMaster, kog_master, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Add the servers of the KoG master list to the server browser (the list is signed; off: only the DDNet list is used)")
 MACRO_CONFIG_STR(KogMasterUrl, kog_master_url, 200, KOG_MASTER_URL_DEFAULT, CFGFLAG_CLIENT | CFGFLAG_SAVE, "URL of the signed KoG master list (https://*.kog.tw only). Empty = no KoG master list. The signature is always checked against the keys built into the client")
 MACRO_CONFIG_INT(KogMasterDdnetFallback, kog_master_ddnet_fallback, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Keep the DDNet server list as a fallback for KoG servers (reserved: the DDNet list is always loaded in this version)")
