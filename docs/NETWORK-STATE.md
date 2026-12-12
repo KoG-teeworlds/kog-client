@@ -22,3 +22,11 @@ The levels of a pause follow infra-github `docs/EMERGENCY-LOCKDOWN.md` sections 
 Privacy: the model sends nothing and stores nothing; it reads the answers the client already gets.
 
 Built in steps: this model with its tests, then the indicator in the menus and the About text, then the services reading it.
+
+## What the player sees (v2 look, `cl_kog_ui_v2`)
+
+A fixed 200 by 18 unit area under the version lines of the main menu: a shape and a short text, in the muted and status colours of the theme. The shape carries the state, not the colour: a filled dot (Connected), turning arrows (Connecting, Reconnecting with the attempt), a triangle (some services down), a cross (Offline), a pause sign (Paused). The tooltip says what happened (the sentence of the reason from the catalogue and its reference), which services are unavailable in plain words ("Login and friends", "News", "Events", "The KoG server list", "Update checks"), and "You can still join servers." A pause shows the one generic sentence and the reviewed state sentence.
+
+The state and the reference of the last reason (`reconnecting (KOG-MST-0001)`) are also the line "KoG network:" in the version info of the Credits page and in the crash report. Nothing else about the network is written there.
+
+The signed server list is the one service wired so far (`CKogMasterList::Outcome()` through `IServerBrowser::KogMasterOutcome`). Login, news and the calendar report to `CKogNetwork::ServiceOk` and `ServiceFailed` when they are built or gated; the notice of the client policy calls `SetPauseNotice`.

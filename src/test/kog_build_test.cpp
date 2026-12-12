@@ -67,6 +67,7 @@ TEST(KogBuild, DescribeNamesEverythingAndNeverPrintsNull)
 	EXPECT_NE(std::strstr(aBuf, BASE_DDNET), nullptr);
 	EXPECT_NE(std::strstr(aBuf, "linux x86_64"), nullptr);
 	EXPECT_NE(std::strstr(aBuf, "abc1234"), nullptr);
+	EXPECT_NE(std::strstr(aBuf, "KoG network: "), nullptr); // the state and the last reason, nothing else about the network
 	Describe(aBuf, sizeof(aBuf), nullptr, nullptr, nullptr);
 	EXPECT_NE(std::strstr(aBuf, "unknown"), nullptr);
 	char aSmall[16];
