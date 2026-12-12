@@ -3734,7 +3734,7 @@ add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/src/generated/checksum.cpp
 ########################################################################
 
 if(KOG_FUZZ)
-  set(KOG_FUZZ_TARGETS json kog_login kog_master kog_text kog_trust kog_update kog_wire net_packet packer snapshot)
+  set(KOG_FUZZ_TARGETS demo json kog_login kog_master kog_text kog_trust kog_update kog_wire map net_packet packer snapshot)
   add_custom_target(kog_fuzz)
   foreach(fuzz_target ${KOG_FUZZ_TARGETS})
     set(fuzz_name fuzz_${fuzz_target})
