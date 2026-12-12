@@ -1,6 +1,8 @@
 #ifndef GAME_KOG_BUILD_H
 #define GAME_KOG_BUILD_H
 
+#include <base/detect.h>
+
 #include "kog_channel.h"
 #include "version.h"
 
