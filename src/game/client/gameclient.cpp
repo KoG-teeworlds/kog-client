@@ -151,6 +151,7 @@ void CGameClient::OnConsoleInit()
 					      &m_KogLogin, // KoG
 					      &m_KogTrust, // KoG
 					      &m_KogAttest, // KoG
+					      &m_KogPuzzle, // KoG
 					      &m_Players,
 					      &m_MovingTilesBackground, // TClient
 					      &m_MapLayersForeground,
@@ -190,6 +191,9 @@ void CGameClient::OnConsoleInit()
 					      &m_GameConsole,
 					      &m_MenuBackground,
 					      &m_KogStreamer}); // KoG, last: draws over everything
+#if defined(KOG_UI_CAPTURE)
+	m_vpAll.push_back(&m_KogUiCapture); // the CI picture job, after everything
+#endif
 
 	// build the input stack
 	m_vpInput.insert(m_vpInput.end(), {&m_KeyBinder, // this will take over all input when we want to bind a key
@@ -404,7 +408,7 @@ void CGameClient::OnInit()
 	// update and swap after font loading, they are quite huge
 	Client()->UpdateAndSwap();
 
-	const char *pLoadingDDNetCaption = Localize("Loading DDNet Client");
+	const char *pLoadingDDNetCaption = Localize("Loading KoG Client");
 	const char *pLoadingMessageComponents = Localize("Initializing components");
 	const char *pLoadingMessageComponentsSpecial = Localize("Why are you slowmo replaying to read this?");
 	char aLoadingMessage[256];

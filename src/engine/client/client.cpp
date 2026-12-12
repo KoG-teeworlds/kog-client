@@ -46,6 +46,7 @@
 #include <engine/shared/demo.h>
 #include <engine/shared/fifo.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/filecollection.h>
@@ -198,6 +199,13 @@ void CClient::KogSendLoginProof(const uint8_t (&aDeviceId)[16], const uint8_t (&
 {
 	CMsgPacker Msg(NETMSG_KOG_LOGIN_PROOF, true);
 	KogLoginWire::PackProof(&Msg, aDeviceId, aSignature);
+	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::KogSendPuzzleSolution(const unsigned char *pData, int Size)
+{
+	CMsgPacker Msg(NETMSG_KOG_PUZZLE_SOLUTION, true);
+	Msg.AddRaw(pData, Size);
 	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
 }
 
@@ -1774,6 +1782,10 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 		{
 			GameClient()->KogAttestChallenge(&Unpacker);
 		}
+		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_PUZZLE)
+		{
+			GameClient()->KogPuzzleChallenge(&Unpacker);
+		}
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_NOTICE)
 		{
 			GameClient()->KogNotice(&Unpacker);
@@ -1795,7 +1807,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			{
 				return;
 			}
-			if(MapSize < 0 || MapSize > 1024 * 1024 * 1024) // 1 GiB
+			if(!KogLimits::MapSizeAllowed(MapSize))
 			{
 				DisconnectWithReason("invalid map size");
 				return;
@@ -1900,6 +1912,12 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			const unsigned char *pData = Unpacker.GetRaw(Size);
 			if(Unpacker.Error() || Size <= 0 || MapCRC != m_MapdownloadCrc || Chunk != m_MapdownloadChunk)
 			{
+				return;
+			}
+
+			if(!IsSixup() && !KogLimits::MapChunkFits(m_MapdownloadAmount, Size, m_MapdownloadTotalsize))
+			{
+				DisconnectWithReason("map data is larger than announced");
 				return;
 			}
 
@@ -3455,7 +3473,7 @@ void CClient::Run()
 		char aFile[IO_MAX_PATH_LENGTH];
 		if(Input()->GetDropFile(aFile, sizeof(aFile)))
 		{
-			if(str_startswith(aFile, CONNECTLINK_NO_SLASH))
+			if(str_startswith(aFile, CONNECTLINK_NO_SLASH) || str_startswith(aFile, CONNECTLINK_KOG_NO_SLASH))
 				HandleConnectLink(aFile);
 			else if(str_endswith(aFile, ".demo"))
 				HandleDemoPath(aFile);
@@ -4856,7 +4874,11 @@ void CClient::HandleConnectLink(const char *pLink)
 	// Chrome works fine with ddnet:// but not with ddnet:
 	// Check ddnet:// before ddnet: because we don't want the // as part of connect command
 	const char *pConnectLink = nullptr;
-	if((pConnectLink = str_startswith(pLink, CONNECTLINK_DOUBLE_SLASH)))
+	if((pConnectLink = str_startswith(pLink, CONNECTLINK_KOG_DOUBLE_SLASH)))
+		str_copy(m_aCmdConnect, pConnectLink);
+	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_KOG_NO_SLASH)))
+		str_copy(m_aCmdConnect, pConnectLink);
+	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_DOUBLE_SLASH)))
 		str_copy(m_aCmdConnect, pConnectLink);
 	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_NO_SLASH)))
 		str_copy(m_aCmdConnect, pConnectLink);
@@ -4881,7 +4903,7 @@ void CClient::HandleMapPath(const char *pPath)
 static bool UnknownArgumentCallback(const char *pCommand, void *pUser)
 {
 	CClient *pClient = static_cast<CClient *>(pUser);
-	if(str_startswith(pCommand, CONNECTLINK_NO_SLASH))
+	if(str_startswith(pCommand, CONNECTLINK_NO_SLASH) || str_startswith(pCommand, CONNECTLINK_KOG_NO_SLASH))
 	{
 		pClient->HandleConnectLink(pCommand);
 		return true;
@@ -5723,7 +5745,10 @@ void CClient::ShellRegister()
 	}
 
 	bool Updated = false;
-	if(!windows_shell_register_protocol("ddnet", aFullPath, &Updated))
+	if(!windows_shell_register_protocol("kog", aFullPath, &Updated))
+		log_error("client", "Failed to register kog protocol");
+	// Taking ddnet:// from a DDNet install is the old behaviour; it stays behind a setting
+	if(g_Config.m_KogShellDdnetProtocol && !windows_shell_register_protocol("ddnet", aFullPath, &Updated))
 		log_error("client", "Failed to register ddnet protocol");
 	if(!windows_shell_register_extension(".map", "Map File", GAME_NAME, aFullPath, &Updated))
 		log_error("client", "Failed to register .map file extension");
@@ -5746,7 +5771,10 @@ void CClient::ShellUnregister()
 	}
 
 	bool Updated = false;
-	if(!windows_shell_unregister_class("ddnet", &Updated))
+	if(!windows_shell_unregister_class("kog", &Updated))
+		log_error("client", "Failed to unregister kog protocol");
+	// ddnet:// belongs to a DDNet install unless the setting says this client took it
+	if(g_Config.m_KogShellDdnetProtocol && !windows_shell_unregister_class("ddnet", &Updated))
 		log_error("client", "Failed to unregister ddnet protocol");
 	if(!windows_shell_unregister_class(GAME_NAME ".map", &Updated))
 		log_error("client", "Failed to unregister .map file extension");

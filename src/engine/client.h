@@ -20,6 +20,8 @@
 
 #define CONNECTLINK_DOUBLE_SLASH "ddnet://"
 #define CONNECTLINK_NO_SLASH "ddnet:"
+#define CONNECTLINK_KOG_DOUBLE_SLASH "kog://"
+#define CONNECTLINK_KOG_NO_SLASH "kog:"
 
 class CSnapshot;
 class CSnapshotBuffer;
@@ -297,6 +299,8 @@ public:
 	virtual int SendMsg(int Conn, CMsgPacker *pMsg, int Flags) = 0;
 	// Answers a login challenge of the server of the main connection, see docs/LOGIN.md
 	virtual void KogSendLoginProof(const uint8_t (&aDeviceId)[16], const uint8_t (&aSignature)[64]) = 0;
+	// The answer to the connect puzzle: the raw bytes of kog-puzzle-solution@kog.tw
+	virtual void KogSendPuzzleSolution(const unsigned char *pData, int Size) = 0;
 	virtual void KogSendAttestResponse(const uint8_t (&aKeyId)[16], const uint8_t (&aMeasurement)[32], const uint8_t (&aSignature)[64]) = 0;
 	virtual int SendMsgActive(CMsgPacker *pMsg, int Flags) = 0;
 
@@ -448,6 +452,7 @@ public:
 	virtual void KogLoginChallenge(CUnpacker *pUnpacker) = 0;
 	virtual void KogLoginResult(CUnpacker *pUnpacker) = 0;
 	virtual void KogAttestChallenge(CUnpacker *pUnpacker) = 0;
+	virtual void KogPuzzleChallenge(CUnpacker *pUnpacker) = 0;
 	// A typed notice of the server, only after notices was agreed (main connection only)
 	virtual void KogNotice(CUnpacker *pUnpacker) = 0;
 

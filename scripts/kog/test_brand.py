@@ -41,7 +41,8 @@ class OldName(unittest.TestCase):
         self.assertIsNone(OLD_NAME_IN_NAME.search(text("src/game/kog_version.h")), "KOG_CLIENT_NAME must not be TClient or DDNet")
 
     def test_no_old_name_in_the_packaging_files(self):
-        hits = git_grep("-I", "-i", "-E", "tclient|t-client|taterclient|tater", "--", "other", ":!other/icons/license.txt", ":!other/emscripten")
+        # GENERATED.sha256 lists the data path data/tclient/ (the folder of the menu logos, not a product name) beside its hashes
+        hits = git_grep("-I", "-i", "-E", "tclient|t-client|taterclient|tater", "--", "other", ":!other/icons/license.txt", ":!other/emscripten", ":!other/brand/GENERATED.sha256")
         self.assertEqual(hits, [], "old name in packaging files")
 
     def test_no_old_name_in_cmake_outside_comments(self):
@@ -83,6 +84,38 @@ class BrandAssets(unittest.TestCase):
 
     def test_the_license_is_there(self):
         self.assertIn("NonCommercial-NoDerivatives", (BRAND / "LICENSE").read_text(encoding="utf-8"), "LICENSE is missing")
+
+
+class GeneratedAssets(unittest.TestCase):
+    """The rasters made from the logos (icons, banners) are exactly what scripts/kog/make_brand_assets.py made: not edited by hand,
+    not stale against the logos or the script, and every banner slot of the menus is one of them (the KoG art, never another image)."""
+
+    @classmethod
+    def setUpClass(cls):
+        rows = (line.split("  ", 1) for line in (BRAND / "GENERATED.sha256").read_text(encoding="utf-8").splitlines() if line.strip())
+        cls.listed = {name: digest for digest, name in rows}
+
+    def test_every_listed_file_is_as_generated(self):
+        differing = sorted(name for name, digest in self.listed.items() if not (ROOT / name).is_file() or sha256(ROOT / name) != digest)
+        self.assertEqual(differing, [], "differs from other/brand/GENERATED.sha256: do not edit these files; run scripts/kog/make_brand_assets.py and commit the result")
+
+    def test_the_logos_in_the_list_are_the_pinned_ones(self):
+        sums = {name: digest for digest, name in (line.split("  ", 1) for line in (BRAND / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if line.strip())}
+        for name, digest in self.listed.items():
+            if name.startswith("other/brand/logo/"):
+                self.assertEqual(sums.get(name.removeprefix("other/brand/")), digest, name)
+
+    def test_every_banner_slot_of_the_menus_is_generated_art(self):
+        slots = re.findall(r'Image\("(banner[a-z_]*)", "([^"]+)"\)', text("datasrc/content.py"))
+        self.assertTrue(slots, "no banner slot found in datasrc/content.py")
+        for name, path in slots:
+            self.assertIn(f"data/{path}", self.listed, f"the {name} image is not made from the KoG logo by make_brand_assets.py")
+
+    def test_the_window_icons_are_generated_art(self):
+        self.assertIn("data/kog_icon.png", self.listed)
+
+    def test_the_rule_is_written_down(self):
+        self.assertIn("scaled and converted only", text("docs/BRANDING.md"))
 
 
 class ChannelIcons(unittest.TestCase):

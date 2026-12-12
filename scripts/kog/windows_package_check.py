@@ -24,6 +24,24 @@ SYSTEM_PREFIXES = ("api-ms-win-", "ext-ms-win-")
 VC_RUNTIME = re.compile(r"^(vcruntime|msvcp|msvcr|vcomp|concrt|vccorlib)\d+", re.I)
 
 
+# DllCharacteristics of the optional header: what the loader gets to know about the binary
+PE_FLAGS = (
+    (0x0020, "high entropy ASLR", True),
+    (0x0040, "ASLR (dynamic base)", False),
+    (0x0100, "DEP (NX compatible)", False),
+    (0x4000, "Control Flow Guard", False),
+)
+
+
+def mitigations(data):
+    """The names of the loader mitigations a PE file does not ask for (HIGH_ENTROPY_VA only counts for 64 bit)."""
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    opt = pe + 24
+    magic, = struct.unpack_from("<H", data, opt)
+    flags, = struct.unpack_from("<H", data, opt + 70)
+    return [name for bit, name, only64 in PE_FLAGS if not flags & bit and (magic == 0x20B or not only64)]
+
+
 def imports(data):
     if data[:2] != b"MZ":
         return None
@@ -84,6 +102,9 @@ def main():
             continue
         count += 1
         base = name.rsplit("/", 1)[-1]
+        for missing in mitigations(z.read(name)):
+            # reported, not enforced: the toolchain of the release build decides, and a first run shows what is missing
+            print(f"warning: {base}: {missing} is not set")
         print(f"{base}: " + ", ".join(sorted({d + ('*' if delayed else '') for d, delayed in found}, key=str.lower)))
         for dll, delayed in found:
             low = dll.lower()
