@@ -214,7 +214,8 @@ CKogTrust::EVerdict CKogTrust::Check(const char *pAddress, const KogLoginWire::S
 
 	const uint64_t Now = time_timestamp();
 	KogTrust::SCert GameServer;
-	if(KogTrust::VerifyChain(m_Anchors, Challenge.m_Chain.data(), Challenge.m_Chain.size(), Now, &GameServer) != KogTrust::EChain::OK)
+	KogTrust::SCert Node;
+	if(KogTrust::VerifyChain(m_Anchors, Challenge.m_Chain.data(), Challenge.m_Chain.size(), Now, &GameServer, &Node) != KogTrust::EChain::OK)
 	{
 		RefreshSoon();
 		return m_LastVerdict = EVerdict::INVALID;
@@ -230,7 +231,7 @@ CKogTrust::EVerdict CKogTrust::Check(const char *pAddress, const KogLoginWire::S
 		RefreshSoon();
 		return m_LastVerdict = EVerdict::INVALID;
 	}
-	if(KogTrust::IsRevoked(m_Bundle, GameServer))
+	if(KogTrust::IsRevoked(m_Bundle, GameServer) || KogTrust::IsRevoked(m_Bundle, Node))
 		return m_LastVerdict = EVerdict::REVOKED;
 	const uint8_t *pLeaf = nullptr;
 	size_t LeafSize = 0;

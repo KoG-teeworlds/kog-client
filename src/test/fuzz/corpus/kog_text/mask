@@ -1,0 +1,1 @@
+say /login hunter2; rcon_password abc; bind x "login me secret"

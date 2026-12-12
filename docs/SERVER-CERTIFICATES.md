@@ -21,7 +21,7 @@ server only if all of these hold:
 2. the server certificate verifies under the key of the node certificate, and names it as issuer;
 3. neither certificate is expired (one day of clock skew is allowed; certificates live 30 days);
 4. the signature fits this address, this nonce, this session and this lifetime;
-5. neither the server name nor the hash of its key is on the revocation list of the trust list (below), and that list
+5. for the node certificate and for the server certificate, neither the subject nor the hash of the key is on the revocation list of the trust list (below), and that list
    is signed by a pinned key, is not expired, is not older than 24 hours when it was fetched, and did not go back in sequence.
 
 If a certificate is present and any of this fails, the challenge is never answered, whatever the settings are. If the server

@@ -1,0 +1,78 @@
+name: KoG fuzz
+
+# A short run on pull requests that touch a parser, a bounded one every night with the corpus kept between runs.
+# The kill switch is the repository variable KOG_CI_FUZZ (the flag kog.ci.fuzz of infra-github): the value "off" skips the jobs.
+# Nothing here is part of a release build.
+
+on:
+  pull_request:
+    paths:
+      - 'src/engine/shared/kog_**'
+      - 'src/engine/shared/packer.*'
+      - 'src/engine/shared/network*'
+      - 'src/engine/shared/snapshot.*'
+      - 'src/engine/shared/huffman.*'
+      - 'src/engine/shared/compression.*'
+      - 'src/engine/shared/protocol_ex*'
+      - 'src/engine/shared/json.*'
+      - 'src/engine/client/kog_**'
+      - 'src/test/fuzz/**'
+      - 'scripts/kog/fuzz.sh'
+      - '.github/workflows/kog-fuzz.yml'
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # seconds per target: 10 targets, so a pull request takes about 8 minutes of fuzzing and the night 50
+  SECONDS_PER_TARGET: ${{ github.event_name == 'schedule' && '300' || (github.event_name == 'workflow_dispatch' && '300' || '45') }}
+
+jobs:
+  fuzz:
+    if: vars.KOG_CI_FUZZ != 'off'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      CARGO_HTTP_MULTIPLEXING: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Prepare Linux
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y clang-15 libclang-common-15-dev cmake glslang-tools libavcodec-dev libavformat-dev libavutil-dev libcurl4-openssl-dev libfreetype6-dev libglew-dev libnotify-dev libogg-dev libopus-dev libopusfile-dev libpng-dev libsdl2-dev libsqlite3-dev libssl-dev libswresample-dev libswscale-dev libvulkan-dev libwavpack-dev libx264-dev ninja-build pkg-config spirv-tools zlib1g-dev
+      - name: Build the fuzz targets with ASan and UBSan
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang-15 -DCMAKE_CXX_COMPILER=clang++-15 -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDEV=ON -DKOG_FUZZ=ON -DPRECOMPILE_HEADERS=OFF
+          cmake --build build --target kog_fuzz
+      - name: Restore the corpus
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz-work/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz
+        run: scripts/kog/fuzz.sh build "$SECONDS_PER_TARGET" fuzz-work
+      - name: Keep the corpus
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz-work/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      - name: Crashes and reproducers
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: fuzz-work/crashes
+          retention-days: 30

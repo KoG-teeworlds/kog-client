@@ -220,6 +220,20 @@ TEST(KogTrust, TheTrustListIsReadAndRevocationsApply)
 	EXPECT_TRUE(IsRevoked(Bundle, Game));
 }
 
+TEST(KogTrust, TheNodeOfAChainCanBeRevoked)
+{
+	SBundle Bundle;
+	SCert Game, Node;
+	const std::vector<uint8_t> Wire = Chain();
+	ASSERT_EQ(VerifyChain(Anchors(), Wire.data(), Wire.size(), NOW, &Game, &Node), EChain::OK);
+	EXPECT_EQ(Node.m_Subject, "edge");
+	EXPECT_EQ(Node.m_Issuer, "ca");
+	EXPECT_FALSE(IsRevoked(Bundle, Node));
+	Bundle.m_Revoked.push_back({"edge", ""});
+	EXPECT_TRUE(IsRevoked(Bundle, Node));
+	EXPECT_FALSE(IsRevoked(Bundle, Game)) << "the entry names the node, not the game server under it";
+}
+
 TEST(KogTrust, TheTrustListRefusals)
 {
 	SBundle Bundle;

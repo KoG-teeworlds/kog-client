@@ -45,11 +45,12 @@
 #include <engine/shared/config.h>
 #include <engine/shared/demo.h>
 #include <engine/shared/fifo.h>
+#include <engine/shared/filecollection.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_ddnet_import.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_pacing.h>
-#include <engine/shared/filecollection.h>
 #include <engine/shared/masterserver.h>
 #include <engine/shared/network.h>
 #include <engine/shared/packer.h>
@@ -2919,6 +2920,7 @@ void CClient::UpdateDemoIntraTimers()
 void CClient::Update()
 {
 	PumpNetwork();
+	m_KogPolicy.Update();
 
 	// update editor/gameclient, before input snapping
 	if(m_EditorActive)
@@ -3264,6 +3266,8 @@ void CClient::InitInterfaces()
 
 	m_ServerBrowser.SetBaseInfo(&m_aNetClient[CONN_CONTACT], m_pGameClient->NetVersion());
 
+	// the policy is read before the updater starts: it has its own code, so a flaw in the updater cannot keep a lock from being read
+	m_KogPolicy.Init(m_pStorage, m_pHttp);
 #if defined(CONF_AUTOUPDATE)
 	m_Updater.Init();
 	m_Updater.OnLaunch();
@@ -3694,6 +3698,7 @@ void CClient::Run()
 	}
 
 	m_ServerBrowser.Shutdown();
+	m_KogPolicy.Shutdown();
 	m_Fifo.Shutdown();
 	m_pHttp->Shutdown();
 	Engine()->ShutdownJobs();
@@ -3830,6 +3835,16 @@ void CClient::Con_Quit(IConsole::IResult *pResult, void *pUserData)
 {
 	CClient *pSelf = (CClient *)pUserData;
 	pSelf->Quit();
+}
+
+void CClient::Con_KogImportDdnet(IConsole::IResult *pResult, void *pUserData)
+{
+	CClient *pSelf = (CClient *)pUserData;
+	KogDdnetImport::Run(
+		pSelf->Storage(),
+		[pSelf](const char *pFilename, int StorageType) { return pSelf->m_pConsole->ExecuteFile(pFilename, IConsole::CLIENT_ID_UNSPECIFIED, true, StorageType); },
+		[pSelf](const char *pLine) { pSelf->m_pConsole->ExecuteLine(pLine, IConsole::CLIENT_ID_UNSPECIFIED); },
+		[pSelf]() { return pSelf->m_pConfigManager->Save(); });
 }
 
 void CClient::Con_Restart(IConsole::IResult *pResult, void *pUserData)
@@ -4782,6 +4797,7 @@ void CClient::RegisterCommands()
 	m_pConsole->Register("dummy_reset", "", CFGFLAG_CLIENT, Con_DummyResetInput, this, "Reset dummy");
 
 	m_pConsole->Register("quit", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Quit, this, "Quit the client");
+	m_pConsole->Register("kog_import_ddnet", "", CFGFLAG_CLIENT, Con_KogImportDdnet, this, "Take over the settings, binds, profiles, chat binds and war list of DDNet (a copy of each replaced file is kept)");
 	m_pConsole->Register("exit", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Quit, this, "Quit the client");
 	m_pConsole->Register("restart", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Restart, this, "Restart the client");
 	m_pConsole->Register("minimize", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Minimize, this, "Minimize the client");
@@ -5333,6 +5349,9 @@ int main(int argc, const char **argv)
 	{
 		pConsole->ExecuteFile(AUTOEXEC_FILE, IConsole::CLIENT_ID_UNSPECIFIED);
 	}
+
+	// KoG: the DDNet folder is searched while the player wants it; until here the default of the channel decided
+	pStorage->UseDDNetPath(g_Config.m_ClKogDdnetFiles != 0);
 
 	if(g_Config.m_ClConfigVersion < 1)
 	{

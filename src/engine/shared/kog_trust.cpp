@@ -133,7 +133,7 @@ SAnchors AnchorsFromHex(const char *const *ppHex, size_t Count)
 	return Anchors;
 }
 
-EChain VerifyChain(const SAnchors &Anchors, const uint8_t *pChain, size_t Size, uint64_t Now, SCert *pGameServer)
+EChain VerifyChain(const SAnchors &Anchors, const uint8_t *pChain, size_t Size, uint64_t Now, SCert *pGameServer, SCert *pNode)
 {
 	if(Anchors.m_Keys.empty())
 		return EChain::NO_ANCHOR;
@@ -161,6 +161,8 @@ EChain VerifyChain(const SAnchors &Anchors, const uint8_t *pChain, size_t Size, 
 	if(Game.m_Issuer != Node.m_Subject || !VerifyCert(Game, Node.m_aPubkey, Now))
 		return EChain::GAME_NOT_BY_NODE;
 	*pGameServer = Game;
+	if(pNode != nullptr)
+		*pNode = Node;
 	return EChain::OK;
 }
 
@@ -349,13 +351,13 @@ EBundle ParseBundle(const SAnchors &Anchors, const char *pEnvironment, const cha
 	return EBundle::OK;
 }
 
-bool IsRevoked(const SBundle &Bundle, const SCert &GameServer)
+bool IsRevoked(const SBundle &Bundle, const SCert &Cert)
 {
 	char aHash[SHA256_MAXSTRSIZE];
-	sha256_str(sha256(GameServer.m_aPubkey, KEY_SIZE), aHash, sizeof(aHash));
+	sha256_str(sha256(Cert.m_aPubkey, KEY_SIZE), aHash, sizeof(aHash));
 	for(const SRevoked &Revoked : Bundle.m_Revoked)
 	{
-		if(!Revoked.m_Subject.empty() && Revoked.m_Subject == GameServer.m_Subject)
+		if(!Revoked.m_Subject.empty() && Revoked.m_Subject == Cert.m_Subject)
 			return true;
 		if(!Revoked.m_PubkeySha256Hex.empty() && str_comp_nocase(Revoked.m_PubkeySha256Hex.c_str(), aHash) == 0)
 			return true;

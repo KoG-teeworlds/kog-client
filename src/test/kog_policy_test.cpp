@@ -78,6 +78,12 @@ TEST_F(VectorFile, EveryDecisionIsTheOneOfTheProtocol)
 			Policy.m_Expires = Int(pPolicy, "expires");
 			Policy.m_MinBuild = Str(pPolicy, "min_build");
 			Policy.m_GraceUntil = Int(pPolicy, "grace_until");
+			const json_value *pLockdown = json_object_get(pPolicy, "lockdown");
+			if(pLockdown->type == json_object)
+			{
+				Policy.m_LockdownMinSecure = Str(pLockdown, "min_secure_build");
+				Policy.m_LockdownLiftAt = Int(pLockdown, "lift_at");
+			}
 			const json_value *pRevoked = json_object_get(pPolicy, "revoked_builds");
 			for(int r = 0; r < json_array_length(pRevoked); r++)
 				Policy.m_RevokedBuilds.push_back(json_array_get(pRevoked, r)->u.string.ptr);

@@ -479,6 +479,37 @@ bool IsPlainText(const char *pText, size_t MaxLength)
 	return true;
 }
 
+bool IsPlainNotes(const char *pText)
+{
+	const size_t Length = static_cast<size_t>(str_length(pText));
+	if(Length == 0 || Length > MAX_NOTES_BYTES || !str_utf8_check(pText))
+		return false;
+	int Lines = 1;
+	const char *pLine = pText;
+	while(true)
+	{
+		const char *pEnd = pLine;
+		while(*pEnd != '\0' && *pEnd != '\n')
+			pEnd++;
+		const size_t LineLength = static_cast<size_t>(pEnd - pLine);
+		if(LineLength > 0)
+		{
+			char aLine[MAX_NOTES_LINE_LENGTH + 1];
+			if(LineLength > MAX_NOTES_LINE_LENGTH)
+				return false;
+			str_copy(aLine, pLine, static_cast<int>(LineLength + 1));
+			if(!IsPlainText(aLine, MAX_NOTES_LINE_LENGTH))
+				return false;
+		}
+		if(*pEnd == '\0')
+			break;
+		if(++Lines > MAX_NOTES_LINES)
+			return false;
+		pLine = pEnd + 1;
+	}
+	return true;
+}
+
 static bool GetString(const json_value *pObject, const char *pName, std::string *pOut, size_t MaxLength)
 {
 	const json_value *pValue = json_object_get(pObject, pName);
@@ -619,6 +650,16 @@ static bool ParseOptionalFields(const json_value *pRoot, SManifest *pOut, char *
 			return false;
 		}
 		pOut->m_NotesUrl = pNotes->u.string.ptr;
+	}
+	const json_value *pNotesText = json_object_get(pRoot, "notes");
+	if(pNotesText->type != json_none)
+	{
+		if(pNotesText->type != json_string || !IsPlainNotes(pNotesText->u.string.ptr))
+		{
+			SetError(pError, ErrorSize, "notes is not plain text within the limits");
+			return false;
+		}
+		pOut->m_Notes = pNotesText->u.string.ptr;
 	}
 	const json_value *pChanges = json_object_get(pRoot, "changes");
 	if(pChanges->type != json_none)
