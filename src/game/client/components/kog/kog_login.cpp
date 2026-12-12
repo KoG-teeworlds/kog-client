@@ -55,10 +55,10 @@ void CKogLogin::ConKogKeyPassphrase(IConsole::IResult *pResult, void *pUserData)
 	switch(pThis->m_KeyState)
 	{
 	case EKeyState::PLAIN:
-		pText = Localize("The device key is not locked. Set a passphrase in Settings, DDNet, KoG account.");
+		pText = Localize("The device key is not locked. Set a passphrase in Settings, KoG, KoG account.");
 		break;
 	case EKeyState::LOCKED:
-		pText = Localize("The device key is locked. Enter the passphrase in Settings, DDNet, KoG account.");
+		pText = Localize("The device key is locked. Enter the passphrase in Settings, KoG, KoG account.");
 		break;
 	case EKeyState::UNLOCKED:
 		pText = Localize("The device key is locked with a passphrase and is unlocked for this session.");
