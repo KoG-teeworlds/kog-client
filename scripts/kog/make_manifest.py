@@ -71,6 +71,27 @@ def write_json(path, value):
         f.write("\n")
 
 
+NOTES_MAX_BYTES = 1500
+NOTES_MAX_LINES = 24
+NOTES_MAX_LINE = 200
+
+
+def read_notes(path):
+    """The release notes: plain text as the client accepts it (kog_update.cpp IsPlainNotes), so a bad file stops the release here."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read().rstrip("\n")
+    lines = text.split("\n")
+    if not text or len(text.encode("utf-8")) > NOTES_MAX_BYTES or len(lines) > NOTES_MAX_LINES:
+        sys.exit("notes: empty, over %d bytes or over %d lines" % (NOTES_MAX_BYTES, NOTES_MAX_LINES))
+    for line in lines:
+        if len(line) > NOTES_MAX_LINE:
+            sys.exit("notes: a line is longer than %d characters" % NOTES_MAX_LINE)
+        for ch in line:
+            if ord(ch) < 0x20 or ord(ch) == 0x7F or ch in "<>" or ch in "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069":
+                sys.exit("notes: a line has markup, a control character or a direction override")
+    return text
+
+
 def apply_optional(manifest, args):
     if args.rollout_percent is not None:
         manifest["rollout_percent"] = args.rollout_percent
@@ -78,6 +99,8 @@ def apply_optional(manifest, args):
         manifest["min_version"] = args.min_version
     if args.notes_url:
         manifest["notes_url"] = args.notes_url
+    if args.notes_file:
+        manifest["notes"] = read_notes(args.notes_file)
     if args.change:
         if len(args.change) > 3 or any(len(c) > 120 or len(c) == 0 for c in args.change):
             sys.exit("at most 3 changes of at most 120 characters")
@@ -233,6 +256,7 @@ def main():
     draft.add_argument("--rollout-percent", type=int, choices=range(0, 101), metavar="0-100")
     draft.add_argument("--min-version")
     draft.add_argument("--notes-url")
+    draft.add_argument("--notes-file")
     draft.add_argument("--change", action="append", default=[])
     draft.add_argument("--client", action="append", default=[])
     draft.add_argument("--out", required=True)
@@ -245,6 +269,7 @@ def main():
     final.add_argument("--rollout-percent", type=int, choices=range(0, 101), metavar="0-100")
     final.add_argument("--min-version")
     final.add_argument("--notes-url")
+    final.add_argument("--notes-file")
     final.add_argument("--change", action="append", default=[])
     final.add_argument("--out", required=True)
     newer = sub.add_parser("newer")

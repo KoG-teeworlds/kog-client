@@ -244,7 +244,7 @@ bool CKogMasterList::Accept(const char *pBody, size_t Length, bool FromCache)
 			io_close(File);
 		}
 	}
-	log_info("kogmaster", "Accepted a list with %d servers", (int)m_List.m_vServers.size());
+	log_info("kogmaster", "Accepted a list with %d servers, %d left out", (int)m_List.m_vServers.size(), m_List.m_SkippedServers);
 	return true;
 }
 
