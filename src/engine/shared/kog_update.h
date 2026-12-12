@@ -18,6 +18,9 @@ constexpr int64_t CLOCK_SKEW_SECONDS = 2ll * 24 * 3600;
 constexpr int MAX_URLS = 3;
 constexpr int MAX_CHANGES = 3;
 constexpr size_t MAX_CHANGE_LENGTH = 120;
+constexpr size_t MAX_NOTES_BYTES = 1500; // the release notes of the What's new panel: plain text, at most MAX_NOTES_LINES lines
+constexpr int MAX_NOTES_LINES = 24;
+constexpr size_t MAX_NOTES_LINE_LENGTH = 200;
 
 constexpr const char *CHANNEL_STABLE = "stable";
 constexpr const char *CHANNEL_CANARY = "canary";
@@ -70,6 +73,7 @@ struct SManifest
 	std::string m_MinVersion;
 	std::string m_NotesUrl;
 	std::vector<std::string> m_vChanges;
+	std::string m_Notes; // optional, multi-line plain text, see IsPlainNotes
 	bool m_HasClient = false;
 	SFile m_Client;
 	std::vector<SFile> m_Files;
@@ -146,6 +150,8 @@ bool IsAllowedPath(const char *pPath);
 bool IsAllowedUrl(const char *pUrl);
 bool IsAllowedNotesUrl(const char *pUrl);
 bool IsPlainText(const char *pText, size_t MaxLength);
+// Release notes: lines of plain text (each as IsPlainText, at most MAX_NOTES_LINE_LENGTH) or empty, separated by \n; at most MAX_NOTES_BYTES and MAX_NOTES_LINES
+bool IsPlainNotes(const char *pText);
 }
 
 #endif
