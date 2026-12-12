@@ -25,9 +25,10 @@ class CKogUiCapture : public CComponent
 	int m_Frames = 0;
 	EPhase m_Phase = EPhase::APPLY;
 	int m_Failures = 0;
-	char m_aReport[2048] = "";
+	char m_aReport[8192] = "";
 
 	void Note(const char *pWhat, const char *pScene, bool Ok);
+	void ReportSamples(const char *pScene);
 	void WriteReport();
 
 public:

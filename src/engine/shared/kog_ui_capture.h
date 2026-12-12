@@ -14,6 +14,10 @@ namespace KogUiCapture
 	{
 		char m_aNeedle[64] = "";
 		bool m_Seen = false;
+		// The last texts laid out, for the report of a scene whose check failed (what was on the screen instead)
+		static constexpr int NUM_SAMPLES = 24;
+		int m_Count = 0;
+		char m_aaSamples[NUM_SAMPLES][48] = {};
 	};
 
 	inline STap &Tap()
@@ -25,9 +29,15 @@ namespace KogUiCapture
 	inline void NoteText(const char *pText, int Length)
 	{
 		STap &Tap = KogUiCapture::Tap();
-		if(Tap.m_aNeedle[0] == '\0' || Tap.m_Seen || pText == nullptr)
+		if(Tap.m_aNeedle[0] == '\0' || pText == nullptr)
 			return;
 		const std::string_view Text = Length < 0 ? std::string_view(pText) : std::string_view(pText, (size_t)Length);
+		char *pSample = Tap.m_aaSamples[Tap.m_Count++ % STap::NUM_SAMPLES];
+		const size_t Copied = Text.size() < sizeof(Tap.m_aaSamples[0]) - 1 ? Text.size() : sizeof(Tap.m_aaSamples[0]) - 1;
+		std::memcpy(pSample, Text.data(), Copied);
+		pSample[Copied] = '\0';
+		if(Tap.m_Seen)
+			return;
 		if(Text.find(Tap.m_aNeedle) != std::string_view::npos)
 			Tap.m_Seen = true;
 	}
