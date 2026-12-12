@@ -2543,11 +2543,11 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_failsafe.cpp
   kog_failsafe.h
   kog_free_list.h
-  kog_limits.h
   kog_hello.cpp
   kog_hello.h
   kog_keyfile.cpp
   kog_keyfile.h
+  kog_limits.h
   kog_login.cpp
   kog_login.h
   kog_login_wire.cpp
