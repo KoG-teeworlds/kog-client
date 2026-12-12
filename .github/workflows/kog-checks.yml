@@ -18,6 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/kog/test_release_chain.sh
+      - run: python3 -I scripts/kog/test_make_cask.py
       - run: python3 -I scripts/kog/test_brand.py
       - run: bash scripts/kog/test_native_changes.sh
 
