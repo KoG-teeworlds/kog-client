@@ -423,7 +423,7 @@ TEST(KogUpdate, VersionsAndChannels)
 	EXPECT_GT(CompareVersions("1.3.0-dev.1", "1.2.9", &Ok), 0);
 	EXPECT_GT(CompareVersions("1.3.0-canary.10", "1.3.0-canary.9", &Ok), 0);
 	EXPECT_TRUE(Ok);
-	for(const char *pBad : {"1.2", "1.2.3.4", "", "a.b.c", "1.2.3-beta.1", "1.2.3-canary", "1.2.3-canary.", "1.2.3-canary.x", "1.2.3-dev.1.2", "11111.0.0", "1.2.3-canary.1234567890"})
+	for(const char *pBad : {"1.2", "1.2.3.4", "", "a.b.c", "1.2.3-beta.1", "1.2.3-canary", "1.2.3-canary.", "1.2.3-canary.x", "1.2.3-dev.1.2", "11111.0.0", "1.2.3-canary.1234567890", "1.2.3-canary.5512555559", "1.2.3-dev.99999999999999999999"})
 	{
 		CompareVersions(pBad, "1.2.3", &Ok);
 		EXPECT_FALSE(Ok) << pBad;
