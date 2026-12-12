@@ -24,12 +24,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *pData, size_t Size)
 	CDemoPlayer Player(&s_Delta, &s_DeltaSixup, false);
 	if(Player.Load(s_pStorage.get(), nullptr, File.Path(), IStorage::TYPE_ALL) == 0)
 	{
+		// the client updates a demo only while it is playing: an error inside Update stops it
 		Player.Play();
-		for(int i = 0; i < 64; i++)
+		for(int i = 0; i < 64 && Player.IsPlaying(); i++)
 			Player.Update(false);
-		Player.SeekPercent(0.5f);
-		Player.SetPos(1);
-		for(int i = 0; i < 16; i++)
+		if(Player.IsPlaying())
+			Player.SeekPercent(0.5f);
+		if(Player.IsPlaying())
+			Player.SetPos(1);
+		for(int i = 0; i < 16 && Player.IsPlaying(); i++)
 			Player.Update(false);
 		Player.Stop();
 	}
