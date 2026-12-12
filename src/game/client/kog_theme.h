@@ -3,12 +3,18 @@
 
 #include "kog_draw.h"
 #include "kog_style.h"
+#include "kog_themes.h"
+
+#include <base/time.h>
+
+#include <cstring>
 
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 #include <engine/textrender.h>
 
 #include <game/client/ui_rect.h>
+#include <game/kog_channel.h>
 
 // What the shared UI code asks: is the KoG look on, and which colours does it use. Classic returns exactly the
 // values the code used before, so a file that asks stays identical to upstream when the theme is Classic.
@@ -21,8 +27,45 @@ namespace KogTheme
 
 	inline bool IsGlass() { return Current() == KogStyle::ETheme::GLASS; }
 
+	// The v2 look (docs/UI-DESIGN.md): cl_kog_ui_v2, auto is on for canary and dev builds. Off is the look of before, exactly.
+	inline bool V2()
+	{
+		return On() && KogThemes::ResolveUiV2(g_Config.m_ClKogUiV2, KOG_THIS_CHANNEL->m_Channel != EKogChannel::STABLE);
+	}
+
+	// The palette of the v2 look, kept up to date by Refresh() once per frame
+	inline KogStyle::SPalette &ActivePalette()
+	{
+		static KogStyle::SPalette s_Palette = KogThemes::Compose(KogStyle::ETheme::GLASS, -1);
+		return s_Palette;
+	}
+
+	// Called once per frame (CGameClient::OnRender): follows a change of theme, of season or of the day without a restart
+	inline int &Generation()
+	{
+		static int s_Generation = 0;
+		return s_Generation;
+	}
+
+	inline void Refresh()
+	{
+		if(!V2())
+			return;
+		const KogStyle::SPalette Next = KogThemes::Compose(Current(), KogThemes::SeasonFromSetting(g_Config.m_ClKogThemeSeason, KogThemes::MonthDayFromUnix(time_timestamp())));
+		if(std::memcmp(&Next, &ActivePalette(), sizeof(Next)) != 0)
+		{
+			ActivePalette() = Next;
+			Generation()++;
+		}
+	}
+
+	// Changes when anything that decides the colours changes (theme, v2 switch, season, day): cached widgets rebuild on it
+	inline int StateKey() { return g_Config.m_ClKogTheme + 8 * (V2() ? 1 : 0) + 16 * Generation(); }
+
 	inline const KogStyle::SPalette &Palette()
 	{
+		if(V2())
+			return ActivePalette();
 		return IsLight() ? KogStyle::LIGHT : (IsGlass() ? KogStyle::GLASS : KogStyle::DARK);
 	}
 
@@ -51,7 +94,7 @@ namespace KogTheme
 	inline ColorRGBA Neutral(float Alpha) { return On() ? Layer(Alpha) : ColorRGBA(1.0f, 1.0f, 1.0f, Alpha); }
 
 	// Colours of text in the menus. Classic and dark keep the engine default (white with a dark outline).
-	inline ColorRGBA TextColor() { return IsLight() ? KogStyle::LIGHT.m_Fg : ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f); }
+	inline ColorRGBA TextColor() { return IsLight() ? Palette().m_Fg : ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f); }
 	inline ColorRGBA TextOutlineColor() { return IsLight() ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.35f) : ColorRGBA(0.0f, 0.0f, 0.0f, 0.3f); }
 
 	// Fill of a selected or filled control: neutral white in Classic, the brand colour in the KoG look

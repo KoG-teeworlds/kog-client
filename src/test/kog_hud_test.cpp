@@ -34,7 +34,8 @@ TEST(KogHud, ASettingThatIsNotATheme)
 	EXPECT_EQ(ThemeFromSetting(1), ETheme::DARK);
 	EXPECT_EQ(ThemeFromSetting(2), ETheme::LIGHT);
 	EXPECT_EQ(ThemeFromSetting(3), ETheme::GLASS);
-	for(int Value : {-1, 4, 100, -2147483647 - 1, 2147483647})
+	EXPECT_EQ(ThemeFromSetting(4), ETheme::HIGH_CONTRAST); // a theme since the v2 look
+	for(int Value : {-1, 5, 9, 100, -2147483647 - 1, 2147483647})
 		EXPECT_EQ(ThemeFromSetting(Value), ETheme::CLASSIC) << Value;
 }
 
@@ -276,4 +277,19 @@ TEST(KogStart, TheRailKeepsAUsefulWidthOnCommonScreens)
 		// the Play button and the hero fit between the rails
 		EXPECT_LE(Plan.m_PlayWidth, Plan.m_CentreWidth);
 	}
+}
+
+TEST(KogStart, QuitIsSetApartFromSettings)
+{
+	for(const float Bottom : {300.0f, 600.0f, 1000.0f})
+	{
+		const Start::SBottomRows Rows = Start::PlanBottomRows(Bottom);
+		const float GapBetween = Rows.m_QuitY - (Rows.m_SettingsY + Start::ROW);
+		EXPECT_GE(GapBetween, Space::Destructive);
+		EXPECT_GT(GapBetween, Space::S); // more than the gap between two ordinary rows
+		EXPECT_GT(Rows.m_DividerY, Rows.m_SettingsY + Start::ROW);
+		EXPECT_LT(Rows.m_DividerY, Rows.m_QuitY);
+		EXPECT_LE(Rows.m_QuitY + Start::ROW, Bottom); // inside the rail
+	}
+	EXPECT_GE(Start::PlanStart(1067.0f, 600.0f).m_BottomRows, 2.0f * Start::ROW + Space::Destructive);
 }

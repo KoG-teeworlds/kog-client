@@ -1,0 +1,84 @@
+name: KoG UI screenshots
+
+# Builds the client with -DKOG_UI_CAPTURE=ON (never shipped), runs it under Xvfb with software OpenGL and takes a picture of every
+# key screen per theme and window size. The pictures and contact sheets are the artifact; see docs/UI-DESIGN.md section 8.
+on:
+  pull_request:
+    paths:
+    - 'src/game/client/**'
+    - 'src/engine/client/**'
+    - 'src/engine/shared/kog_*'
+    - 'data/**'
+    - 'scripts/kog/ui_screenshots.sh'
+    - 'CMakeLists.txt'
+    - '.github/workflows/kog-ui-screenshots.yml'
+  push:
+    branches: [main]
+    paths:
+    - 'src/game/client/**'
+    - 'scripts/kog/ui_screenshots.sh'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      CARGO_HTTP_MULTIPLEXING: false
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        submodules: recursive
+        persist-credentials: false
+
+    - name: Prepare Linux
+      run: |
+        sudo apt-get update -y
+        sudo apt-get install -y cmake glslang-tools libcurl4-openssl-dev libfreetype6-dev libglew-dev libnotify-dev libogg-dev libopus-dev libopusfile-dev libpng-dev libsdl2-dev libsqlite3-dev libssl-dev libvulkan-dev libwavpack-dev ninja-build pkg-config spirv-tools zlib1g-dev xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick fonts-dejavu-core
+        echo "KOG_EXE=$(sed -n 's/^#define KOG_CLIENT_EXECUTABLE "\(.*\)"$/\1/p' src/game/kog_version.h)" >> "$GITHUB_ENV"
+
+    - name: Cache Rust dependencies
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          target
+        key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: cargo-${{ runner.os }}-
+
+    - name: Build the capture client
+      run: |
+        mkdir capture
+        cd capture
+        cmake -G Ninja -DPREFER_BUNDLED_LIBS=ON -DCMAKE_SKIP_BUILD_RPATH=ON -DCMAKE_BUILD_TYPE=Release -Werror=dev -DKOG_UI_CAPTURE=ON -DCLIENT=ON -DSERVER=OFF -DTOOLS=OFF -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=. ..
+        cmake --build . --config Release --target game-client
+
+    - name: Take the pictures
+      run: bash scripts/kog/ui_screenshots.sh capture "$KOG_EXE" ui-screenshots
+
+    - name: Upload the pictures
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kog-ui-screenshots
+        path: ui-screenshots
+        if-no-files-found: ignore
+        retention-days: 14
+
+    - name: Summary
+      if: always()
+      run: |
+        {
+          echo "### UI screenshots"
+          echo "The artifact \`kog-ui-screenshots\` holds \`contact-sheet.png\` (every scene of every theme), \`sheet-<theme>-<size>.png\` and one folder per run with the pictures and the report of the checks."
+        } >> "$GITHUB_STEP_SUMMARY"

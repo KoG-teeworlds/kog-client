@@ -214,7 +214,7 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 		NewPage = g_Config.m_UiPage >= CMenus::PAGE_INTERNET && g_Config.m_UiPage <= CMenus::PAGE_FAVORITE_COMMUNITY_5 ? g_Config.m_UiPage : CMenus::PAGE_INTERNET;
 
 	// a row of the rail: an icon, a word, a quiet fill that comes with the hover
-	const auto DoRailRow = [&](const void *pId, float *pHover, const CUIRect &Row, const char *pIcon, const char *pText, const ColorRGBA &Dot) {
+	const auto DoRailRow = [&](const void *pId, float *pHover, const CUIRect &Row, const char *pIcon, const char *pText, const ColorRGBA &Dot, const ColorRGBA *pIconColor = nullptr) {
 		const bool Hot = Ui()->HotItem() == pId;
 		*pHover = Approach(*pHover, Hot ? 1.0f : 0.0f, Client()->RenderFrameTime());
 		const float Overlay = Ui()->CheckActiveItem(pId) ? State::PressOverlay : *pHover * State::HoverOverlay;
@@ -224,7 +224,7 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 		Row.VSplitLeft(Space::M, nullptr, &Label);
 		Label.VSplitLeft(Icon::Large, &Icon, &Label);
 		Label.VSplitLeft(Space::S, nullptr, &Label);
-		DrawIcon(Icon, pIcon, Font::Label, Pal().m_BrandSoft);
+		DrawIcon(Icon, pIcon, Font::Label, pIconColor != nullptr ? *pIconColor : Pal().m_BrandSoft);
 		if(Dot.a > 0.0f)
 		{
 			CUIRect DotRect;
@@ -266,13 +266,15 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 	}
 
 	// bottom of the rail, from the bottom up: Quit, Settings, the account
-	CUIRect QuitRow = {LeftRail.x + Space::S, Bottom - Space::S - Start::ROW, LeftRail.w - 2.0f * Space::S, Start::ROW};
+	const Start::SBottomRows Bottoms = Start::PlanBottomRows(Bottom);
+	CUIRect QuitRow = {LeftRail.x + Space::S, Bottoms.m_QuitY, LeftRail.w - 2.0f * Space::S, Start::ROW};
 	CUIRect SettingsRow = QuitRow;
-	SettingsRow.y -= Start::ROW;
+	SettingsRow.y = Bottoms.m_SettingsY;
+	const ColorRGBA QuitColor = Pal().m_Err;
 	aFocusRects[FOCUS_QUIT] = QuitRow;
 	aFocusRects[FOCUS_SETTINGS] = SettingsRow;
 	bool UsedEscape = false;
-	if(DoRailRow(&s_QuitButton, &s_aHover[5], QuitRow, FontIcon::POWER_OFF, Localize("Quit"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)) || (Enter && s_Focus == FOCUS_QUIT) || (UsedEscape = Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE)) || CheckHotKey(KEY_Q))
+	if(DoRailRow(&s_QuitButton, &s_aHover[5], QuitRow, FontIcon::POWER_OFF, Localize("Quit"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f), &QuitColor) || (Enter && s_Focus == FOCUS_QUIT) || (UsedEscape = Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE)) || CheckHotKey(KEY_Q))
 	{
 		if(UsedEscape || GameClient()->Editor()->HasUnsavedData() || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0))
 			GameClient()->m_Menus.ShowQuitPopup();
@@ -281,6 +283,7 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 	}
 	if(DoRailRow(&s_SettingsButton, &s_aHover[4], SettingsRow, FontIcon::GEAR, Localize("Settings"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)) || (Enter && s_Focus == FOCUS_SETTINGS) || CheckHotKey(KEY_S))
 		NewPage = CMenus::PAGE_SETTINGS;
+	Divider(Bottoms.m_DividerY); // sets Quit apart from Settings
 	Divider(SettingsRow.y - Space::XS);
 
 	// the account: the tee, the state in words, one action. Logged in, a click opens two more actions. No new network behaviour:

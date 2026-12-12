@@ -20,6 +20,8 @@
 
 #define CONNECTLINK_DOUBLE_SLASH "ddnet://"
 #define CONNECTLINK_NO_SLASH "ddnet:"
+#define CONNECTLINK_KOG_DOUBLE_SLASH "kog://"
+#define CONNECTLINK_KOG_NO_SLASH "kog:"
 
 class CSnapshot;
 class CSnapshotBuffer;

@@ -10,6 +10,7 @@
 #include <engine/console.h>
 #include <engine/graphics.h>
 #include <engine/shared/json.h>
+#include <engine/shared/kog_ui_capture.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
@@ -1579,6 +1580,7 @@ public:
 	bool CreateTextContainer(STextContainerIndex &TextContainerIndex, CTextCursor *pCursor, const char *pText, int Length = -1) override
 	{
 		dbg_assert(!TextContainerIndex.Valid(), "Text container index was not cleared.");
+		KOG_UI_CAPTURE_NOTE_TEXT(pText, Length);
 
 		TextContainerIndex.Reset();
 		TextContainerIndex.m_Index = GetFreeTextContainerIndex();

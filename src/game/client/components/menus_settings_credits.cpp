@@ -8,6 +8,12 @@
 
 void CMenus::RenderSettingsCredits(CUIRect MainView)
 {
+	// For review by the owner and a lawyer: the wording of this block (docs/DDNET-MENTIONS.md, question U2)
+	static constexpr const char *const KOG_CREDITS =
+		"KoG Client by King of Gores (https://kog.tw), based on TClient by Tater and contributors, "
+		"which is based on DDNet by Dennis Felsing and contributors, "
+		"which is based on DDRace by Shereef Marzouk and on Teeworlds by Magnus Auvinen and contributors.\n"
+		"This is an altered version of that software, not the original, and the projects named here do not endorse it.\n";
 	static constexpr const char *const CREDITS =
 		"\n"
 		"Help and code by eeeee, HMH, east, CookieMichal, Learath2, "
@@ -77,28 +83,37 @@ void CMenus::RenderSettingsCredits(CUIRect MainView)
 		Ui()->DoLabel(&Line, pSuffix, FontSize, TEXTALIGN_TL);
 	};
 
+	const auto &&RenderCreditsText = [&](const char *pText) {
+		CTextCursor Cursor;
+		Cursor.m_FontSize = FontSize;
+		Cursor.m_LineWidth = MainView.w;
+
+		const unsigned OldRenderFlags = TextRender()->GetRenderFlags();
+		TextRender()->SetRenderFlags(OldRenderFlags | TEXT_RENDER_FLAG_ONE_TIME_USE);
+		STextContainerIndex CreditsTextContainer;
+		TextRender()->CreateTextContainer(CreditsTextContainer, &Cursor, pText);
+		TextRender()->SetRenderFlags(OldRenderFlags);
+		if(CreditsTextContainer.Valid())
+		{
+			CUIRect CreditsLabel;
+			MainView.HSplitTop(TextRender()->GetBoundingBoxTextContainer(CreditsTextContainer).m_H, &CreditsLabel, &MainView);
+			s_ScrollRegion.AddRect(CreditsLabel);
+			TextRender()->RenderTextContainer(CreditsTextContainer, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor(), CreditsLabel.x, CreditsLabel.y);
+			TextRender()->DeleteTextContainer(CreditsTextContainer);
+		}
+	};
+
+	RenderCreditsText(KOG_CREDITS);
+	static char s_LicenceLinkId;
+	RenderCreditsLink(&s_LicenceLinkId, "Licence texts: ", "license.txt", " (zlib, and the licences of the parts, as kept from the projects above).", "https://github.com/KoG-teeworlds/kog-client/blob/main/license.txt");
+	RenderCreditsText("\n");
+
 	static char s_StaffLinkId;
-	RenderCreditsLink(&s_StaffLinkId, "DDNet is run by the ", "DDNet staff", ".", "https://ddnet.org/staff");
+	RenderCreditsLink(&s_StaffLinkId, "DDNet, on which this client is based, is run by the ", "DDNet staff", ".", "https://ddnet.org/staff");
 	static char s_MapsLinkId;
 	RenderCreditsLink(&s_MapsLinkId, "", "Great maps", " and many ideas from the community.", "https://ddnet.org/releases/");
 
-	CTextCursor Cursor;
-	Cursor.m_FontSize = FontSize;
-	Cursor.m_LineWidth = MainView.w;
-
-	const unsigned OldRenderFlags = TextRender()->GetRenderFlags();
-	TextRender()->SetRenderFlags(OldRenderFlags | TEXT_RENDER_FLAG_ONE_TIME_USE);
-	STextContainerIndex CreditsTextContainer;
-	TextRender()->CreateTextContainer(CreditsTextContainer, &Cursor, CREDITS);
-	TextRender()->SetRenderFlags(OldRenderFlags);
-	if(CreditsTextContainer.Valid())
-	{
-		CUIRect CreditsLabel;
-		MainView.HSplitTop(TextRender()->GetBoundingBoxTextContainer(CreditsTextContainer).m_H, &CreditsLabel, &MainView);
-		s_ScrollRegion.AddRect(CreditsLabel);
-		TextRender()->RenderTextContainer(CreditsTextContainer, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor(), CreditsLabel.x, CreditsLabel.y);
-		TextRender()->DeleteTextContainer(CreditsTextContainer);
-	}
+	RenderCreditsText(CREDITS);
 
 	static char s_TeeworldsLinkId;
 	RenderCreditsLink(&s_TeeworldsLinkId, "which is a mod of ", "Teeworlds", " by the Teeworlds developers.", "https://teeworlds.com/");
