@@ -398,6 +398,53 @@ TEST(KogLogin, NothingIsAnsweredToANonKogServer)
 	EXPECT_FALSE(MayAnswerChallenge(Off));
 }
 
+TEST(KogLogin, TheCertificateIsExplainedToAPlayerWhoAskedForTheLogin)
+{
+	SJoinDecision Decision = {};
+	Decision.m_SwitchOn = true;
+	Decision.m_AutoLoginOn = true;
+	Decision.m_HasDeviceKey = true;
+	Decision.m_ServerIsKog = true;
+	Decision.m_CapabilityNegotiated = true;
+	EXPECT_EQ(RefusalReason(Decision, false), EReason::UnknownValue) << "answered: nothing to say";
+
+	SJoinDecision Required = Decision;
+	Required.m_CertRequired = true;
+	EXPECT_EQ(RefusalReason(Required, false), EReason::CertChainInvalid);
+	Required.m_CertVerified = true;
+	EXPECT_EQ(RefusalReason(Required, false), EReason::UnknownValue);
+
+	SJoinDecision Bad = Decision;
+	Bad.m_CertBad = true;
+	EXPECT_EQ(RefusalReason(Bad, false), EReason::CertChainInvalid);
+	EXPECT_EQ(RefusalReason(Bad, true), EReason::CertRevoked);
+	EXPECT_STREQ(ReasonInfo(EReason::CertRevoked)->m_pReference, "KOG-CRT-0003");
+	EXPECT_STREQ(ReasonInfo(EReason::CertChainInvalid)->m_pReference, "KOG-CRT-0001");
+
+	// the player's own settings, a vanilla server and a server that did not agree say nothing
+	for(bool SwitchOn : {false, true})
+		for(bool AutoOn : {false, true})
+			for(bool HasKey : {false, true})
+				for(bool IsKog : {false, true})
+					for(bool Agreed : {false, true})
+					{
+						SJoinDecision Other = Bad;
+						Other.m_SwitchOn = SwitchOn;
+						Other.m_AutoLoginOn = AutoOn;
+						Other.m_HasDeviceKey = HasKey;
+						Other.m_ServerIsKog = IsKog;
+						Other.m_CapabilityNegotiated = Agreed;
+						const bool Asked = SwitchOn && AutoOn && HasKey && IsKog && Agreed;
+						EXPECT_EQ(RefusalReason(Other, false) != EReason::UnknownValue, Asked);
+					}
+	SJoinDecision Done = Bad;
+	Done.m_AlreadyLoggedIn = true;
+	EXPECT_EQ(RefusalReason(Done, false), EReason::UnknownValue);
+	Done = Bad;
+	Done.m_AlreadyAnsweredThisJoin = true;
+	EXPECT_EQ(RefusalReason(Done, false), EReason::UnknownValue);
+}
+
 static NETADDR Addr(const char *pText)
 {
 	NETADDR Address;

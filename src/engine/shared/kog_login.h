@@ -3,6 +3,8 @@
 
 #include <base/net.h>
 
+#include <engine/shared/kog_reasons.h>
+
 #include <cstddef>
 #include <cstdint>
 
@@ -139,6 +141,11 @@ struct SJoinDecision
 };
 // Whether this client may answer a login challenge of the server it is on. Vanilla and other servers: never.
 bool MayAnswerChallenge(const SJoinDecision &Decision);
+
+// What to tell the player when a challenge is not answered, as a reason of the catalogue (kog_reasons.h). Only for a player who
+// asked for the login (both switches, a device key) on a server that agreed to it, and only for the certificate: the other
+// refusals are the player's own settings or a vanilla server, and say nothing. EReason::UnknownValue: say nothing.
+EReason RefusalReason(const SJoinDecision &Decision, bool Revoked);
 
 // The address of the server as the proof signs it: ip:port of the peer of the game connection, IPv4 as a.b.c.d:port,
 // an IPv4-mapped IPv6 address as IPv4, other IPv6 compressed and in brackets. It is taken from the socket and never
