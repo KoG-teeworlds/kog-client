@@ -1,3 +1,4 @@
+#include <engine/client/kog_trust_pins.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_trust.h>
 #include <engine/shared/packer.h>
@@ -5,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -111,6 +113,14 @@ TEST(KogTrust, NothingPinnedIsNotAnAnswer)
 	SCert Game;
 	const char *apKeys[] = {"", "zz", "00"};
 	EXPECT_EQ(VerifyChain(AnchorsFromHex(apKeys, 3), Wire.data(), Wire.size(), NOW, &Game), EChain::NO_ANCHOR);
+}
+
+TEST(KogTrust, EveryPinnedKeyOfAPrereleaseChannelIsUsable)
+{
+	// a key that does not parse is skipped, which would leave the channel without an anchor and a login that never answers
+	EXPECT_EQ(AnchorsFromHex(KOG_TRUST_ANCHORS_CANARY, std::size(KOG_TRUST_ANCHORS_CANARY)).m_Keys.size(), std::size(KOG_TRUST_ANCHORS_CANARY));
+	EXPECT_EQ(AnchorsFromHex(KOG_TRUST_ANCHORS_DEV, std::size(KOG_TRUST_ANCHORS_DEV)).m_Keys.size(), std::size(KOG_TRUST_ANCHORS_DEV));
+	EXPECT_STREQ(KOG_TRUST_ENVIRONMENT_CANARY, KOG_TRUST_ENVIRONMENT_DEV);
 }
 
 TEST(KogTrust, AnotherKeyDoesNotVerifyTheChain)

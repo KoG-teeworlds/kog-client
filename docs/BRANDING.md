@@ -17,7 +17,12 @@ To update: change the commit in `scripts/kog/sync_brand.sh` and the hashes in `o
 | Windows icon, macOS icon, Linux icons (16 to 512) | `logo_short_black.svg` (the fox) | The fox has its own outline and reads on light and dark backgrounds, and the full logo is unreadable at 16 px |
 | Menu logo `data/tclient/gui_logo.png` | `logo_long_white.svg` (full logo with name) | The menu background is dark; the logo is drawn at its own aspect ratio and not stretched |
 
-The artwork is only scaled and converted, never edited. Generated files: `other/icons/KoG-Client*` (ICO with 16, 32,
+The artwork is only scaled and converted, never edited (CC BY-NC-ND 4.0: no derivatives, so no recolouring, cropping or redrawing in
+the client; the artwork is scaled and converted only). `other/brand/GENERATED.sha256` holds the hash of every logo that is an input, of the
+generator and of every file made from them. `scripts/kog/test_brand.py` (KoG checks, CI) fails on a raster that was edited by hand, on a logo or the
+generator changed without regenerating, and when a banner slot of the menus (`datasrc/content.py`) is not one of the generated files.
+`make_brand_assets.py --record` rewrites only that list from the files as they are. The ICNS is compared as a committed file only; it is
+regenerated on macOS (`iconutil`). Generated files: `other/icons/KoG-Client*` (ICO with 16, 32,
 48 and 256 px; ICNS with the standard iconset; PNG 16, 32, 48, 64, 128, 256, 512) and `data/tclient/gui_logo.png`
 (768 x 448).
 

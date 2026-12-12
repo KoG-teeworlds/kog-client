@@ -2548,6 +2548,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_hello.h
   kog_keyfile.cpp
   kog_keyfile.h
+  kog_limits.h
   kog_login.cpp
   kog_login.h
   kog_login_wire.cpp
@@ -2558,8 +2559,13 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_notice_wire.h
   kog_notices.h
   kog_pacing.h
+  kog_policy.cpp
+  kog_policy.h
   kog_protocol.h
+  kog_puzzle.cpp
+  kog_puzzle.h
   kog_quests.h
+  kog_reasons.h
   kog_streamer.cpp
   kog_streamer.h
   kog_trust.cpp
@@ -2599,6 +2605,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   ringbuffer.h
   serverinfo.cpp
   serverinfo.h
+  siphash.cpp
+  siphash.h
   sixup_translate_snapshot.cpp
   snapshot.cpp
   snapshot.h
@@ -2910,6 +2918,8 @@ if(CLIENT)
     components/kog/kog_menu_start.cpp
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
+    components/kog/kog_puzzle.cpp
+    components/kog/kog_puzzle.h
     components/kog/kog_streamer.cpp
     components/kog/kog_streamer.h
     components/kog/kog_trust.cpp
@@ -3745,8 +3755,10 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
+    kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_keyfile_test.cpp
+    kog_limits_test.cpp
     kog_login_test.cpp
     kog_login_wire_test.cpp
     kog_master_test.cpp
@@ -3755,6 +3767,9 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notice_wire_test.cpp
     kog_notices_test.cpp
     kog_pacing_test.cpp
+    kog_policy_test.cpp
+    kog_policy_vector.h
+    kog_puzzle_test.cpp
     kog_quests_test.cpp
     kog_streamer_test.cpp
     kog_style_test.cpp
@@ -4515,6 +4530,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp
+  src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_update.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp

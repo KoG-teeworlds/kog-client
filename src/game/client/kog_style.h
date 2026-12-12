@@ -106,6 +106,7 @@ namespace KogStyle
 		inline constexpr float L = 16.0f;
 		inline constexpr float XL = 24.0f;
 		inline constexpr float XXL = 40.0f;
+		inline constexpr float Destructive = XL; // the gap that sets a destructive action (Quit) apart from its neighbours (Settings)
 	}
 
 	namespace Radius
@@ -366,6 +367,23 @@ namespace KogStyle
 			float m_BottomRows; // the height of Settings and Quit and their gap at the bottom of the rail
 		};
 
+		// The bottom of the rail, from the bottom up: Quit, a gap with a hairline, Settings. Quit is the only destructive row.
+		struct SBottomRows
+		{
+			float m_QuitY;
+			float m_SettingsY;
+			float m_DividerY;
+		};
+
+		inline constexpr SBottomRows PlanBottomRows(float Bottom)
+		{
+			SBottomRows Rows{};
+			Rows.m_QuitY = Bottom - Space::S - ROW;
+			Rows.m_SettingsY = Rows.m_QuitY - Space::Destructive - ROW;
+			Rows.m_DividerY = Rows.m_QuitY - Space::Destructive / 2.0f;
+			return Rows;
+		}
+
 		inline SPlan PlanStart(float Width, float Height)
 		{
 			Width = Width >= 1.0f ? std::min(Width, 100000.0f) : 1.0f;
@@ -383,7 +401,7 @@ namespace KogStyle
 			Plan.m_PlayWidth = std::min(HERO_PLAY_MAX, std::max(Plan.m_CentreWidth - 2.0f * Space::L, 1.0f));
 			Plan.m_PlayY = Plan.m_HeroLogoY + Plan.m_HeroLogoHeight + Space::XL;
 			Plan.m_NavY = LOGO_BLOCK + Space::S;
-			Plan.m_BottomRows = 2.0f * ROW + Space::S;
+			Plan.m_BottomRows = 2.0f * ROW + Space::Destructive + Space::S;
 			return Plan;
 		}
 	}

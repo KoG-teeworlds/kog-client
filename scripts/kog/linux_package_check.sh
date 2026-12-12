@@ -34,6 +34,25 @@ if [ -n "$highest" ] && [ "$(printf '%s\n%s\n' "$highest" "$max_glibc" | sort -V
   status=1
 fi
 
+# Hardening of the release binary (CMakeLists.txt, SECURITY_COMPILER_FLAGS): a flag that silently stops applying must fail here.
+headers=$(readelf -lW "$bin")
+symbols=$(readelf -sW "$bin")
+check_hardening() {
+  local what=$1 ok=$2
+  if [ "$ok" = yes ]; then
+    echo "hardening: $what: yes"
+  else
+    echo "hardening: $what: MISSING" >&2
+    status=1
+  fi
+}
+yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
+check_hardening "position independent executable" "$(yes_if grep -Eq 'FLAGS_1.*PIE' <<< "$dynamic")"
+check_hardening "full RELRO (read-only GOT, bound at start)" "$(if grep -q GNU_RELRO <<< "$headers" && grep -Eq 'BIND_NOW|FLAGS_1.*NOW' <<< "$dynamic"; then echo yes; else echo no; fi)"
+check_hardening "stack is not executable" "$(yes_if grep -Eq 'GNU_STACK.* RW +0x' <<< "$headers")"
+check_hardening "stack protector" "$(yes_if grep -q '__stack_chk_fail' <<< "$symbols")"
+check_hardening "fortified libc calls" "$(yes_if grep -Eq '__[a-z_0-9]+_chk' <<< "$symbols")"
+
 echo "needed libraries:"
 sed -n 's/.*(NEEDED).*\[\(.*\)\]/  \1/p' <<< "$dynamic"
 echo "highest glibc symbol version: ${highest:-none}"

@@ -16,6 +16,7 @@
 #include <game/client/kog_theme.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
+#include <game/kog_version.h>
 #include <game/version.h>
 
 #if defined(CONF_PLATFORM_ANDROID)
@@ -282,11 +283,11 @@ void CMenusStart::RenderStartFooter(CUIRect MainView, int NewPage)
 		static CButtonContainer s_DownloadButton;
 		if(GameClient()->m_Menus.DoButton_Menu(&s_DownloadButton, Localize("Download"), 0, &DownloadButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 		{
-			Client()->ViewLink("https://ddnet.org/downloads/");
+			Client()->ViewLink(KOG_UPDATE_BASE_URL);
 		}
 
 		char aBuf[64];
-		str_format(aBuf, sizeof(aBuf), Localize("DDNet %s is out!"), Client()->LatestVersion());
+		str_format(aBuf, sizeof(aBuf), Localize("KoG Client %s is out!"), Client()->LatestVersion());
 		SLabelProperties UpdateLabelProps;
 		UpdateLabelProps.SetColor(ColorRGBA(1.0f, 0.4f, 0.4f, 1.0f));
 		Ui()->DoLabel(&VersionUpdate, aBuf, 14.0f, TEXTALIGN_ML, UpdateLabelProps);

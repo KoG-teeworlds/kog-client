@@ -644,6 +644,18 @@ bool MayAnswerChallenge(const SJoinDecision &Decision)
 	return Decision.m_SwitchOn && Decision.m_AutoLoginOn && Decision.m_HasDeviceKey && Decision.m_ServerIsKog && Decision.m_CapabilityNegotiated && !Decision.m_AlreadyLoggedIn && !Decision.m_AlreadyAnsweredThisJoin;
 }
 
+EReason RefusalReason(const SJoinDecision &Decision, bool Revoked)
+{
+	const bool Asked = Decision.m_SwitchOn && Decision.m_AutoLoginOn && Decision.m_HasDeviceKey && Decision.m_ServerIsKog && Decision.m_CapabilityNegotiated && !Decision.m_AlreadyLoggedIn && !Decision.m_AlreadyAnsweredThisJoin;
+	if(!Asked)
+		return EReason::UnknownValue;
+	if(Decision.m_CertBad)
+		return Revoked ? EReason::CertRevoked : EReason::CertChainInvalid;
+	if(Decision.m_CertRequired && !Decision.m_CertVerified)
+		return EReason::CertChainInvalid;
+	return EReason::UnknownValue;
+}
+
 bool CanonicalAddress(const NETADDR &Address, char *pBuf, size_t Size)
 {
 	pBuf[0] = '\0';

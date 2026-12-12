@@ -55,10 +55,10 @@ void CKogLogin::ConKogKeyPassphrase(IConsole::IResult *pResult, void *pUserData)
 	switch(pThis->m_KeyState)
 	{
 	case EKeyState::PLAIN:
-		pText = Localize("The device key is not locked. Set a passphrase in Settings, DDNet, KoG account.");
+		pText = Localize("The device key is not locked. Set a passphrase in Settings, KoG, KoG account.");
 		break;
 	case EKeyState::LOCKED:
-		pText = Localize("The device key is locked. Enter the passphrase in Settings, DDNet, KoG account.");
+		pText = Localize("The device key is locked. Enter the passphrase in Settings, KoG, KoG account.");
 		break;
 	case EKeyState::UNLOCKED:
 		pText = Localize("The device key is locked with a passphrase and is unlocked for this session.");
@@ -777,6 +777,7 @@ void CKogLogin::OnStateChange(int NewState, int OldState)
 	{
 		m_ManualLogin = false;
 		m_AnsweredThisJoin = false;
+		m_ExplainedThisJoin = false;
 		m_JoinState = EJoinState::NONE;
 		m_aJoinAccountName[0] = '\0';
 	}
@@ -793,7 +794,7 @@ void CKogLogin::OnLoginChallenge(CUnpacker *pUnpacker)
 	const CKogTrust::EVerdict Verdict = GameClient()->m_KogTrust.Check(aAddress, Challenge);
 	const bool CertVerified = Verdict == CKogTrust::EVerdict::OK;
 	const bool CertBad = Verdict == CKogTrust::EVerdict::INVALID || Verdict == CKogTrust::EVerdict::REVOKED;
-	if(OnChallenge(aAddress, Challenge.m_aNonce, sizeof(Challenge.m_aNonce), Challenge.m_aSessionId, CertVerified, CertBad))
+	if(OnChallenge(aAddress, Challenge.m_aNonce, sizeof(Challenge.m_aNonce), Challenge.m_aSessionId, CertVerified, CertBad, Verdict == CKogTrust::EVerdict::REVOKED))
 		m_JoinState = EJoinState::WAITING;
 }
 
@@ -827,7 +828,7 @@ bool CKogLogin::ServerIsKog(IServerBrowser *pBrowser, const NETADDR &Address)
 	return pEntry != nullptr && str_comp(pEntry->m_Info.m_aCommunityId, KogCommunity::ID) == 0;
 }
 
-bool CKogLogin::OnChallenge(const char *pServerAddress, const uint8_t *pNonce, size_t NonceSize, const uint8_t (&aSessionId)[KogLogin::UUID_SIZE], bool CertVerified, bool CertBad)
+bool CKogLogin::OnChallenge(const char *pServerAddress, const uint8_t *pNonce, size_t NonceSize, const uint8_t (&aSessionId)[KogLogin::UUID_SIZE], bool CertVerified, bool CertBad, bool CertRevoked)
 {
 	KogLogin::SJoinDecision Decision;
 	Decision.m_SwitchOn = g_Config.m_ClKogLogin != 0;
@@ -841,7 +842,18 @@ bool CKogLogin::OnChallenge(const char *pServerAddress, const uint8_t *pNonce, s
 	Decision.m_CertBad = CertBad;
 	Decision.m_CertRequired = g_Config.m_ClKogRequireServerCert != 0 && g_Config.m_ClKogServerCert != 0;
 	if(!KogLogin::MayAnswerChallenge(Decision))
+	{
+		const EReason Reason = KogLogin::RefusalReason(Decision, CertRevoked);
+		const SReasonInfo *pInfo = ReasonInfo(Reason);
+		if(pInfo != nullptr && !m_ExplainedThisJoin)
+		{
+			m_ExplainedThisJoin = true;
+			char aBuf[320];
+			str_format(aBuf, sizeof(aBuf), "[KoG] %s (%s)", pInfo->m_pSentence, pInfo->m_pReference);
+			GameClient()->Echo(aBuf);
+		}
 		return false;
+	}
 
 	KogLogin::SDeviceKey Key;
 	uint8_t aSignature[KogLogin::SIGNATURE_SIZE];

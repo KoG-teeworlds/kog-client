@@ -91,7 +91,7 @@ public:
 	void OnLoginResult(class CUnpacker *pUnpacker);
 
 	// The challenge of the server, already read. True if it was answered.
-	bool OnChallenge(const char *pServerAddress, const uint8_t *pNonce, size_t NonceSize, const uint8_t (&aSessionId)[KogLogin::UUID_SIZE], bool CertVerified, bool CertBad);
+	bool OnChallenge(const char *pServerAddress, const uint8_t *pNonce, size_t NonceSize, const uint8_t (&aSessionId)[KogLogin::UUID_SIZE], bool CertVerified, bool CertBad, bool CertRevoked);
 	void NoteManualLogin() { m_ManualLogin = true; }
 	static bool ServerIsKog(class IServerBrowser *pBrowser, const NETADDR &Address);
 
@@ -126,6 +126,7 @@ private:
 	bool m_InFlow = false;
 	bool m_FailureUnseen = false;
 	bool m_AnsweredThisJoin = false;
+	bool m_ExplainedThisJoin = false;
 	EJoinState m_JoinState = EJoinState::NONE;
 	char m_aJoinAccountName[64] = "";
 	char m_aMessage[256] = "";
