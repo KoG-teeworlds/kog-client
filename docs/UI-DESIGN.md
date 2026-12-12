@@ -60,7 +60,7 @@ One source of truth, extending `kog_style.h`. The look of v2 is a change of numb
 | Border | `Line` | white @14% | white @10% (`Line`), white @18% (`LineStrong`, new, for focus-adjacent and hovered borders) | hairline, 1 unit |
 | Text | `Fg`, `Muted`, new `Faint` | `#faf6ec`, `#c4c2dc` | same, `Faint` `#8f8cb4` for placeholders and disabled text only (not for information) | `Faint` is exempt from the 4.5 rule only for decoration and placeholders; tested at 3:1 |
 | Brand | `Brand`, `BrandSoft`, `OnBrand` | `#f06a30`, `#ff9060`, `#14122a` | unchanged (the owner likes it) | |
-| Accent | new `Accent` | none | `#7c8cff` (periwinkle) | selection ring on non-primary things, links, info marks; keeps orange for the one primary action |
+| Accent | new `Accent` | none | `#5aa0ff` (the website's `--color-accent`) | selection ring on non-primary things, links, info marks; keeps orange for the one primary action. One value shared with the website, see section 3.10 |
 | Status | `Ok`, `Warn`, `Err`, new `Info` | `#8ff0b8`, `#f5c04e`, `#ff9090` | same, `Info` = `Accent` | always with a word or icon shape |
 | Glow | new | none | `Brand` @35% through the existing shadow 9-slice | primary button and focus only; never on text |
 
@@ -90,7 +90,7 @@ slider-less control; nothing else. The engine's 3/5/10/12 above all map to this 
 
 Sizes stay as today. What changes is the face and the weights.
 
-**Font.** Proposal: **Inter** (SIL Open Font License 1.1, which allows bundling with the client; the OFL text goes into `license.txt` and the font is added to the licence check). Inter has tabular figures (`tnum`), good small-size hinting and a Cyrillic, Greek and Latin Extended range; the fallback chain in `data/fonts/index.json` (Source Han Sans, Noto Emoji) stays for the rest, and the language variants for Japanese and Korean and Chinese are untouched.
+**Font.** Decision (replaces the first proposal, Inter): **Saira** (SIL Open Font License 1.1), the website's body face, so the client and kog.tw read as one brand. The current default (DejaVu Sans) stays in the fallback chain for glyph coverage beyond Saira's Latin, Latin Extended and Vietnamese range; the chain in `data/fonts/index.json` (DejaVu Sans, Source Han Sans, Noto Emoji) and the language variants for Japanese, Korean and Chinese are untouched. Spline Sans Mono (OFL, the website's figure face) is only added if a client screen needs a mono face. The OFL text goes into `license.txt` and the font into the licence check; the bundle growth is measured in the PR and readability at 12 and 14 units is judged on the CI pictures.
 Needed files: Regular, SemiBold (Bold only if the hero text needs it). Size: Inter's static fonts are about 300 to 400 KB each unsubset (to be measured; the repository already carries 31 MB of fonts, of which Source Han Sans is 20 MB), so about 0.7 to 1.2 MB for two weights, a +2 to 4 percent of the font folder. If that is too much, a Latin, Latin Extended, Cyrillic and Greek subset made with `pyftsubset` is about a third of it. The decision is made when PR (b) shows the measured numbers; DejaVu Sans stays as the fallback so no glyph is lost.
 How a weight is selected: the text renderer loads a family by name and has no weight axis today, so SemiBold is a second family name in `index.json` and a `KogStyle::Font::` helper picks it. Whether the engine's font loader can switch family per label without a reload is the one open technical question (section 9); fallback is Regular only, with hierarchy made by size and colour (`Fg` against `Muted`).
 
@@ -265,9 +265,41 @@ Until that job exists, every PR says what it did not see.
 
 ## 9. Open points and what is not verified
 
-- Whether the font loader switches families per label cheaply (SemiBold): to be shown in b with a measurement; fallback is Regular only.
-- Inter and FA Regular file sizes are estimates; the PR measures them before adding them.
+- Whether the font loader switches families per label cheaply (SemiBold, Saira has a full weight range): to be shown in b with a measurement; fallback is Regular only.
+- Saira and FA Regular file sizes are estimates; the PR measures them before adding them.
 - Gamepad navigation depends on what `IInput` reports; if it is not enough, the PR says keyboard only.
 - I have not run the client and have not seen v2 on screen; this page was written from the code and the screenshots in `docs/screenshots/`, some of which are older than the latest browser fixes.
 - Colours in 3.1 are proposals; the new roles pass or fail by the contrast tests in the PR, not by this table.
 - No new dependency is added besides two OFL fonts; no network access; no protocol change.
+
+## 10. Themes, as data, shared with the website (decisions of the owner's delegate, open to veto)
+
+The website (`web2`, `resources/css/app.css`, `config/seasons.php`) has no player-selectable themes and no light or high-contrast variant: one dark world (the `@theme` tokens) plus four seasonal themes that switch on by date and can be turned off per browser. Its base tokens are identical to the client's `KogStyle::DARK`. It also pins WCAG AA (4.5:1) for every season in `tests/Unit/ContrastTokensTest.php`.
+
+### 10.1 Mapping, website theme to client theme
+
+| Theme id | Website | Client (legacy `cl_kog_theme`) | bg / surface / surface-2 / surface-3 / line | brand / brand-soft / accent |
+| --- | --- | --- | --- | --- |
+| `base` | base (`@theme`) | 1 dark | `#0d0d10` / `#121216` / `#1b1b21` / `#24242c` / `#272730` | `#eb5c2b` / `#ed784f` / `#5aa0ff` |
+| `glass` | none | 3 glass (default) | client palette, blue-violet translucent | `#f06a30` / `#ff9060` / `#5aa0ff` |
+| `light` | none | 2 light | client palette | `#c2410c` / `#c2410c` / a darker blue that passes AA |
+| `high-contrast` | none | new | opaque, 1 unit borders, 7:1 text | brand on black passes 7:1 |
+| `christmas` | 12-01 to 12-30 | new | `#0a0e13` / `#10161d` / `#18212b` / `#212d3a` / `#253342` | `#d94f42` / `#ec7b6e` / `#7fb38d` |
+| `birthday` | 11-19 to 11-25 | new | `#100d0d` / `#171313` / `#211b1b` / `#2c2424` / `#322829` | `#eb5c2b` / `#f3975f` / `#e9c96f` |
+| `newyear` | 12-31 to 01-01 | new | `#090c15` / `#0f1421` / `#171e30` / `#20283f` / `#252e48` | `#eb5c2b` / `#e6c67c` / `#8fb3dc` |
+| `halloween` | 10-24 to 10-31 | new | `#0d0a13` / `#140f1e` / `#1d162c` / `#271e3b` / `#2e2444` | `#e8731c` / `#f59a4c` / `#a487de` |
+| `classic` | none | 0 classic | upstream, nothing applied | n/a, not a palette |
+
+Text and status are the website's for every dark theme: fg `#f1f0ec`, muted `#9a9aa4`, faint `#8a8a94`, control edge `#7b7b86`, ok `#46cf95`, warn `#efa23d`, danger `#ff5567`, info `#5aa0ff`. Legacy numbers keep working: 0 classic, 1 base, 2 light, 3 glass (default). The season themes are reached only through the season setting below, never through the legacy number.
+
+### 10.2 Seasons follow the website, from data
+
+`cl_kog_theme_season` is `auto` (default), `off` or `pin:<season>`. In `auto` the client picks the season whose window contains today from the same shared data the palettes come from (the windows are copied from `config/seasons.php`, not written in C++); outside every window there is no season. A season only replaces the surfaces and the brand, brand-soft and accent of the chosen base theme (as the website does); on `glass` it tints the glass surfaces instead. `off` and `pin` are the only two ways to opt out or choose. Live switch without restart, previewed with swatches in the settings page (PR d).
+
+### 10.3 One source of truth
+
+The palettes and the season windows live as JSON in the protocol repo (`themes/themes.json`, schema and test vectors beside it). A generator writes `kog_theme_data.h` for the client (committed, with a check that fails when it drifts, like the reasons catalogue) and, as a follow-up for the web2 builders, the CSS custom properties block of `app.css` and the window table of `config/seasons.php`. Contrast (AA for text, 3:1 for the focus ring and control edges) is tested in the protocol repo for every theme, so the same data passes on both sides. Later and not now: after login the client could read the player's own website theme preference through the account API (read only); the website has no such preference today.
+
+### 10.4 Event calendar
+
+The website already has an advent calendar (`/advent`, `AdventCalendar`, `/account/advent`, staff schedule in `/admin/advent`, `docs/ADVENT-SCHEDULE.md` in web2). A client panel on the start page is designed after the device-authenticated API contract (schema and vectors in the protocol repo, built by the web2 builders) exists; the client only shows state, the server decides and enforces every claim. See that contract PR, not this page, for the shape.
