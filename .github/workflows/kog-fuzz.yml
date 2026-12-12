@@ -9,6 +9,11 @@ on:
     paths:
       - 'src/engine/shared/kog_**'
       - 'src/engine/shared/packer.*'
+      - 'src/engine/shared/network*'
+      - 'src/engine/shared/snapshot.*'
+      - 'src/engine/shared/huffman.*'
+      - 'src/engine/shared/compression.*'
+      - 'src/engine/shared/protocol_ex*'
       - 'src/engine/shared/json.*'
       - 'src/engine/client/kog_**'
       - 'src/test/fuzz/**'
@@ -25,14 +30,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # seconds per target: 6 targets, so a pull request takes about 5 minutes of fuzzing and the night 30
+  # seconds per target: 10 targets, so a pull request takes about 8 minutes of fuzzing and the night 50
   SECONDS_PER_TARGET: ${{ github.event_name == 'schedule' && '300' || (github.event_name == 'workflow_dispatch' && '300' || '45') }}
 
 jobs:
   fuzz:
     if: vars.KOG_CI_FUZZ != 'off'
     runs-on: ubuntu-22.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
