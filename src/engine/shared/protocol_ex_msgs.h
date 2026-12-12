@@ -50,6 +50,10 @@ UUID(NETMSG_MAPLIST_GROUP_END, "sv-maplist-end@ddnet.org")
 UUID(NETMSG_KOG_CLIENT_HELLO, "kog-client-hello@kog.tw")
 UUID(NETMSG_KOG_SERVER_HELLO, "kog-server-hello@kog.tw")
 
+// KoG connect puzzle, only after puzzle was agreed (docs/protocol/connect-puzzle.md of the server)
+UUID(NETMSG_KOG_PUZZLE, "kog-puzzle@kog.tw")
+UUID(NETMSG_KOG_PUZZLE_SOLUTION, "kog-puzzle-solution@kog.tw")
+
 // The login with the device key, only after client_login was agreed (docs/LOGIN.md)
 UUID(NETMSG_KOG_LOGIN_CHALLENGE, "kog-login-challenge@kog.tw")
 UUID(NETMSG_KOG_LOGIN_PROOF, "kog-login-proof@kog.tw")
