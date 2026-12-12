@@ -46,6 +46,7 @@
 #include <engine/shared/demo.h>
 #include <engine/shared/fifo.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/filecollection.h>
@@ -1806,7 +1807,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			{
 				return;
 			}
-			if(MapSize < 0 || MapSize > 1024 * 1024 * 1024) // 1 GiB
+			if(!KogLimits::MapSizeAllowed(MapSize))
 			{
 				DisconnectWithReason("invalid map size");
 				return;
@@ -1911,6 +1912,12 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 			const unsigned char *pData = Unpacker.GetRaw(Size);
 			if(Unpacker.Error() || Size <= 0 || MapCRC != m_MapdownloadCrc || Chunk != m_MapdownloadChunk)
 			{
+				return;
+			}
+
+			if(!IsSixup() && !KogLimits::MapChunkFits(m_MapdownloadAmount, Size, m_MapdownloadTotalsize))
+			{
+				DisconnectWithReason("map data is larger than announced");
 				return;
 			}
 
