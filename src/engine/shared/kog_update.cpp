@@ -497,7 +497,7 @@ bool IsPlainNotes(const char *pText)
 			char aLine[MAX_NOTES_LINE_LENGTH + 1];
 			if(LineLength > MAX_NOTES_LINE_LENGTH)
 				return false;
-			str_copy(aLine, pLine, LineLength + 1);
+			str_copy(aLine, pLine, static_cast<int>(LineLength + 1));
 			if(!IsPlainText(aLine, MAX_NOTES_LINE_LENGTH))
 				return false;
 		}
