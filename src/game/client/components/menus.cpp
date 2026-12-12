@@ -972,7 +972,7 @@ void CMenus::Render()
 	Ui()->SetMouseSlow(false);
 	const KogTheme::CMenuTextScope TextScope(TextRender());
 
-	if(m_AppliedKogTheme != g_Config.m_ClKogTheme)
+	if(m_AppliedKogTheme != KogTheme::StateKey())
 		UpdateColors();
 
 	static int s_Frame = 0;
@@ -2483,7 +2483,7 @@ void CMenus::UpdateColors()
 		ms_ColorTabbarActiveIngame = Palette.m_Panel;
 		ms_ColorTabbarHoverIngame = KogTheme::Layer(0.16f);
 	}
-	m_AppliedKogTheme = g_Config.m_ClKogTheme;
+	m_AppliedKogTheme = KogTheme::StateKey();
 }
 
 void CMenus::RenderBackground()
