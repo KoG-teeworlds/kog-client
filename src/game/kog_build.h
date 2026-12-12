@@ -14,7 +14,7 @@ namespace KogBuild
 	// "0.1.0", "0.1.0-canary.68": semver of the release data (kog_version.h, CMake adds the channel and the build number)
 	inline constexpr const char *VERSION = KOG_CLIENT_VERSION;
 	// "KoG 0.1.0-canary.68": the short form for the main menu and for reports
-	inline constexpr const char *DISPLAY = "KoG " KOG_CLIENT_VERSION;
+	inline constexpr const char *DISPLAY = KOG_VERSION_DISPLAY;
 	inline constexpr const char *CHANNEL = KOG_CLIENT_CHANNEL;
 	// The upstream bases, from the constants of version.h
 	inline constexpr const char *BASE_DDNET = GAME_RELEASE_VERSION;

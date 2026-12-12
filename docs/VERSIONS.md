@@ -10,6 +10,10 @@ The client has three version numbers and they are typed once each.
 
 `scripts/kog/test_brand.py` (class `VersionSingleSource`) fails when one of these numbers appears in a second string literal in `src/`. `src/test/kog_build_test.cpp` parses the version of the build, checks that its suffix matches the channel, and pins the strings of the handshake.
 
+## What a player sees
+
+With the v2 look (`cl_kog_ui_v2`): the main menu shows only `KoG 0.1.0-canary.68`, small, in the corner; a click copies it for a bug report. The DDNet number is gone from the menu. Settings, Credits shows the version with its channel, "Based on DDNet 20.1 and TClient 10.9.0", and a **Copy version info** button (version, channel, base, system, graphics, commit). The credits and the licence link are in the same place. The log header and the crash report start with the same `KoG ...` string. With v2 off the menu is as before.
+
 ## Where a version is shown or sent (inventory)
 
 | Place | What | Source |
