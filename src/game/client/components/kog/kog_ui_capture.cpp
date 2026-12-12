@@ -3,7 +3,9 @@
 #if defined(KOG_UI_CAPTURE)
 
 #include <base/log.h>
-#include <base/system.h>
+#include <base/io.h>
+#include <base/str.h>
+#include <base/types.h>
 
 #include <engine/client.h>
 #include <engine/graphics.h>
