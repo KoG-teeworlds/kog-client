@@ -3747,6 +3747,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
+    kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_keyfile_test.cpp
     kog_limits_test.cpp
