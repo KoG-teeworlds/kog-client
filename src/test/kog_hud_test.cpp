@@ -34,7 +34,8 @@ TEST(KogHud, ASettingThatIsNotATheme)
 	EXPECT_EQ(ThemeFromSetting(1), ETheme::DARK);
 	EXPECT_EQ(ThemeFromSetting(2), ETheme::LIGHT);
 	EXPECT_EQ(ThemeFromSetting(3), ETheme::GLASS);
-	for(int Value : {-1, 4, 100, -2147483647 - 1, 2147483647})
+	EXPECT_EQ(ThemeFromSetting(4), ETheme::HIGH_CONTRAST); // a theme since the v2 look
+	for(int Value : {-1, 5, 9, 100, -2147483647 - 1, 2147483647})
 		EXPECT_EQ(ThemeFromSetting(Value), ETheme::CLASSIC) << Value;
 }
 
