@@ -94,11 +94,13 @@ if(KOG_CHANNEL STREQUAL "stable")
   add_compile_definitions(KOG_LOGIN_DEFAULT=0)
   add_compile_definitions(KOG_HELLO_DEFAULT=0)
   add_compile_definitions(KOG_REQUIRE_CERT_DEFAULT=0)
+  add_compile_definitions(KOG_DDNET_FILES_DEFAULT=0)
 else()
   add_compile_definitions(KOG_LOGIN_DEFAULT=1)
   add_compile_definitions(KOG_HELLO_DEFAULT=1)
   add_compile_definitions(KOG_REQUIRE_CERT_DEFAULT=1)
   add_compile_definitions(KOG_PRERELEASE_BUILD=1)
+  add_compile_definitions(KOG_DDNET_FILES_DEFAULT=1)
 endif()
 if(NOT KOG_CHANNEL STREQUAL "stable")
   if(NOT KOG_BUILD_NUMBER MATCHES "^[0-9]+$")
@@ -2552,6 +2554,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_attest.cpp
   kog_attest.h
   kog_community.h
+  kog_ddnet_import.cpp
+  kog_ddnet_import.h
   kog_failsafe.cpp
   kog_failsafe.h
   kog_free_list.h
@@ -3788,6 +3792,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_attest_vector.h
     kog_channel_test.cpp
     kog_community_test.cpp
+    kog_ddnet_files_test.cpp
     kog_draw_test.cpp
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
@@ -4563,6 +4568,7 @@ endif()
 # with clang-tidy). Files of upstream keep the warnings of the repository.
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
+  src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp
   src/engine/shared/kog_keyfile.cpp
@@ -4570,6 +4576,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_login_wire.cpp
   src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_update.cpp
+  src/test/kog_ddnet_files_test.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp
 )
