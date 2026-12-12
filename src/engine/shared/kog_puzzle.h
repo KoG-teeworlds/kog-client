@@ -135,7 +135,7 @@ private:
 	int m_Current = 0;
 };
 
-// How much pressure the server is under, from the CONNECTs it sees with a valid token: the highest stage that
+// How much pressure the server is under, from the new connections it accepts: the highest stage that
 // the rate of the last second reached, held for HOLD_SECONDS so a flood in pulses does not switch it on and off.
 class CPressure
 {
