@@ -3728,6 +3728,7 @@ if(KOG_FUZZ)
     add_executable(${fuzz_name} EXCLUDE_FROM_ALL
       src/test/fuzz/${fuzz_target}.cpp
       $<TARGET_OBJECTS:engine-shared>
+      $<TARGET_OBJECTS:game-shared>
       $<TARGET_OBJECTS:rust-bridge-shared>
       ${DEPS}
     )
