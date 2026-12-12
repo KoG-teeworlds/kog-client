@@ -86,6 +86,35 @@ class BrandAssets(unittest.TestCase):
         self.assertIn("NonCommercial-NoDerivatives", (BRAND / "LICENSE").read_text(encoding="utf-8"), "LICENSE is missing")
 
 
+class VersionSingleSource(unittest.TestCase):
+    """The version of the client, of DDNet and of TClient is typed once (src/game/kog_version.h, src/game/version.h); code reads KogBuild
+    (src/game/kog_build.h). A ratchet: a second string literal with one of these numbers fails, so a release can not leave one behind."""
+
+    ALLOWED = ("src/game/kog_version.h", "src/game/version.h", "src/test/", "src/engine/external/")
+
+    def numbers(self) -> dict[str, str]:
+        kog = re.search(r'#define KOG_CLIENT_VERSION "([^"]+)"', text("src/game/kog_version.h"))
+        ddnet = re.search(r"#define GAME_RELEASE_VERSION_INTERNAL ([0-9.]+)", text("src/game/version.h"))
+        tclient = re.search(r'#define TCLIENT_VERSION "([^"]+)"', text("src/game/version.h"))
+        self.assertTrue(kog and ddnet and tclient, "a version constant is missing")
+        return {"KoG client": kog.group(1), "DDNet": ddnet.group(1), "TClient": tclient.group(1)}
+
+    def test_no_second_literal_of_a_version(self):
+        found = []
+        for name, number in self.numbers().items():
+            pattern = re.compile(r'"[^"\\\n]*(?<![0-9.])' + re.escape(number) + r'(?![0-9])[^"\\\n]*"')
+            for line in git_grep("-n", "-I", "-E", re.escape(number).replace("\\", "\\"), "--", "src", ":!src/game/kog_version.h", ":!src/game/version.h", ":!src/test", ":!src/engine/external", ":!*.rs"):
+                path, _, rest = line.split(":", 2)
+                if pattern.search(rest):
+                    found.append(f"{name} {number}: {path}")
+        self.assertEqual(found, [], "a version number typed in a string again: use KogBuild (src/game/kog_build.h)")
+
+    def test_the_bases_are_not_typed_in_the_kog_header(self):
+        header = text("src/game/kog_version.h")
+        self.assertIn("#define KOG_BASED_ON_DDNET GAME_RELEASE_VERSION", header)
+        self.assertIn("#define KOG_BASED_ON_TCLIENT TCLIENT_VERSION", header)
+
+
 class GeneratedAssets(unittest.TestCase):
     """The rasters made from the logos (icons, banners) are exactly what scripts/kog/make_brand_assets.py made: not edited by hand,
     not stale against the logos or the script, and every banner slot of the menus is one of them (the KoG art, never another image)."""

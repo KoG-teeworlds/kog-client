@@ -258,6 +258,15 @@ public:
 	// interface functions
 	void Shutdown() override;
 	void Refresh(int Type, bool Force = false) override;
+	bool KogMasterOutcome(uint32_t *pSerial, bool *pOk, int *pReason) const override
+	{
+		if(!m_KogMasterList.Enabled())
+			return false;
+		*pSerial = m_KogMasterList.Outcome().m_Serial;
+		*pOk = m_KogMasterList.Outcome().m_Ok;
+		*pReason = (int)m_KogMasterList.Outcome().m_Reason;
+		return true;
+	}
 	bool IsRefreshing() const override;
 	bool IsGettingServerlist() const override;
 	bool IsServerlistError() const override;

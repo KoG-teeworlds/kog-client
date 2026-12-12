@@ -2668,6 +2668,8 @@ set_src(GAME_SHARED GLOB src/game
   collision.h
   gamecore.cpp
   gamecore.h
+  kog_build.cpp
+  kog_build.h
   kog_channel.h
   kog_version.h
   layers.cpp
@@ -2931,6 +2933,8 @@ if(CLIENT)
     components/kog/kog_login.h
     components/kog/kog_menu_quests.cpp
     components/kog/kog_menu_start.cpp
+    components/kog/kog_network.cpp
+    components/kog/kog_network.h
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
     components/kog/kog_puzzle.cpp
@@ -3788,6 +3792,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jsonwriter_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
+    kog_build_test.cpp
     kog_channel_test.cpp
     kog_community_test.cpp
     kog_draw_test.cpp

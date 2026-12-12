@@ -48,6 +48,7 @@
 #include <engine/shared/kog_attest.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
+#include <engine/shared/kog_network.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/filecollection.h>
 #include <engine/shared/masterserver.h>
@@ -3388,7 +3389,7 @@ void CClient::Run()
 
 	m_Fifo.Init(m_pConsole, g_Config.m_ClInputFifo, CFGFLAG_CLIENT);
 
-	m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "version " GAME_RELEASE_VERSION " on " CONF_PLATFORM_STRING " " CONF_ARCH_STRING, ColorRGBA(0.7f, 0.7f, 1.0f, 1.0f));
+	m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "version " KOG_VERSION_DISPLAY " (based on DDNet " GAME_RELEASE_VERSION ") on " CONF_PLATFORM_STRING " " CONF_ARCH_STRING, ColorRGBA(0.7f, 0.7f, 1.0f, 1.0f));
 	if(GIT_SHORTREV_HASH)
 	{
 		char aBuf[64];
@@ -5170,6 +5171,8 @@ int main(int argc, const char **argv)
 			" + websockets"
 #endif
 			"\n"
+			"Client: " KOG_VERSION_DISPLAY "\n"
+			"KoG network: %s\n"
 			"Game version: %s %s %s\n"
 			"OS version: %s\n\n"
 			"%s", // GPU info
@@ -5177,6 +5180,7 @@ int main(int argc, const char **argv)
 			pMsg,
 			pPostamble,
 			CONF_PLATFORM_STRING, CONF_ARCH_ENDIAN_STRING,
+			KogNetwork::Summary(),
 			GAME_NAME, GAME_RELEASE_VERSION, GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "",
 			aOsVersionString,
 			aGpuInfo);

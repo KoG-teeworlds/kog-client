@@ -1,6 +1,7 @@
 #include "kog_network.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace KogNetwork
 {
@@ -190,5 +191,24 @@ namespace KogNetwork
 		m_View.m_Attempt = Attempt;
 		m_View.m_NextRetry = NextRetry;
 		m_View.m_Reason = Failing > 0 ? Reason : EReason::UnknownValue;
+	}
+
+	namespace
+	{
+		char gs_aSummary[96] = "starting";
+	}
+
+	void SetSummary(const char *pText)
+	{
+		if(pText == nullptr)
+			return;
+		const size_t Length = std::min(std::strlen(pText), sizeof(gs_aSummary) - 1);
+		std::memcpy(gs_aSummary, pText, Length);
+		gs_aSummary[Length] = '\0';
+	}
+
+	const char *Summary()
+	{
+		return gs_aSummary;
 	}
 }
