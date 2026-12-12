@@ -41,7 +41,8 @@ class OldName(unittest.TestCase):
         self.assertIsNone(OLD_NAME_IN_NAME.search(text("src/game/kog_version.h")), "KOG_CLIENT_NAME must not be TClient or DDNet")
 
     def test_no_old_name_in_the_packaging_files(self):
-        hits = git_grep("-I", "-i", "-E", "tclient|t-client|taterclient|tater", "--", "other", ":!other/icons/license.txt", ":!other/emscripten")
+        # GENERATED.sha256 lists the data path data/tclient/ (the folder of the menu logos, not a product name) beside its hashes
+        hits = git_grep("-I", "-i", "-E", "tclient|t-client|taterclient|tater", "--", "other", ":!other/icons/license.txt", ":!other/emscripten", ":!other/brand/GENERATED.sha256")
         self.assertEqual(hits, [], "old name in packaging files")
 
     def test_no_old_name_in_cmake_outside_comments(self):
