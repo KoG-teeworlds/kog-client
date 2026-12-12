@@ -1091,7 +1091,9 @@ bool CDemoPlayer::SetPos(int WantedTick)
 	}
 
 	const int KeyFrameWantedTick = WantedTick - 5; // -5 because we have to have a current tick and previous tick when we do the playback
-	const float Percent = (KeyFrameWantedTick - m_Info.m_Info.m_FirstTick) / (float)(m_Info.m_Info.m_LastTick - m_Info.m_Info.m_FirstTick);
+	// a demo whose first and last tick are the same (or reversed) has no range to take a percentage of
+	const int TickRange = m_Info.m_Info.m_LastTick - m_Info.m_Info.m_FirstTick;
+	const float Percent = TickRange > 0 ? std::clamp((KeyFrameWantedTick - m_Info.m_Info.m_FirstTick) / (float)TickRange, 0.0f, 1.0f) : 0.0f;
 
 	// get correct key frame
 	size_t KeyFrame = std::clamp<size_t>(m_vKeyFrames.size() * Percent, 0, m_vKeyFrames.size() - 1);

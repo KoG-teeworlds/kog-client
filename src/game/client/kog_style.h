@@ -17,13 +17,14 @@ namespace KogStyle
 		DARK = 1,
 		LIGHT = 2,
 		GLASS = 3, // dark, tinted like the game's evening sky, translucent panels with depth
+		HIGH_CONTRAST = 4, // opaque, white borders, 7:1 text; only with the v2 look
 		NUM_THEMES
 	};
 
 	// The theme of a saved setting: a missing, old or damaged value is Classic, never an out-of-range index
 	inline constexpr ETheme ThemeFromSetting(int Value)
 	{
-		return Value == (int)ETheme::DARK ? ETheme::DARK : (Value == (int)ETheme::LIGHT ? ETheme::LIGHT : (Value == (int)ETheme::GLASS ? ETheme::GLASS : ETheme::CLASSIC));
+		return Value == (int)ETheme::DARK ? ETheme::DARK : (Value == (int)ETheme::LIGHT ? ETheme::LIGHT : (Value == (int)ETheme::GLASS ? ETheme::GLASS : (Value == (int)ETheme::HIGH_CONTRAST ? ETheme::HIGH_CONTRAST : ETheme::CLASSIC)));
 	}
 
 	struct SPalette
@@ -41,6 +42,12 @@ namespace KogStyle
 		ColorRGBA m_Ok;
 		ColorRGBA m_Warn;
 		ColorRGBA m_Err;
+		// Only set in the palettes made from the shared theme data (kog_themes.h, the v2 look)
+		ColorRGBA m_Panel3; // popups, menus: the fourth elevation
+		ColorRGBA m_Faint; // placeholders and disabled text
+		ColorRGBA m_Accent; // selection, focus ring, links (the website's accent)
+		ColorRGBA m_Info;
+		ColorRGBA m_Control; // the edge of a control, 3:1 on every surface
 	};
 
 	inline constexpr SPalette DARK = {
@@ -104,6 +111,7 @@ namespace KogStyle
 
 	namespace Radius
 	{
+		inline constexpr float Small = 4.0f; // chips, check boxes
 		inline constexpr float Control = 6.0f; // buttons, inputs, list rows
 		inline constexpr float Card = 10.0f; // cards, popups, the hero button
 		inline constexpr float Panel = 12.0f; // panels of the glass look (menu views, scoreboard, popups)
@@ -122,6 +130,7 @@ namespace KogStyle
 	namespace Size
 	{
 		inline constexpr float Row = 28.0f; // list rows, inputs
+		inline constexpr float Compact = 24.0f; // dense lists, the in-game menu
 		inline constexpr float Button = 36.0f;
 		inline constexpr float Hero = 48.0f; // the Play button
 		inline constexpr float Touch = 40.0f; // smallest touch target
@@ -166,6 +175,12 @@ namespace KogStyle
 	{
 		const float U = 1.0f - Clamp01(T);
 		return 1.0f - U * U * U;
+	}
+	// Easing for movement (an indicator sliding to a tab): slow at both ends
+	inline float EaseInOutCubic(float T)
+	{
+		const float C = Clamp01(T);
+		return C < 0.5f ? 4.0f * C * C * C : 1.0f - std::pow(-2.0f * C + 2.0f, 3.0f) / 2.0f;
 	}
 	// Progress of a transition that began Elapsed seconds ago and lasts Duration; reduce motion (or a duration of 0) jumps to the end
 	inline float Progress(float Elapsed, float Duration, bool ReduceMotion)
