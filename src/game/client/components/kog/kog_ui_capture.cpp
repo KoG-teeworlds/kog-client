@@ -45,6 +45,7 @@ namespace
 		int m_SettingsPage;
 		bool m_Streamer;
 		ECheck m_Check;
+		int m_Network = (int)KogNetwork::EKind::CONNECTED; // the state of the KoG network shown (a fake transport)
 	};
 
 	constexpr const char *SECRET = "KOGSECRET";
@@ -63,6 +64,11 @@ namespace
 		{"settings-account-streamer", EScreen::SETTINGS, 8, true, ECheck::SECRET_HIDDEN},
 		{"settings-kog", EScreen::SETTINGS, 10, false, ECheck::NONE},
 		{"quit", EScreen::QUIT_POPUP, 0, false, ECheck::NONE},
+		{"network-connecting", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::CONNECTING},
+		{"network-degraded", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::DEGRADED},
+		{"network-reconnecting", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::RECONNECTING},
+		{"network-offline", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::OFFLINE},
+		{"network-paused", EScreen::START, 0, false, ECheck::NONE, (int)KogNetwork::EKind::PAUSED},
 	};
 	constexpr int WAIT_FRAMES = 12; // the menu has laid out and the transitions are over (reduced motion is on)
 	constexpr int SETTLE_FRAMES = 6; // the picture is written by a job of the engine
@@ -145,6 +151,7 @@ void CKogUiCapture::OnRender()
 	{
 	case EPhase::APPLY:
 		g_Config.m_ClShowWelcome = 0;
+		GameClient()->m_KogNetwork.Freeze((KogNetwork::EKind)Scene.m_Network);
 		Menus.m_Popup = CMenus::POPUP_NONE; // the language and welcome popups of a first launch cover every scene
 		g_Config.m_ClKogStreamerMode = Scene.m_Streamer ? 1 : 0;
 		g_Config.m_ClKogLogin = 1;

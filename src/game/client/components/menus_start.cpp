@@ -197,6 +197,16 @@ void CMenusStart::RenderStartFooter(CUIRect MainView, int NewPage)
 		Ui()->DoLabel(&UpdateToDateText, TCLocalize("(Fetching Update Info)"), 14.0f, TEXTALIGN_MR);
 	}
 #endif
+	if(KogTheme::V2())
+	{
+		// the state of the KoG network, in a fixed area below the version lines: nothing moves when the state changes
+		CUIRect Below, Network;
+		MainView.HSplitTop(15.0f, nullptr, &Below);
+		Below.HSplitTop(18.0f, &Network, nullptr);
+		Network.VSplitRight(40.0f, &Network, nullptr);
+		Network.VSplitRight(200.0f, nullptr, &Network);
+		GameClient()->m_KogNetwork.DoIndicator(Network);
+	}
 	static CButtonContainer s_ConsoleButton;
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);

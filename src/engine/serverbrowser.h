@@ -354,6 +354,9 @@ public:
 	static constexpr const char *SEARCH_EXCLUDE_TOKEN = ";";
 
 	virtual void Refresh(int Type, bool Force = false) = 0;
+	// The result of the last refresh of the signed KoG server list (Serial changes with every finished refresh); false when the list is off.
+	// Reason is an EReason of kog_reasons.h. For the state of the KoG network, docs/NETWORK-STATE.md.
+	virtual bool KogMasterOutcome(uint32_t *pSerial, bool *pOk, int *pReason) const = 0;
 	virtual bool IsRefreshing() const = 0;
 	virtual bool IsGettingServerlist() const = 0;
 	virtual bool IsServerlistError() const = 0;

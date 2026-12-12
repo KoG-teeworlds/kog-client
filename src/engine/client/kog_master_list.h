@@ -2,6 +2,7 @@
 #define ENGINE_CLIENT_KOG_MASTER_LIST_H
 
 #include <engine/shared/kog_master.h>
+#include <engine/shared/kog_reasons.h>
 
 #include <memory>
 #include <string>
@@ -27,6 +28,14 @@ public:
 	bool TakeChanged();
 	const std::vector<KogMaster::SServer> &Servers() const { return m_List.m_vServers; }
 	bool Stale() const { return m_Stale; }
+	// The result of the last refresh, for the state of the KoG network (docs/NETWORK-STATE.md): a new Serial for every finished refresh
+	struct SOutcome
+	{
+		uint32_t m_Serial = 0;
+		bool m_Ok = false;
+		EReason m_Reason = EReason::UnknownValue;
+	};
+	const SOutcome &Outcome() const { return m_Outcome; }
 	const std::vector<std::string> &Urls() const { return m_vUrls; }
 
 private:
@@ -50,6 +59,9 @@ private:
 	KogMaster::SState m_State;
 	bool m_Changed = false;
 	bool m_Stale = false;
+	SOutcome m_Outcome;
+	EReason m_AttemptReason = EReason::MasterUnreachable;
+	void Finish(bool Ok);
 };
 
 #endif

@@ -48,6 +48,7 @@
 #include <engine/shared/kog_attest.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
+#include <engine/shared/kog_network.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/filecollection.h>
 #include <engine/shared/masterserver.h>
@@ -5170,6 +5171,7 @@ int main(int argc, const char **argv)
 			" + websockets"
 #endif
 			"\n"
+			"KoG network: %s\n"
 			"Game version: %s %s %s\n"
 			"OS version: %s\n\n"
 			"%s", // GPU info
@@ -5177,6 +5179,7 @@ int main(int argc, const char **argv)
 			pMsg,
 			pPostamble,
 			CONF_PLATFORM_STRING, CONF_ARCH_ENDIAN_STRING,
+			KogNetwork::Summary(),
 			GAME_NAME, GAME_RELEASE_VERSION, GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "",
 			aOsVersionString,
 			aGpuInfo);

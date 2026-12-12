@@ -53,6 +53,7 @@
 #include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
 #include "components/kog/kog_login.h"
+#include "components/kog/kog_network.h"
 #include "components/kog/kog_notices.h"
 #include "components/kog/kog_puzzle.h"
 #include "components/kog/kog_streamer.h"
@@ -243,6 +244,7 @@ public:
 	CKogNotices m_KogNotices;
 	CKogTrust m_KogTrust;
 	CKogStreamer m_KogStreamer;
+	CKogNetwork m_KogNetwork;
 #if defined(KOG_UI_CAPTURE)
 	CKogUiCapture m_KogUiCapture;
 #endif

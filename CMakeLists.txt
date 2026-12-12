@@ -2929,6 +2929,8 @@ if(CLIENT)
     components/kog/kog_login.h
     components/kog/kog_menu_quests.cpp
     components/kog/kog_menu_start.cpp
+    components/kog/kog_network.cpp
+    components/kog/kog_network.h
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
     components/kog/kog_puzzle.cpp
