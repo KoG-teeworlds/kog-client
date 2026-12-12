@@ -53,7 +53,9 @@ TEST_F(VectorFile, EveryBuildStringIsReadAsTheProtocolSaysAndNothingElseParses)
 		const bool Ok = ParseBuild(Build.c_str(), &pChannel);
 		EXPECT_EQ(Ok, pParsed->type == json_array) << Build;
 		if(Ok && pParsed->type == json_array)
+		{
 			EXPECT_STREQ(pChannel, json_array_get(pParsed, 3)->u.string.ptr) << Build;
+		}
 	}
 }
 
