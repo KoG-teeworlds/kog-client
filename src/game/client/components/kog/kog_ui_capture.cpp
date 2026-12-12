@@ -2,8 +2,8 @@
 
 #if defined(KOG_UI_CAPTURE)
 
-#include <base/log.h>
 #include <base/io.h>
+#include <base/log.h>
 #include <base/str.h>
 #include <base/types.h>
 
@@ -93,6 +93,22 @@ void CKogUiCapture::Note(const char *pWhat, const char *pScene, bool Ok)
 		m_Failures++;
 }
 
+void CKogUiCapture::ReportSamples(const char *pScene)
+{
+	const KogUiCapture::STap &Tap = KogUiCapture::Tap();
+	char aLine[160];
+	str_format(aLine, sizeof(aLine), "%s: %d texts laid out, the last ones:", pScene, Tap.m_Count);
+	str_append(m_aReport, aLine, sizeof(m_aReport));
+	const int First = Tap.m_Count > KogUiCapture::STap::NUM_SAMPLES ? Tap.m_Count - KogUiCapture::STap::NUM_SAMPLES : 0;
+	for(int i = First; i < Tap.m_Count; i++)
+	{
+		str_append(m_aReport, " [", sizeof(m_aReport));
+		str_append(m_aReport, Tap.m_aaSamples[i % KogUiCapture::STap::NUM_SAMPLES], sizeof(m_aReport));
+		str_append(m_aReport, "]", sizeof(m_aReport));
+	}
+	str_append(m_aReport, "\n", sizeof(m_aReport));
+}
+
 void CKogUiCapture::WriteReport()
 {
 	char aPath[IO_MAX_PATH_LENGTH];
@@ -129,6 +145,7 @@ void CKogUiCapture::OnRender()
 	{
 	case EPhase::APPLY:
 		g_Config.m_ClKogStreamerMode = Scene.m_Streamer ? 1 : 0;
+		g_Config.m_ClKogLogin = 1;
 		g_Config.m_UiSettingsPage = Scene.m_SettingsPage;
 		switch(Scene.m_Screen)
 		{
@@ -151,6 +168,7 @@ void CKogUiCapture::OnRender()
 			break;
 		}
 		KogUiCapture::Tap().m_Seen = false;
+		KogUiCapture::Tap().m_Count = 0;
 		m_Frames = 0;
 		m_Phase = EPhase::WAIT;
 		break;
@@ -163,6 +181,8 @@ void CKogUiCapture::OnRender()
 		char aName[IO_MAX_PATH_LENGTH];
 		str_format(aName, sizeof(aName), "ui-capture/%s-%s.png", m_aPrefix, Scene.m_pName);
 		Graphics()->TakeCustomScreenshot(aName);
+		if(Scene.m_Check != ECheck::NONE)
+			ReportSamples(Scene.m_pName);
 		if(Scene.m_Check == ECheck::SECRET_SHOWN)
 			Note("control, the secret is on the screen with streamer mode off:", Scene.m_pName, KogUiCapture::Tap().m_Seen);
 		else if(Scene.m_Check == ECheck::SECRET_HIDDEN)
