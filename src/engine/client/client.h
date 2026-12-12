@@ -13,6 +13,7 @@
 #include <engine/client/checksum.h>
 #include <engine/client/friends.h>
 #include <engine/client/ghost.h>
+#include <engine/client/kog_policy_fetch.h>
 #include <engine/client/serverbrowser.h>
 #include <engine/client/updater.h>
 #include <engine/editor.h>
@@ -85,6 +86,7 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	CGhostRecorder m_GhostRecorder;
 	CGhostLoader m_GhostLoader;
 	CServerBrowser m_ServerBrowser;
+	CKogPolicyFetch m_KogPolicy;
 	CUpdater m_Updater;
 	CFriends m_Friends;
 	CFriends m_Foes;
