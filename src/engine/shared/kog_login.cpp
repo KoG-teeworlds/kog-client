@@ -208,8 +208,11 @@ bool BuildAnnounceBody(char *pBuf, size_t Size, const char *pChallenge, const ch
 {
 	char aName[512];
 	EscapeJson(aName, sizeof(aName), pDeviceName);
-	const int Length = str_format(pBuf, static_cast<int>(Size), "{\"code_challenge\":\"%s\",\"device_name\":\"%s\"}", pChallenge, aName);
-	return Length > 0 && (size_t)Length < Size;
+	// str_format cuts at the size, so the room is checked first: the two keys, the quotes and the braces take 38 characters
+	const size_t Needed = 38 + str_length(pChallenge) + str_length(aName) + 1;
+	if(Needed > Size)
+		return false;
+	return str_format(pBuf, static_cast<int>(Size), "{\"code_challenge\":\"%s\",\"device_name\":\"%s\"}", pChallenge, aName) > 0;
 }
 
 static bool IsWord(const char *pBegin, const char *pEnd)
