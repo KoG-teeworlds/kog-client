@@ -22,11 +22,11 @@ ordinary action (join a given map, watch a demo). **C** = needs a file placed by
 
 | # | Input | Code | Exposure | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Packet header, connless packets, control messages, token handshake | `engine/shared/network*.cpp`, `huffman.cpp` | A | planned (shared with the server) |
-| 2 | Huffman decompress of every packet | `engine/shared/huffman.cpp` | A | planned (shared), `huffman_test` |
+| 1 | Packet header, connless packets, control messages, token handshake | `engine/shared/network*.cpp`, `huffman.cpp` | A | target `net_packet` (shared with the server) |
+| 2 | Huffman decompress of every packet | `engine/shared/huffman.cpp` | A | target `net_packet` (decompress and a round trip) (shared), `huffman_test` |
 | 3 | Chunk headers and sequence numbers, resend, vital chunk queue | `engine/shared/network_conn.cpp`, `network.cpp` | A | planned (shared); break-it harness |
-| 4 | Message unpack: ints, strings, raw data (`CUnpacker`), extended UUID messages | `engine/shared/packer.cpp`, `protocol_ex.cpp`, `uuid_manager.cpp` | A | planned (shared), `packer_test` |
-| 5 | Snapshot parts, assemble, delta unpack, item validation, int compression | `engine/shared/snapshot.cpp`, `compression.cpp`, `client.cpp` | A | planned (shared), `snapshot_test`, `compression_test` |
+| 4 | Message unpack: ints, strings, raw data (`CUnpacker`), extended UUID messages | `engine/shared/packer.cpp`, `protocol_ex.cpp`, `uuid_manager.cpp` | A | target `packer` (shared), `packer_test` |
+| 5 | Snapshot parts, assemble, delta unpack, item validation, int compression | `engine/shared/snapshot.cpp`, `compression.cpp`, `client.cpp` | A | target `snapshot` (delta unpack and validation; shared), `snapshot_test`, `compression_test` |
 | 6 | 0.7 translation of messages and snapshots | `sixup_translate_*.cpp`, `protocolglue.cpp` | A | planned |
 | 7 | KoG messages: `kog-server-hello`, login challenge and result, attest challenge, `kog-notice` | `engine/shared/kog_hello.cpp`, `kog_login_wire.cpp`, `kog_attest.cpp`, `kog_notice_wire.cpp` | A | target `kog_wire` |
 | 8 | Certificate chain in a login challenge (node and server certificate, signature) | `engine/shared/kog_trust.cpp` | A | target `kog_trust` (parsers; signatures do not verify with a throwaway anchor); chain tricks in the break-it harness |
@@ -35,7 +35,7 @@ ordinary action (join a given map, watch a demo). **C** = needs a file placed by
 | 11 | Map download: name, size, chunks, SHA256 and CRC, the HTTP map host | `engine/client/client.cpp` (`MapChange`, `MapData`), `engine/http.cpp` | A | break-it test (name, endless download, size) |
 | 12 | Skin and asset downloads by name, PNG decode | `game/client/components/skins.cpp`, `engine/gfx/image_loader.cpp`, `graphics_threaded.cpp` | A | planned (PNG decode), path test |
 | 13 | Master list (signed), trust list (signed), update manifest and signatures | `kog_master.cpp`, `kog_master_list.cpp`, `kog_trust.cpp`, `kog_update.cpp` | A | targets `kog_master`, `kog_update`, `kog_trust`; all have unit tests with vectors |
-| 14 | DDNet info and community JSON, server browser HTTP lists | `engine/shared/json.cpp`, `client.cpp`, `serverbrowser_http.cpp` | A | planned (`json_parse`) |
+| 14 | DDNet info and community JSON, server browser HTTP lists | `engine/shared/json.cpp`, `client.cpp`, `serverbrowser_http.cpp` | A | target `json` |
 | 15 | Login HTTP answers and the local loopback callback request | `kog_login.cpp` (`ParseCallback`, `ClassifyRegisterAnswer`, `Base64UrlDecode`, `UrlDecode`) | A (callback: any local page) | target `kog_login` |
 | 16 | Updater: manifest paths, hashes, file sizes, rename, rollback and failsafe state | `engine/client/updater.cpp`, `kog_update.cpp`, `kog_failsafe.cpp` | A | updater tests (bad signature, downgrade, path, size) |
 | 17 | Map file: datafile header, item and data tables, tile layers, images, envelopes, sounds (Ogg/Opus) | `engine/shared/datafile.cpp`, `map.cpp`, `game/mapitems.*`, `game/client/components/maplayers.cpp`, `engine/client/sound.cpp` | B | planned (shared), `datafile_test` |
