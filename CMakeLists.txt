@@ -2582,6 +2582,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_policy.h
   kog_policy_doc.cpp
   kog_policy_doc.h
+  kog_policy_json.cpp
+  kog_policy_json.h
   kog_policy_keeper.cpp
   kog_policy_keeper.h
   kog_protocol.h
@@ -3750,7 +3752,7 @@ add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/src/generated/checksum.cpp
 ########################################################################
 
 if(KOG_FUZZ)
-  set(KOG_FUZZ_TARGETS json kog_login kog_master kog_text kog_trust kog_update kog_wire net_packet packer snapshot)
+  set(KOG_FUZZ_TARGETS json kog_login kog_master kog_policy kog_text kog_trust kog_update kog_wire net_packet packer snapshot)
   add_custom_target(kog_fuzz)
   foreach(fuzz_target ${KOG_FUZZ_TARGETS})
     set(fuzz_name fuzz_${fuzz_target})
@@ -3819,6 +3821,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notices_test.cpp
     kog_pacing_test.cpp
     kog_policy_doc_test.cpp
+    kog_policy_json_test.cpp
     kog_policy_keeper_test.cpp
     kog_policy_signing_vector.h
     kog_policy_test.cpp
@@ -4587,6 +4590,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_login_wire.cpp
   src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_policy_doc.cpp
+  src/engine/shared/kog_policy_json.cpp
   src/engine/shared/kog_policy_keeper.cpp
   src/engine/shared/kog_update.cpp
   src/test/kog_ddnet_files_test.cpp
