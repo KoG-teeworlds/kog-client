@@ -62,8 +62,8 @@ enum class EChain
 	EXPIRED,
 };
 // Node certificate and game server certificate (wire form, one after the other: node first). On OK the
-// subject and the key of the game server are set.
-EChain VerifyChain(const SAnchors &Anchors, const uint8_t *pChain, size_t Size, uint64_t Now, SCert *pGameServer);
+// subject and the key of the game server are set, and the node certificate too when pNode is given.
+EChain VerifyChain(const SAnchors &Anchors, const uint8_t *pChain, size_t Size, uint64_t Now, SCert *pGameServer, SCert *pNode = nullptr);
 
 // The bytes of the game server certificate in a chain (the second certificate), which the attestation hashes. False
 // for a chain that is not exactly two well formed certificates. Does not check any signature: use it after VerifyChain.
@@ -103,7 +103,8 @@ enum class EBundle
 // served it does not matter. pEnvironment: "production" or "staging" for this channel.
 EBundle ParseBundle(const SAnchors &Anchors, const char *pEnvironment, const char *pFile, size_t Size, uint64_t Now, int64_t HeldSeq, SBundle *pBundle);
 
-bool IsRevoked(const SBundle &Bundle, const SCert &GameServer);
+// Whether the certificate (a game server's or a node's) is on the list, by subject or by the hash of its key
+bool IsRevoked(const SBundle &Bundle, const SCert &Cert);
 // Whether the held bundle may still be used to answer a challenge
 bool BundleUsable(const SBundle &Bundle, int64_t Fetched, uint64_t Now);
 
