@@ -123,7 +123,10 @@ static bool Verified(const std::string &Payload, const char *pPrefix, const unsi
 	return crypto_ed25519_check(aSignature, pKey, reinterpret_cast<const uint8_t *>(Message.data()), Message.size()) == 0;
 }
 
-static bool ParseServers(const json_value *pServers, std::vector<SServer> *pOut)
+// A server whose content is not acceptable (a text with a direction mark or an angle bracket, an address of another kind, more players than
+// places, another community) is left out and counted; one such entry must not cost every other server of a list that is signed and verified.
+// An entry that is not an object, or lacks a field or has one of the wrong type, still makes the list bad: that is a broken producer.
+static bool ParseServers(const json_value *pServers, std::vector<SServer> *pOut, int *pSkipped)
 {
 	if(pServers->type != json_array || pServers->u.array.length > MAX_SERVERS)
 		return false;
@@ -139,19 +142,25 @@ static bool ParseServers(const json_value *pServers, std::vector<SServer> *pOut)
 			!GetString(pEntry, "map", &Server.m_Map, MAX_TEXT_LENGTH) || !GetString(pEntry, "version", &Server.m_Version, MAX_TEXT_LENGTH) ||
 			!GetString(pEntry, "community", &Community, MAX_TEXT_LENGTH) || !GetInt(pEntry, "players", &Players) || !GetInt(pEntry, "max", &Max))
 			return false;
-		if(Community != "kog" || Players < 0 || Max < 0 || Max > 1024 || Players > Max)
-			return false;
-		if(!KogUpdate::IsPlainText(Server.m_Name.c_str(), MAX_TEXT_LENGTH) || !KogUpdate::IsPlainText(Server.m_Map.c_str(), MAX_TEXT_LENGTH) || !KogUpdate::IsPlainText(Server.m_Version.c_str(), MAX_TEXT_LENGTH))
-			return false;
 		const json_value *pAddresses = json_object_get(pEntry, "addresses");
-		if(pAddresses->type != json_array || pAddresses->u.array.length == 0 || pAddresses->u.array.length > MAX_ADDRESSES)
+		if(pAddresses->type != json_array)
 			return false;
-		for(unsigned a = 0; a < pAddresses->u.array.length; a++)
+		bool Acceptable = Community == "kog" && Players >= 0 && Max >= 0 && Max <= 1024 && Players <= Max &&
+				  KogUpdate::IsPlainText(Server.m_Name.c_str(), MAX_TEXT_LENGTH) && KogUpdate::IsPlainText(Server.m_Map.c_str(), MAX_TEXT_LENGTH) &&
+				  KogUpdate::IsPlainText(Server.m_Version.c_str(), MAX_TEXT_LENGTH) && KogUpdate::IsPlainText(Server.m_Id.c_str(), MAX_TEXT_LENGTH) &&
+				  pAddresses->u.array.length != 0 && pAddresses->u.array.length <= MAX_ADDRESSES;
+		for(unsigned a = 0; Acceptable && a < pAddresses->u.array.length; a++)
 		{
 			const json_value *pAddress = pAddresses->u.array.values[a];
 			if(pAddress->type != json_string || !AddressAllowed(pAddress->u.string.ptr))
-				return false;
-			Server.m_vAddresses.emplace_back(pAddress->u.string.ptr);
+				Acceptable = false;
+			else
+				Server.m_vAddresses.emplace_back(pAddress->u.string.ptr);
+		}
+		if(!Acceptable)
+		{
+			(*pSkipped)++;
+			continue;
 		}
 		Server.m_Players = (int)Players;
 		Server.m_MaxPlayers = (int)Max;
@@ -274,7 +283,7 @@ EResult Verify(const char *pBody, size_t Length, const SVerifyInput &Input, SLis
 			else if(Type == "ddnet-json" && DdnetFallbackAllowed(Url.c_str()))
 				pOut->m_vDdnetFallbacks.push_back(Url);
 		}
-		if(!MastersOk || !ParseServers(json_object_get(pList, "servers"), &pOut->m_vServers))
+		if(!MastersOk || !ParseServers(json_object_get(pList, "servers"), &pOut->m_vServers, &pOut->m_SkippedServers))
 		{
 			Result = EResult::BAD_LIST;
 			break;
