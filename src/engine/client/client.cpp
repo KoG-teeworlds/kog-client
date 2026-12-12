@@ -3473,7 +3473,7 @@ void CClient::Run()
 		char aFile[IO_MAX_PATH_LENGTH];
 		if(Input()->GetDropFile(aFile, sizeof(aFile)))
 		{
-			if(str_startswith(aFile, CONNECTLINK_NO_SLASH))
+			if(str_startswith(aFile, CONNECTLINK_NO_SLASH) || str_startswith(aFile, CONNECTLINK_KOG_NO_SLASH))
 				HandleConnectLink(aFile);
 			else if(str_endswith(aFile, ".demo"))
 				HandleDemoPath(aFile);
@@ -4874,7 +4874,11 @@ void CClient::HandleConnectLink(const char *pLink)
 	// Chrome works fine with ddnet:// but not with ddnet:
 	// Check ddnet:// before ddnet: because we don't want the // as part of connect command
 	const char *pConnectLink = nullptr;
-	if((pConnectLink = str_startswith(pLink, CONNECTLINK_DOUBLE_SLASH)))
+	if((pConnectLink = str_startswith(pLink, CONNECTLINK_KOG_DOUBLE_SLASH)))
+		str_copy(m_aCmdConnect, pConnectLink);
+	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_KOG_NO_SLASH)))
+		str_copy(m_aCmdConnect, pConnectLink);
+	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_DOUBLE_SLASH)))
 		str_copy(m_aCmdConnect, pConnectLink);
 	else if((pConnectLink = str_startswith(pLink, CONNECTLINK_NO_SLASH)))
 		str_copy(m_aCmdConnect, pConnectLink);
@@ -4899,7 +4903,7 @@ void CClient::HandleMapPath(const char *pPath)
 static bool UnknownArgumentCallback(const char *pCommand, void *pUser)
 {
 	CClient *pClient = static_cast<CClient *>(pUser);
-	if(str_startswith(pCommand, CONNECTLINK_NO_SLASH))
+	if(str_startswith(pCommand, CONNECTLINK_NO_SLASH) || str_startswith(pCommand, CONNECTLINK_KOG_NO_SLASH))
 	{
 		pClient->HandleConnectLink(pCommand);
 		return true;
@@ -5741,7 +5745,10 @@ void CClient::ShellRegister()
 	}
 
 	bool Updated = false;
-	if(!windows_shell_register_protocol("ddnet", aFullPath, &Updated))
+	if(!windows_shell_register_protocol("kog", aFullPath, &Updated))
+		log_error("client", "Failed to register kog protocol");
+	// Taking ddnet:// from a DDNet install is the old behaviour; it stays behind a setting
+	if(g_Config.m_KogShellDdnetProtocol && !windows_shell_register_protocol("ddnet", aFullPath, &Updated))
 		log_error("client", "Failed to register ddnet protocol");
 	if(!windows_shell_register_extension(".map", "Map File", GAME_NAME, aFullPath, &Updated))
 		log_error("client", "Failed to register .map file extension");
@@ -5764,7 +5771,10 @@ void CClient::ShellUnregister()
 	}
 
 	bool Updated = false;
-	if(!windows_shell_unregister_class("ddnet", &Updated))
+	if(!windows_shell_unregister_class("kog", &Updated))
+		log_error("client", "Failed to unregister kog protocol");
+	// ddnet:// belongs to a DDNet install unless the setting says this client took it
+	if(g_Config.m_KogShellDdnetProtocol && !windows_shell_unregister_class("ddnet", &Updated))
 		log_error("client", "Failed to unregister ddnet protocol");
 	if(!windows_shell_unregister_class(GAME_NAME ".map", &Updated))
 		log_error("client", "Failed to unregister .map file extension");
