@@ -31,6 +31,7 @@ MACRO_CONFIG_STR(ClKogAccountExtraOrigins, cl_kog_account_extra_origins, 256, ""
 MACRO_CONFIG_STR(ClKogDeviceName, cl_kog_device_name, 161, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Name of this device on your account, at most 40 characters (empty = KoG Client plus the system)")
 MACRO_CONFIG_STR(ClKogAccountName, cl_kog_account_name, 64, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Account name shown in the settings after Log in with KoG (not a secret)")
 MACRO_CONFIG_STR(KogInstallId, kog_install_id, 40, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Random value of this install that picks its place in a staged rollout. Never sent anywhere")
+MACRO_CONFIG_INT(ClKogDdnetFiles, cl_kog_ddnet_files, KOG_DDNET_FILES_DEFAULT, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Also read skins, assets, maps and demos from the user folder of DDNet, which is never changed (from the next start). 0: only the folders of this client")
 MACRO_CONFIG_INT(ClKogDefaultCommunity, cl_kog_default_community, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Select the KoG community in the server browser on the first start (0 = old default, DDNet). Players who already have a config are never changed")
 MACRO_CONFIG_INT(ClKogTheme, cl_kog_theme, 3, 0, 4, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Look of the menus and the HUD: 0 = classic (as upstream), 1 = KoG dark, 2 = KoG light, 3 = KoG glass, 4 = high contrast (v2 look only)")
 MACRO_CONFIG_INT(ClKogUiV2, cl_kog_ui_v2, -1, -1, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "The v2 look of the KoG menus (kill switch): -1 = on in canary and dev builds, off in stable, 0 = off, 1 = on")
