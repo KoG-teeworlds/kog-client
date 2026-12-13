@@ -43,6 +43,8 @@ python3 scripts/fix_style.py
 
 CI is the DDNet and TClient workflows plus kog-build, kog-checks, kog-package, kog-release, kog-canary, kog-dev and kog-channel. Builds from `main` are not releases.
 
+`scripts/kog/check_engine.sh <build> --changed main` runs the strict warnings and clang-tidy of the `KoG engine checks` job (clang-15 and clang-tidy-15 on Ubuntu 22.04), but on macOS it does not give the job's result: Apple clang fails on an upstream header (`packer.h`), the clang-tidy 15 of PyPI cannot parse the libc++ headers of the macOS SDK, and a newer clang-tidy misses findings of 15. On macOS the job is the check. The KoG workflows need no secret, so they run unchanged on your fork (enable Actions there) in a pull request inside the fork against a branch at `main`; push to the real pull request once that run is green.
+
 ## Rules of this repository
 
 - `master` mirrors TClient's `master`: never commit KoG changes to it, only fast-forward it to upstream/master. `main` is the KoG client and the default branch: open pull requests against it.
