@@ -1,7 +1,11 @@
 # Homebrew tap for macOS
 
-Status: design, nothing is built. Written on 2026-11-24. Client side only: the site copy is described here, the site and
-the tap repository are made in their own repositories.
+Status: the kog-client part is built: the generator `scripts/kog/make_cask.py` with its template and test, the job `tap`
+in `kog-canary.yml` and `kog-dev.yml` and the job `tap-push` in `kog-canary.yml`, behind `KOG_TAP_MODE` (section 8). Not
+built: the tap repository,
+its CI and README, the deploy key and the environment `tap-publish` (infra-github), and the site. Written on 2026-11-24,
+updated on 2026-12-03 with what Homebrew 7.0.15 said about the cask (section 4). Client side only: the site copy is described
+here, the site and the tap repository are made in their own repositories.
 
 ## 1. Goals and non-goals
 
@@ -49,6 +53,9 @@ Tap" recommends). Public, no formulae, only:
 Casks/kog-client@canary.rb     now
 Casks/kog-client@dev.rb        optional, same generator
 Casks/kog-client.rb            stable, when a stable release exists
+audit_exceptions/github_prerelease_allowlist.json
+                               {"kog-client@canary": "all"}: canary and dev are GitHub prereleases, which brew audit
+                               refuses otherwise; list only casks that are in the tap, or the audit fails on the file
 README.md                      what it is, the Gatekeeper note, the commands
 .github/workflows/             the checks in section 4
 ```
@@ -57,42 +64,52 @@ Install name: `brew install --cask kog-teeworlds/kog/kog-client@canary`. Homebre
 suffix follows the Cask Cookbook rule for casks that exist in several versions or channels; Acceptable Casks names `@beta`
 and `@nightly` as examples of channel tokens.
 
-Canary cask as the generator writes it (values from the manifest, here canary-12):
+Canary cask as the generator writes it (`scripts/kog/make_cask_template.rb`; values from the signed manifest of canary-56,
+the same file as `scripts/kog/test_make_cask_expected.rb`):
 
 ```ruby
+# Written by scripts/kog/make_cask.py of KoG-teeworlds/kog-client from the signed manifest. Do not edit.
 cask "kog-client@canary" do
-  version "0.1.0-canary.12"
-  sha256 "b87f160e85d333d285cf6d31dfc27b1ff10b2b36203380ced1276b187a23085d"
+  version "0.1.0-canary.56"
+  sha256 "aed77185a3a23c20096bcb6dad9ab5276823986fe1fbcabb74ceb60b025bd083"
 
-  url "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-12/KoG-Client-macOS.dmg"
+  url "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-#{version.split(".").last}/KoG-Client-macOS.dmg"
   name "KoG Client"
   desc "Unstable canary build of the KoG Teeworlds client"
   homepage "https://client.kog.tw/"
 
-  conflicts_with cask: "kog-client@dev"
+  livecheck do
+    skip "Written by the release workflow from the signed manifest"
+  end
+
+  conflicts_with cask: ["kog-client", "kog-client@dev"]
   depends_on arch: :arm64
-  depends_on macos: ">= :big_sur"
+  depends_on :macos
 
   app "KoG-Client.app"
 
   zap trash: "~/Library/Application Support/KoG-Client"
 
   caveats <<~EOS
-    This is an unstable build and it is not notarised by Apple. macOS blocks the first start:
+    This is an unstable build and it is not notarised by Apple, so macOS blocks the first start:
     open System Settings > Privacy & Security and choose "Open Anyway" for KoG-Client.
     Settings stay in ~/Library/Application Support/KoG-Client; "brew uninstall --zap" deletes them.
   EOS
 end
 ```
 
-Notes:
+Notes, each from what Homebrew 7.0.15 said about the first version of this cask (section 4):
 
-- `livecheck`: none. The Cookbook says to omit it when no strategy is needed. We do not poll for versions; the release
-  workflow writes the new version itself, so the tap has no second version source that could disagree with the manifest. If
-  `brew audit --online` insists, add `livecheck do skip "Updated by the release workflow" end` (the `skip` form is from the
-  Cookbook as I remember it; not tested here).
-- `depends_on macos`: Apple Silicon needs macOS 11 (Big Sur) at least. CMake sets the deployment target 10.15 and the bundle
-  has no `LSMinimumSystemVersion`, so the real minimum is stated nowhere. Open question 1.
+- `url`: derived from `version` in Ruby. With the URL written out, `brew audit` refuses it as unversioned ("Use
+  `sha256 :no_check` when URL is unversioned"): the tag `canary-56` does not contain the version `0.1.0-canary.56`. The
+  generator checks that the URL Ruby makes is exactly the URL in the signed manifest. Stable: `download/v#{version}/`.
+- `livecheck`: `skip`. Without it `brew audit --online` runs livecheck on its own, reads `56` from the tag and fails ("differs
+  from '56' retrieved by livecheck"). We do not poll for versions; the release workflow writes the new version itself, so the
+  tap has no second version source that could disagree with the manifest.
+- `depends_on :macos`: `brew style` refuses `depends_on macos: ">= :big_sur"` and also `:big_sur` as redundant: Homebrew 7
+  itself needs a newer macOS. The arm64 Mach-O files of the package say minimum 11.0 (`macos_package_check.py`), so every Mac
+  that runs Homebrew 7 runs the app. The bundle still has no `LSMinimumSystemVersion`. Open question 1.
+- `conflicts_with`: all three casks install `KoG-Client.app`, so each conflicts with the other two.
 - `zap` never runs on a plain `brew uninstall`. The Cookbook: "The `zap` procedures will never be performed by default, but
   only if the user uses `--zap` on `uninstall`."
 - `caveats` is shown on install and `brew info`; the Cookbook asks for sparing use, for install matters.
@@ -105,18 +122,39 @@ Notes:
 One script, `scripts/kog/make_cask.py`, with a test (`scripts/kog/test_make_cask.py`, run by `kog-checks.yml`). A template
 is kept next to it. No value is typed twice.
 
-1. Input: the signed `update.json` and its signature file(s) of a channel, the files the sign job already has.
-2. It verifies the signature again with the keys in `kog_update_pubkey.h` (the `kogsign verify` and `keys_from_header.py`
-   calls of `publish_signed.sh`; stable also needs the owner signature). A manifest that does not verify gives no cask.
-3. It takes `version`, and from `packages[]` the entry named `KoG-Client-macOS.dmg`: `url` and `sha256`. It refuses a URL
-   that is not `https://github.com/KoG-teeworlds/kog-client/releases/download/<tag>/KoG-Client-macOS.dmg`, a channel that
-   does not match the cask, a `halted` manifest, and a version that is not higher than the cask in the tap.
-4. It writes `Casks/kog-client@<channel>.rb`. The output is deterministic: the test compares it with a stored cask byte for
-   byte and checks that a changed hash, URL or channel fails.
+1. Input: the signed `update.json` and its signature file(s) of a channel, the files the sign job already has. The sign job
+   keeps them as the artifact `signed-<version>`.
+2. It verifies the signature again with the keys in `kog_update_pubkey.h` (`kogsign verify` and `keys_from_header.py`, as
+   `publish_signed.sh` does; stable also needs the owner signature, and a channel whose keys are placeholders gives no cask).
+   The bytes that were verified are the bytes that are read. A manifest that does not verify gives no cask.
+3. It takes `version`, and from `packages[]` the one entry named `KoG-Client-macOS.dmg`: `url` and `sha256`. It refuses a URL
+   that is not `https://github.com/KoG-teeworlds/kog-client/releases/download/<tag>/KoG-Client-macOS.dmg` with the tag of that
+   version (`canary-<build>`, `dev-<build>`, `v<version>`), a channel that does not match the cask, a version that is not of
+   the channel's form, a `halted`, expired or not yet valid manifest, a hash that is not 64 lower case hex digits, and a
+   version that is not higher than the cask in the tap. Every value has a fixed form, so nothing in a manifest can change the
+   Ruby around it.
+4. It writes `Casks/kog-client@<channel>.rb` (atomically; nothing when a check fails). The output is deterministic: the test
+   compares it with `test_make_cask_expected.rb` byte for byte and checks every refusal above, the tap rule, the stable case
+   with both signatures (with `sk_emulate.py`, as `test_release_chain.sh`), and `push_cask.sh` against a local repository.
 
 Where it runs: a job `tap` in `kog-canary.yml` and `kog-dev.yml`, `needs: sign`, so only after signing, verification
-(`verify_release.sh`: attestation, immutability, hashes) and publication. For stable the signing is in `kog-client-updates`;
-see open question 3.
+(`verify_release.sh`: attestation, immutability, hashes) and publication. It has no secret: it makes the cask, compares it
+with the cask on `main` of the tap if there is one, and keeps it as the artifact `cask-<version>`. A second job `tap-push`
+in `kog-canary.yml` (only with `KOG_TAP_MODE` `on`, environment `tap-publish`) takes that artifact and runs
+`scripts/kog/push_cask.sh`, so the deploy key is only in a job that runs no generator. `kog-dev.yml` has no `tap-push`: dev
+stays at `dry-run` (section 8), one repository variable could not keep it there while canary is `on`. For stable the signing is in `kog-client-updates`; see open question 3.
+
+What was checked on 2026-12-03 (macOS, Homebrew 7.0.15), with the cask made from the published canary-56 manifest and its
+signature checked against the canary keys of the header:
+
+- `brew style`: no offense. `brew audit --cask --strict --online`: passes with the prerelease allowlist of section 3 (it
+  downloads the disk image and checks the hash). Both in a local tap that was removed afterwards.
+- `brew install --cask --appdir=<temporary folder>`: installs `KoG-Client.app` (the binary of canary-56) with the quarantine
+  attribute, so the first start is blocked as described; `brew uninstall --cask` removes it.
+- `actionlint` on the workflows; `zizmor` finds nothing in the new jobs; `shellcheck` on `push_cask.sh`.
+
+Not checked: the jobs on GitHub (they run on the next push to `main`, in `dry-run` while `KOG_TAP_MODE` is not set), the
+push to a real tap, the tap's own CI, and a dev or stable cask from a real manifest (none with a disk image exists yet).
 
 How the tap changes (decision): the job pushes a branch `bump/canary-<N>` to the tap and the tap's own workflow does the
 rest. The client repository opens no pull request.
@@ -217,7 +255,8 @@ Switch: repository variable `KOG_TAP_MODE` of kog-client with the values `off`, 
 - `dry-run`: the job makes the cask, runs the unit checks and uploads the cask as a workflow artifact. It pushes nothing.
 - `on`: the job pushes the branch.
 
-Default: `dry-run` until one cask has passed the tap CI, then `on` for canary and `dry-run` for dev. The owner sets it with
+Default: `dry-run` until one cask has passed the tap CI, then `on` for canary and `dry-run` for dev. `KOG_TAP_MODE` is one
+variable for both workflows, so dev has no push job: there `on` acts as `dry-run`. The owner sets it with
 `gh variable set KOG_TAP_MODE --body off --repo KoG-teeworlds/kog-client`; this is an owner command and never appears on the
 public pages. The site follows the same value (open question 6).
 
@@ -235,8 +274,10 @@ stays. A player who moves from canary to stable uninstalls one and installs the 
 1. infra-github: create `KoG-teeworlds/homebrew-kog` (public, issues on), its ruleset (section 4), the deploy key, and the
    environment secret `TAP_DEPLOY_KEY` in kog-client. `KOG_TAP_MODE` stays unset.
 2. kog-client: `make_cask.py`, its template and test, in `kog-checks.yml`. Dry run against the published canary manifest.
+   **Done** (the dry run: section 4).
 3. kog-client: the `tap` job in `kog-canary.yml` (and `kog-dev.yml`) behind the switch; tap repository: `verify.yml` and
-   README. Switch `dry-run`, then `on` after one good run.
+   README. Switch `dry-run`, then `on` after one good run. **The kog-client part is done** (`tap`, `tap-push` for canary,
+   `push_cask.sh`); it runs in `dry-run` before step 1, because that needs nothing. `on` needs step 1 and the tap files.
 4. Site: the macOS tab (section 7).
 5. Stable cask when the first stable release is signed.
 

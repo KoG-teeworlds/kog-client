@@ -531,6 +531,20 @@ TEST(KogUpdate, OptionalFields)
 	EXPECT_FALSE(WithExtra(",\"changes\":[1]"));
 	EXPECT_FALSE(WithExtra((",\"changes\":[\"" + std::string(121, 'a') + "\"]").c_str()));
 	EXPECT_TRUE(WithExtra((",\"changes\":[\"" + std::string(120, 'a') + "\"]").c_str()));
+	EXPECT_TRUE(WithExtra(",\"notes\":\"Faster start.\\n\\nFixes a crash.\\nNew menu.\""));
+	EXPECT_FALSE(WithExtra(",\"notes\":\"\""));
+	EXPECT_FALSE(WithExtra(",\"notes\":1"));
+	EXPECT_FALSE(WithExtra(",\"notes\":\"a <b>bold</b>\""));
+	EXPECT_FALSE(WithExtra(",\"notes\":\"tab\\there\""));
+	EXPECT_FALSE(WithExtra((",\"notes\":\"" + std::string(201, 'a') + "\"").c_str()));
+	std::string TooManyLines;
+	for(int i = 0; i < 25; i++)
+		TooManyLines += "line\\n";
+	EXPECT_FALSE(WithExtra((",\"notes\":\"" + TooManyLines + "\"").c_str()));
+	std::string Long;
+	for(int i = 0; i < 8; i++)
+		Long += std::string(199, 'a') + "\\n";
+	EXPECT_FALSE(WithExtra((",\"notes\":\"" + Long + "\"").c_str())); // over MAX_NOTES_BYTES
 	EXPECT_FALSE(WithExtra(",\"changes\":[\"right to left \xe2\x80\xae text\"]"));
 	EXPECT_TRUE(WithExtra(",\"changes\":[\"Umlaut \xc3\xa4 is fine\"]"));
 	EXPECT_FALSE(WithExtra(",\"changes\":[\"bad \xff utf8\"]"));

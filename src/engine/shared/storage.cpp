@@ -31,6 +31,9 @@ class CStorage : public IStorage
 	char m_aDatadir[IO_MAX_PATH_LENGTH] = "";
 	char m_aCurrentdir[IO_MAX_PATH_LENGTH] = "";
 	char m_aBinarydir[IO_MAX_PATH_LENGTH] = "";
+	// KoG: the user folder of DDNet, "" without one, and the type of its path, -1 while it is not searched (docs/DDNET-FILES.md)
+	char m_aDDNetDir[IO_MAX_PATH_LENGTH] = "";
+	int m_DDNetPath = -1;
 
 public:
 	bool Init(EInitializationType InitializationType, int NumArgs, const char **ppArguments)
@@ -54,6 +57,10 @@ public:
 			{
 				return false;
 			}
+			// KoG: skins, assets, maps, demos and, on a first start, the settings of DDNet; read only, searched last. Until the
+			// settings are loaded the default of the channel decides (cl_kog_ddnet_files)
+			if(InitializationType == EInitializationType::CLIENT && FindDDNetDirectory(nullptr))
+				UseDDNetPath(KOG_DDNET_FILES_DEFAULT != 0);
 		}
 
 		if(InitializationType == EInitializationType::BASIC)
@@ -233,6 +240,13 @@ public:
 			log_info("storage", "added path '$CURRENTDIR' ('%s')", m_aCurrentdir);
 			return true;
 		}
+		else if(!str_comp(pPath, "$DDNETDIR"))
+		{
+			if(m_DDNetPath >= 0 || !FindDDNetDirectory(nullptr))
+				return false;
+			UseDDNetPath(true);
+			return m_DDNetPath >= 0;
+		}
 		else if(str_utf8_check(pPath))
 		{
 			if(fs_is_dir(pPath))
@@ -254,6 +268,31 @@ public:
 		}
 	}
 
+	// KoG: the user folder of DDNet, if there is one and it is not the client's own (a test passes its own folder)
+	bool FindDDNetDirectory(const char *pDirectory)
+	{
+		if(pDirectory != nullptr)
+			str_copy(m_aDDNetDir, pDirectory);
+		else if(fs_storage_path("DDNet", m_aDDNetDir, sizeof(m_aDDNetDir)) != 0)
+			m_aDDNetDir[0] = '\0';
+		if(m_aDDNetDir[0] == '\0' || fs_is_dir(m_aDDNetDir) == 0 || !str_comp(m_aDDNetDir, m_aUserdir))
+		{
+			m_aDDNetDir[0] = '\0';
+			log_info("storage", "no DDNet folder to read from");
+			return false;
+		}
+		return true;
+	}
+
+	// KoG: nothing in the DDNet folder is removed, renamed or created, whatever a caller passes as the type
+	bool Writable(int Type, const char *pName) const
+	{
+		if(Type != m_DDNetPath)
+			return true;
+		log_warn("storage", "not changing '%s': it is in the DDNet folder, which this client only reads", pName);
+		return false;
+	}
+
 	void FindUserDirectory()
 	{
 #if defined(CONF_PLATFORM_ANDROID)
@@ -270,7 +309,11 @@ public:
 		char aImportDir[IO_MAX_PATH_LENGTH];
 		if(!fs_is_dir(m_aUserdir) && !fs_storage_path("DDNet", aImportDir, sizeof(aImportDir)) && fs_is_dir(aImportDir))
 		{
-			log_info("storage", "No settings in \"%s\" yet. To use your DDNet settings, copy settings_ddnet.cfg from \"%s\".", m_aUserdir, aImportDir);
+#if KOG_DDNET_FILES_DEFAULT
+			log_info("storage", "No settings in \"%s\" yet: the settings of DDNet in \"%s\" are read at this start and saved here.", m_aUserdir, aImportDir);
+#else
+			log_info("storage", "No settings in \"%s\" yet. To use the files of DDNet in \"%s\": cl_kog_ddnet_files 1, restart, then kog_import_ddnet.", m_aUserdir, aImportDir);
+#endif
 		}
 #endif
 	}
@@ -805,6 +848,8 @@ public:
 	bool RemoveFile(const char *pFilename, int Type) override
 	{
 		dbg_assert(Type == TYPE_ABSOLUTE || (Type >= TYPE_SAVE && Type < m_NumPaths), "Type invalid");
+		if(!Writable(Type, pFilename))
+			return false;
 
 		char aBuffer[IO_MAX_PATH_LENGTH];
 		GetPath(Type, pFilename, aBuffer, sizeof(aBuffer));
@@ -815,6 +860,8 @@ public:
 	bool RemoveFolder(const char *pFilename, int Type) override
 	{
 		dbg_assert(Type == TYPE_ABSOLUTE || (Type >= TYPE_SAVE && Type < m_NumPaths), "Type invalid");
+		if(!Writable(Type, pFilename))
+			return false;
 
 		char aBuffer[IO_MAX_PATH_LENGTH];
 		GetPath(Type, pFilename, aBuffer, sizeof(aBuffer));
@@ -833,6 +880,8 @@ public:
 	bool RenameFile(const char *pOldFilename, const char *pNewFilename, int Type) override
 	{
 		dbg_assert(Type >= TYPE_SAVE && Type < m_NumPaths, "Type invalid");
+		if(!Writable(Type, pOldFilename))
+			return false;
 
 		char aOldBuffer[IO_MAX_PATH_LENGTH];
 		char aNewBuffer[IO_MAX_PATH_LENGTH];
@@ -861,11 +910,41 @@ public:
 	bool CreateFolder(const char *pFoldername, int Type) override
 	{
 		dbg_assert(Type >= TYPE_SAVE && Type < m_NumPaths, "Type invalid");
+		if(!Writable(Type, pFoldername))
+			return false;
 
 		char aBuffer[IO_MAX_PATH_LENGTH];
 		GetPath(Type, pFoldername, aBuffer, sizeof(aBuffer));
 
 		return fs_makedir(aBuffer) == 0;
+	}
+
+	int DDNetPath() const override
+	{
+		return m_DDNetPath;
+	}
+
+	void UseDDNetPath(bool Use) override
+	{
+		if(Use && m_DDNetPath < 0 && m_aDDNetDir[0] != '\0')
+		{
+			if(m_NumPaths >= MAX_PATHS)
+			{
+				log_error("storage", "cannot add the DDNet folder '%s' as a path", m_aDDNetDir);
+				return;
+			}
+			m_DDNetPath = m_NumPaths;
+			str_copy(m_aaStoragePaths[m_NumPaths++], m_aDDNetDir);
+			log_info("storage", "added path '$DDNETDIR' ('%s'), read only", m_aDDNetDir);
+		}
+		else if(!Use && m_DDNetPath >= 0)
+		{
+			for(int i = m_DDNetPath; i + 1 < m_NumPaths; ++i)
+				str_copy(m_aaStoragePaths[i], m_aaStoragePaths[i + 1]);
+			m_NumPaths--;
+			m_DDNetPath = -1;
+			log_info("storage", "not reading the DDNet folder (cl_kog_ddnet_files 0)");
+		}
 	}
 
 	void GetCompletePath(int Type, const char *pDir, char *pBuffer, unsigned BufferSize) override
@@ -946,5 +1025,24 @@ std::unique_ptr<IStorage> CreateTempStorage(const char *pDirectory, int NumArgs,
 	{
 		return std::unique_ptr<IStorage>(nullptr);
 	}
+	return pStorage;
+}
+
+std::unique_ptr<IStorage> CreateTempStorageWithDDNetPath(const char *pDirectory, const char *pDDNetDirectory, int NumArgs, const char **ppArguments)
+{
+	dbg_assert(NumArgs > 0, "Expected at least one argument");
+	std::unique_ptr<CStorage> pStorage = std::make_unique<CStorage>();
+	pStorage->FindDataDirectory(ppArguments[0]);
+	if(!pStorage->FindCurrentDirectory() ||
+		!pStorage->AddPath(pDirectory) ||
+		!pStorage->AddPath("$DATADIR") ||
+		!pStorage->AddPath("$CURRENTDIR") ||
+		!pStorage->FindDDNetDirectory(pDDNetDirectory))
+	{
+		return std::unique_ptr<IStorage>(nullptr);
+	}
+	pStorage->UseDDNetPath(true);
+	if(pStorage->DDNetPath() < 0)
+		return std::unique_ptr<IStorage>(nullptr);
 	return pStorage;
 }

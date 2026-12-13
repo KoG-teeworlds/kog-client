@@ -26,11 +26,21 @@ EDecision Decide(const char *pBuild, const SPolicy *pPolicy, int64_t Now)
 	const char *pChannel = nullptr;
 	if(pPolicy == nullptr || !ParseBuild(pBuild, &pChannel) || pChannel == nullptr)
 		return EDecision::OK;
-	if(pPolicy->m_Channel != pChannel || Now > pPolicy->m_Expires + STALE_AFTER_SECONDS)
+	if(pPolicy->m_Channel != pChannel)
 		return EDecision::OK;
 	for(const std::string &Revoked : pPolicy->m_RevokedBuilds)
 	{
 		if(Revoked == pBuild)
+			return EDecision::HARD;
+	}
+	if(Now > pPolicy->m_Expires + STALE_AFTER_SECONDS)
+		return EDecision::OK;
+	if(!pPolicy->m_LockdownMinSecure.empty() && Now < pPolicy->m_LockdownLiftAt)
+	{
+		const char *pSecureChannel = nullptr;
+		bool Ok = false;
+		if(ParseBuild(pPolicy->m_LockdownMinSecure.c_str(), &pSecureChannel) && pSecureChannel != nullptr && str_comp(pSecureChannel, pChannel) == 0 &&
+			KogUpdate::CompareVersions(pBuild, pPolicy->m_LockdownMinSecure.c_str(), &Ok) < 0 && Ok)
 			return EDecision::HARD;
 	}
 	const char *pMinChannel = nullptr;
