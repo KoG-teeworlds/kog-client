@@ -13,6 +13,7 @@
 #include <engine/client/checksum.h>
 #include <engine/client/friends.h>
 #include <engine/client/ghost.h>
+#include <engine/client/kog_policy_fetch.h>
 #include <engine/client/serverbrowser.h>
 #include <engine/client/updater.h>
 #include <engine/editor.h>
@@ -85,6 +86,7 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	CGhostRecorder m_GhostRecorder;
 	CGhostLoader m_GhostLoader;
 	CServerBrowser m_ServerBrowser;
+	CKogPolicyFetch m_KogPolicy;
 	CUpdater m_Updater;
 	CFriends m_Friends;
 	CFriends m_Foes;
@@ -439,12 +441,14 @@ public:
 	static void Con_DummyResetInput(IConsole::IResult *pResult, void *pUserData);
 
 	static void Con_Quit(IConsole::IResult *pResult, void *pUserData);
+	static void Con_KogImportDdnet(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Restart(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DemoPlay(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DemoSpeed(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Minimize(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Ping(IConsole::IResult *pResult, void *pUserData);
 	static void ConNetReset(IConsole::IResult *pResult, void *pUserData);
+	static void ConKogPolicy(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Screenshot(IConsole::IResult *pResult, void *pUserData);
 
 #if defined(CONF_VIDEORECORDER)

@@ -98,6 +98,7 @@ hardware key and the offline backup CI key, and publishes it without waiting for
 | `min_version` | optional: an older client shows a blocking "update required" dialog that explains why; never silent |
 | `notes_url` | optional: on `client.kog.tw` or `github.com/KoG-teeworlds` only |
 | `changes[]` | optional: up to 3 plain-text lines of at most 120 characters |
+| `notes` | optional: the release notes of the What's new panel, plain text, lines separated by a newline (an empty line is allowed), at most 24 lines of 200 characters and 1500 bytes in all; no markup (`<` and `>` are refused), no control characters or direction overrides. Made by `make_manifest.py --notes-file` from a reviewed text file |
 
 A field that is absent means the old behaviour. Unknown fields are ignored by the client but are signed with the rest.
 Paths and URLs come from allow-lists; executables are never updated through `files`.

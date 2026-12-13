@@ -31,6 +31,9 @@ Done:
 - KoG hello: tells KoG servers which KoG features the client supports and uses only what both sides have
   (`kog_hello`, on in canary and dev builds only), see [docs/KOG-HELLO.md](docs/KOG-HELLO.md)
 - signed canary and dev releases and the download page at client.kog.tw
+- reads the user folder of DDNet, read only: its skins, assets, maps and demos, and on the first start its settings;
+  `kog_import_ddnet` takes the settings over later (`cl_kog_ddnet_files`, on in canary and dev builds only), see
+  [docs/DDNET-FILES.md](docs/DDNET-FILES.md)
 
 Planned, not built yet:
 

@@ -267,16 +267,38 @@ TEST(KogMaster, ForeignMastersAreDropped)
 	EXPECT_EQ(Check(Keys, Build(Keys, P)), EResult::BAD_LIST);
 }
 
-TEST(KogMaster, BadServersAreRejected)
+TEST(KogMaster, ABadServerIsSkippedAndTheRestOfTheListStays)
 {
 	SKeys Keys;
 	const char *apBad[] = {
-		R"([{"id":"a","addresses":["tcp://1.2.3.4:1"],"name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"}])",
-		R"([{"id":"a","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"x","map":"m","players":3,"max":2,"community":"kog","version":"1"}])",
-		R"([{"id":"a","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"x","map":"m","players":1,"max":2,"community":"other","version":"1"}])",
-		R"([{"id":"a","addresses":[],"name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"}])",
-		R"([{"id":"a","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"<b>","map":"m","players":1,"max":2,"community":"kog","version":"1"}])",
+		R"({"id":"b","addresses":["tcp://1.2.3.4:1"],"name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"})",
+		R"({"id":"b","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"x","map":"m","players":3,"max":2,"community":"kog","version":"1"})",
+		R"({"id":"b","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"x","map":"m","players":1,"max":2,"community":"other","version":"1"})",
+		R"({"id":"b","addresses":[],"name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"})",
+		R"({"id":"b","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"<b>","map":"m","players":1,"max":2,"community":"kog","version":"1"})",
+		R"({"id":"b","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"a\u202eb","map":"m","players":1,"max":2,"community":"kog","version":"1"})",
+		R"({"id":"b<","addresses":["tw-0.6+udp://1.2.3.4:8303"],"name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"})",
+	};
+	for(const char *pBad : apBad)
+	{
+		SParts P;
+		P.m_Servers = std::string("[") + R"({"id":"a","addresses":["tw-0.6+udp://203.0.113.10:8303"],"name":"KoG A","map":"Kobra","players":1,"max":64,"community":"kog","version":"0.6.5"})" + "," + pBad + "]";
+		SList List;
+		EXPECT_EQ(Check(Keys, Build(Keys, P), "dev", NOW, 0, 0, &List), EResult::OK) << pBad;
+		ASSERT_EQ(List.m_vServers.size(), 1u) << pBad;
+		EXPECT_EQ(List.m_vServers[0].m_Id, "a");
+		EXPECT_EQ(List.m_SkippedServers, 1) << pBad;
+	}
+}
+
+TEST(KogMaster, AListThatIsNotShapedLikeAListIsRejected)
+{
+	SKeys Keys;
+	const char *apBad[] = {
 		R"({"a":1})",
+		R"([5])",
+		R"([{"id":"a","addresses":["tw-0.6+udp://1.2.3.4:8303"],"map":"m","players":1,"max":2,"community":"kog","version":"1"}])",
+		R"([{"id":"a","addresses":"tw-0.6+udp://1.2.3.4:8303","name":"x","map":"m","players":1,"max":2,"community":"kog","version":"1"}])",
 	};
 	for(const char *pBad : apBad)
 	{
