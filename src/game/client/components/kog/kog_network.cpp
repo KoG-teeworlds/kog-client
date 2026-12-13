@@ -8,6 +8,7 @@
 #include <engine/font_icons.h>
 #include <engine/graphics.h>
 #include <engine/serverbrowser.h>
+#include <engine/shared/localization.h>
 #include <engine/textrender.h>
 
 #include <game/client/gameclient.h>
