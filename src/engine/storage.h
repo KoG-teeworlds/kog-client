@@ -73,11 +73,20 @@ public:
 	virtual const char *GetBinaryPath(const char *pFilename, char *pBuffer, unsigned BufferSize) = 0;
 	virtual const char *GetBinaryPathAbsolute(const char *pFilename, char *pBuffer, unsigned BufferSize) = 0;
 
+	// KoG: the user folder of DDNet, searched after every other path and never written to (docs/DDNET-FILES.md).
+	// The type of that path, or -1 when there is none.
+	virtual int DDNetPath() const = 0;
+	// Puts the DDNet folder into the search as the last path, or takes it out (cl_kog_ddnet_files). Only before anything
+	// was listed: types change.
+	virtual void UseDDNetPath(bool Use) = 0;
+
 	static const char *FormatTmpPath(char *aBuf, unsigned BufSize, const char *pPath);
 };
 
 extern IStorage *CreateStorage(IStorage::EInitializationType InitializationType, int NumArgs, const char **ppArguments);
 extern std::unique_ptr<IStorage> CreateLocalStorage();
 extern std::unique_ptr<IStorage> CreateTempStorage(const char *pDirectory, int NumArgs, const char **ppArguments);
+// KoG, for tests: CreateTempStorage with pDDNetDirectory as the DDNet folder.
+extern std::unique_ptr<IStorage> CreateTempStorageWithDDNetPath(const char *pDirectory, const char *pDDNetDirectory, int NumArgs, const char **ppArguments);
 
 #endif

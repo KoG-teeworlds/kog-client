@@ -53,7 +53,9 @@ signed by the Rust tool and the python generator** (`src/test/kog_master_vector.
   every list it accepts, so the frequent rotation (30 days) needs no client release. Only a root change needs one.
 * **List**: signed by the delegated key. `env` must be the channel of this build, `kid` the delegation's. At most 2000 servers, 4
   addresses each (`tw-0.6+udp://` or `tw-0.7+udp://`, IP and port only), names and maps printable, at most 64 bytes, community `kog`,
-  at most 8 `masters`.
+  at most 8 `masters`. A server whose content is not acceptable (a text with a direction mark or an angle bracket, a bad address, more
+  players than places, another community) is left out and counted (`kogmaster: Accepted a list with N servers, M left out`); the rest of the
+  list is used. A list that is not shaped like a list, or an entry that lacks a field, is still rejected as a whole.
 * A build of channel `stable` never accepts a list of `dev` or `canary`: the key chain and the `env` are both checked **[T]**.
 
 ### Expiry, order and stale copies

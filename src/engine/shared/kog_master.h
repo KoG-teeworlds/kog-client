@@ -44,6 +44,8 @@ struct SList
 	std::vector<std::string> m_vMasters;
 	std::vector<std::string> m_vDdnetFallbacks;
 	std::vector<SServer> m_vServers;
+	// entries of the verified list that were left out because their content is not acceptable (a text the client refuses, a bad address)
+	int m_SkippedServers = 0;
 };
 
 enum class EResult
