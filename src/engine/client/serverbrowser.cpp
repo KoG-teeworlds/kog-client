@@ -2489,8 +2489,9 @@ void CExcludedCommunityTypeFilterList::Save(IConfigManager *pConfigManager) cons
 
 void CServerBrowser::CleanFilters()
 {
-	// Keep filters if we failed to load any communities
-	if(Communities().empty())
+	// Keep filters if we failed to load any communities. The none community is always there, so look for another one: without
+	// the info file (a first start with settings from elsewhere, such as the DDNet folder) every favorite would be removed.
+	if(std::none_of(Communities().begin(), Communities().end(), [](const CCommunity &Community) { return str_comp(Community.Id(), COMMUNITY_NONE) != 0; }))
 		return;
 	FavoriteCommunitiesFilter().Clean(Communities());
 	CommunitiesFilter().Clean(Communities());
