@@ -486,11 +486,8 @@ const char *str_find(const char *haystack, const char *needle)
 
 static const char *str_token_get(const char *str, const char *delim, size_t *length)
 {
-	size_t len = strspn(str, delim);
-	if(len > 1)
+	if(strspn(str, delim) > 0)
 		str++;
-	else
-		str += len;
 	if(!*str)
 		return nullptr;
 
