@@ -2676,6 +2676,8 @@ set_src(GAME_SHARED GLOB src/game
   collision.h
   gamecore.cpp
   gamecore.h
+  kog_build.cpp
+  kog_build.h
   kog_channel.h
   kog_version.h
   layers.cpp
@@ -3798,6 +3800,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jsonwriter_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
+    kog_build_test.cpp
     kog_channel_test.cpp
     kog_community_test.cpp
     kog_ddnet_files_test.cpp
