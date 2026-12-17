@@ -8,6 +8,7 @@
 #include <base/str.h>
 #include <base/time.h>
 
+#include <engine/console.h>
 #include <engine/http.h>
 #include <engine/shared/config.h>
 #include <engine/shared/kog_trust.h>
@@ -102,6 +103,8 @@ void CKogPolicyFetch::Init(IStorage *pStorage, IHttp *pHttp)
 	{
 		m_pKeeper->LoadCache(static_cast<const char *>(pData), Length);
 		free(pData);
+		if(m_pKeeper->HasRecord())
+			m_Source = ESource::CACHE;
 	}
 	m_pKeeper->ScheduleFirstFetch(time_timestamp(), secure_rand_below(MAX_START_DELAY_SECONDS + 1));
 }
@@ -178,6 +181,7 @@ void CKogPolicyFetch::Update()
 	{
 		if(const std::optional<int64_t> Modified = pRequest->ResultLastModified())
 			m_LastModified = *Modified;
+		m_Source = m_pKeeper->Attempt() == 0 ? ESource::PRIMARY : ESource::MIRROR;
 		WriteFiles();
 		log_info("kogpolicy", "Took in the policy record %lld", static_cast<long long>(m_pKeeper->Record().m_Policy.m_Seq));
 	}
@@ -223,4 +227,49 @@ bool CKogPolicyFetch::UpdaterDisabled() const
 		return false;
 	const KogPolicy::SPolicy &Policy = m_pKeeper->Record().m_Policy;
 	return Policy.m_UpdaterDisabled && !Policy.m_LockdownMinSecure.empty() && time_timestamp() < Policy.m_LockdownLiftAt;
+}
+
+void CKogPolicyFetch::PrintStatus(IConsole *pConsole) const
+{
+	const auto Say = [pConsole](const char *pText) { pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "kogpolicy", pText); };
+	char aBuf[256];
+	if(g_Config.m_ClKogPolicy == 0)
+	{
+		Say("The client policy is off (cl_kog_policy 0): nothing is fetched, shown or blocked.");
+		return;
+	}
+	if(m_pKeeper == nullptr)
+	{
+		Say("The client policy has no pinned root for this channel: nothing is fetched, shown or blocked.");
+		return;
+	}
+	if(!m_pKeeper->HasRecord())
+	{
+		str_format(aBuf, sizeof(aBuf), "No policy record is held (the highest seq seen: %lld).", static_cast<long long>(m_pKeeper->HighestSeq()));
+		Say(aBuf);
+		return;
+	}
+	const int64_t Now = time_timestamp();
+	const KogPolicy::SPolicy &Policy = m_pKeeper->Record().m_Policy;
+	const char *apSource[] = {"none", "the cache", "the first address", "the mirror"};
+	str_format(aBuf, sizeof(aBuf), "Held record: seq %lld, channel %s, taken in %lld s ago from %s, issued %lld, expires %lld.", static_cast<long long>(Policy.m_Seq), Policy.m_Channel.c_str(), static_cast<long long>(Now - m_pKeeper->TakenAt()), apSource[static_cast<int>(m_Source)], static_cast<long long>(Policy.m_Issued), static_cast<long long>(Policy.m_Expires));
+	Say(aBuf);
+	const char *apDecision[] = {"ok", "soft (update soon)", "hard (this version must be updated)"};
+	str_format(aBuf, sizeof(aBuf), "This build (%s): %s.", KOG_CLIENT_VERSION, apDecision[static_cast<int>(Decision())]);
+	Say(aBuf);
+	const KogPolicyDoc::SNotice Notice = KogPolicyDoc::NoticeOf(m_pKeeper->Record(), Now);
+	if(Notice.m_Level == KogPolicyDoc::ELevel::NONE)
+		Say("Notice of an incident: none.");
+	else
+	{
+		const char *apLevel[] = {"none", "l1_pause_writes", "l2_personal_data", "l3_full"};
+		const char *apState[] = {"unknown_yet", "precaution", "no_evidence_of_access", "data_may_be_affected"};
+		str_format(aBuf, sizeof(aBuf), "Notice of an incident: %s, %s, ref %s, since %lld, next update by %lld, lifted at %lld.", apLevel[static_cast<int>(Notice.m_Level)], apState[static_cast<int>(Notice.m_Text)], Notice.m_Ref.c_str(), static_cast<long long>(Notice.m_Since), static_cast<long long>(Notice.m_NextUpdateBy), static_cast<long long>(m_pKeeper->Record().m_Status.m_LiftAt));
+		Say(aBuf);
+	}
+	if(!Policy.m_LockdownMinSecure.empty())
+	{
+		str_format(aBuf, sizeof(aBuf), "Lockdown: builds older than %s until %lld%s.", Policy.m_LockdownMinSecure.c_str(), static_cast<long long>(Policy.m_LockdownLiftAt), Policy.m_UpdaterDisabled ? ", the updater is off" : "");
+		Say(aBuf);
+	}
 }
