@@ -486,7 +486,10 @@ const char *str_find(const char *haystack, const char *needle)
 
 static const char *str_token_get(const char *str, const char *delim, size_t *length)
 {
-	if(strspn(str, delim) > 0)
+	if(!*str)
+		return nullptr;
+	// *str is not the terminator here, so skipping one delimiter stays inside the string
+	if(strchr(delim, *str) != nullptr)
 		str++;
 	if(!*str)
 		return nullptr;

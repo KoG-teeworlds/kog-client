@@ -169,7 +169,8 @@ void CKogNetwork::BuildTooltip()
 	case EKind::RECONNECTING:
 	{
 		char aLine[96];
-		str_format(aLine, sizeof(aLine), Localize("The KoG network is not answering (attempt %d). Trying again."), View.m_Attempt);
+		// a translation is never used as the format
+		str_format(aLine, sizeof(aLine), "%s (%s %d)", Localize("The KoG network is not answering. Trying again."), Localize("attempt"), View.m_Attempt);
 		Add(aLine);
 		break;
 	}
@@ -239,7 +240,7 @@ void CKogNetwork::DoIndicator(const CUIRect &Rect)
 	case EKind::RECONNECTING:
 		pIcon = FontIcon::ARROWS_ROTATE;
 		Color = Pal.m_Warn;
-		str_format(aReconnecting, sizeof(aReconnecting), Localize("Reconnecting (%d)"), View.m_Attempt);
+		str_format(aReconnecting, sizeof(aReconnecting), "%s (%d)", Localize("Reconnecting"), View.m_Attempt);
 		pText = aReconnecting;
 		break;
 	case EKind::OFFLINE:

@@ -59,7 +59,7 @@ void CMenus::RenderSettingsCredits(CUIRect MainView)
 		Ui()->DoLabel(&Row, aLine, FontSize * 1.25f, TEXTALIGN_ML);
 		MainView.HSplitTop(1.25f * FontSize, &Row, &MainView);
 		s_ScrollRegion.AddRect(Row);
-		str_format(aLine, sizeof(aLine), Localize("Based on DDNet %s and TClient %s"), KogBuild::BASE_DDNET, KogBuild::BASE_TCLIENT);
+		str_format(aLine, sizeof(aLine), "%s DDNet %s, TClient %s", Localize("Based on"), KogBuild::BASE_DDNET, KogBuild::BASE_TCLIENT);
 		Ui()->DoLabel(&Row, aLine, FontSize, TEXTALIGN_ML);
 		MainView.HSplitTop(2.0f * FontSize, &Row, &MainView);
 		s_ScrollRegion.AddRect(Row);
