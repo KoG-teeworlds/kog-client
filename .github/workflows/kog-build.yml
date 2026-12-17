@@ -85,13 +85,13 @@ jobs:
       if: matrix.run == 'yes' && (runner.os == 'Linux')
       run: |
         sudo apt-get update -y
-        sudo apt-get install -y cmake glslang-tools libcurl4-openssl-dev libfreetype6-dev libglew-dev libnotify-dev libogg-dev libopus-dev libopusfile-dev libpng-dev libsdl2-dev libsqlite3-dev libssl-dev libvulkan-dev libwavpack-dev ninja-build pkg-config spirv-tools zlib1g-dev xvfb xauth libgl1-mesa-dri libglx-mesa0
+        sudo apt-get install -y ccache cmake glslang-tools libcurl4-openssl-dev libfreetype6-dev libglew-dev libnotify-dev libogg-dev libopus-dev libopusfile-dev libpng-dev libsdl2-dev libsqlite3-dev libssl-dev libvulkan-dev libwavpack-dev ninja-build pkg-config spirv-tools zlib1g-dev xvfb xauth libgl1-mesa-dri libglx-mesa0
 
     - name: Prepare macOS
       if: matrix.run == 'yes' && (runner.os == 'macOS')
       run: |
         brew update
-        brew install ninja pkg-config
+        brew install ninja pkg-config ccache
         pip3 install --break-system-packages dmgbuild==1.6.7 pyobjc-framework-Quartz==12.2.2
         echo /Library/Frameworks/Python.framework/Versions/3.12/bin >> "$GITHUB_PATH"
         sudo rm -rf /Library/Developer/CommandLineTools
@@ -122,6 +122,33 @@ jobs:
           target
         key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: cargo-${{ runner.os }}-
+
+    # Compiler cache for the two legs that compile with GCC or Clang (the Windows leg uses MSVC). A pull request reads the cache of main and does not
+    # write one (a cache a pull request writes is readable by that pull request only); main writes one per push, and GitHub drops the oldest above the
+    # limit of the repository. The cache is keyed by the CMake files: a change of the build setup starts from the cache of the nearest earlier key.
+    - name: Compiler cache
+      id: ccache
+      if: matrix.run == 'yes' && runner.os != 'Windows'
+      shell: bash
+      run: |
+        {
+          echo "CCACHE_DIR=$HOME/.ccache"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_COMPILERCHECK=content"
+          echo "CCACHE_MAXSIZE=600M"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        } >> "$GITHUB_ENV"
+        ccache --version | head -1
+    - name: Restore the compiler cache
+      if: matrix.run == 'yes' && runner.os != 'Windows'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.ccache
+        key: ccache-${{ matrix.name }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'Cargo.lock') }}-${{ github.sha }}
+        restore-keys: |
+          ccache-${{ matrix.name }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'Cargo.lock') }}-
+          ccache-${{ matrix.name }}-
 
     - name: Build in debug mode
       if: matrix.run == 'yes'
@@ -155,6 +182,24 @@ jobs:
         cmake --build . --config Release --target run_tests
 
     # The Windows and macOS runners have no GPU, so only Linux starts the client
+
+    - name: Compiler cache hits
+      if: always() && matrix.run == 'yes' && runner.os != 'Windows'
+      shell: bash
+      run: |
+        {
+          echo "### Compiler cache (${{ matrix.name }})"
+          ccache --show-stats | grep -E "Hits|Misses|Cache size" || true
+        } >> "$GITHUB_STEP_SUMMARY"
+        ccache --evict-older-than 7d || true
+
+    - name: Save the compiler cache
+      if: matrix.run == 'yes' && runner.os != 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.ccache
+        key: ccache-${{ matrix.name }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'Cargo.lock') }}-${{ github.sha }}
+
     - name: Smoke test
       if: matrix.run == 'yes' && (runner.os == 'Linux')
       run: bash scripts/kog/smoke_test.sh release "$KOG_EXE" 25
