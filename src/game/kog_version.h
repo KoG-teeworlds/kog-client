@@ -11,6 +11,9 @@
 #define KOG_CLIENT_VERSION "0.1.0"
 #endif
 
+// The short form a player reads and pastes into a report, as a literal so that log and crash texts can concatenate it
+#define KOG_VERSION_DISPLAY "KoG " KOG_CLIENT_VERSION
+
 #ifndef KOG_CLIENT_CHANNEL
 #define KOG_CLIENT_CHANNEL "stable"
 #endif

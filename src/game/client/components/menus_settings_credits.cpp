@@ -1,10 +1,14 @@
 #include "menus.h"
 
+#include <base/detect.h>
+
 #include <engine/graphics.h>
 #include <engine/textrender.h>
 
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
+#include <game/kog_build.h>
+#include <game/localization.h>
 
 void CMenus::RenderSettingsCredits(CUIRect MainView)
 {
@@ -44,6 +48,33 @@ void CMenus::RenderSettingsCredits(CUIRect MainView)
 	CScrollRegionParams ScrollParams;
 	ScrollParams.m_ScrollUnit = 3.0f * FontSize;
 	s_ScrollRegion.Begin(&MainView, &ScrollParams);
+
+	// Which build this is, and what it is based on; the one place that names the DDNet base (docs/VERSIONS.md)
+	{
+		char aLine[160];
+		CUIRect Row, Button;
+		MainView.HSplitTop(1.5f * FontSize, &Row, &MainView);
+		s_ScrollRegion.AddRect(Row);
+		str_format(aLine, sizeof(aLine), "%s (%s)", KogBuild::DISPLAY, KogBuild::CHANNEL);
+		Ui()->DoLabel(&Row, aLine, FontSize * 1.25f, TEXTALIGN_ML);
+		MainView.HSplitTop(1.25f * FontSize, &Row, &MainView);
+		s_ScrollRegion.AddRect(Row);
+		str_format(aLine, sizeof(aLine), Localize("Based on DDNet %s and TClient %s"), KogBuild::BASE_DDNET, KogBuild::BASE_TCLIENT);
+		Ui()->DoLabel(&Row, aLine, FontSize, TEXTALIGN_ML);
+		MainView.HSplitTop(2.0f * FontSize, &Row, &MainView);
+		s_ScrollRegion.AddRect(Row);
+		Row.HMargin(3.0f, &Row);
+		Row.VSplitLeft(220.0f, &Button, nullptr);
+		static CButtonContainer s_CopyVersionButton;
+		if(DoButton_Menu(&s_CopyVersionButton, Localize("Copy version info"), 0, &Button))
+		{
+			char aInfo[512];
+			KogBuild::Describe(aInfo, sizeof(aInfo), CONF_PLATFORM_STRING " " CONF_ARCH_STRING, Graphics()->GetRendererString(), GIT_SHORTREV_HASH);
+			Input()->SetClipboardText(aInfo);
+		}
+		MainView.HSplitTop(FontSize, &Row, &MainView);
+		s_ScrollRegion.AddRect(Row);
+	}
 
 	const auto &&RenderCreditsLink = [&](const void *pLinkId, const char *pPrefix, const char *pLink, const char *pSuffix, const char *pUrl) {
 		const float LineHeight = TextRender()->TextBoundingBox(FontSize, pLink).m_H;

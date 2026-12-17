@@ -62,6 +62,7 @@ namespace
 		{"settings-account", EScreen::SETTINGS, 8, false, ECheck::SECRET_SHOWN},
 		{"settings-account-streamer", EScreen::SETTINGS, 8, true, ECheck::SECRET_HIDDEN},
 		{"settings-kog", EScreen::SETTINGS, 10, false, ECheck::NONE},
+		{"settings-about", EScreen::SETTINGS, 13, false, ECheck::NONE}, // credits: the version, its base and the copy button
 		{"quit", EScreen::QUIT_POPUP, 0, false, ECheck::NONE},
 	};
 	constexpr int WAIT_FRAMES = 12; // the menu has laid out and the transitions are over (reduced motion is on)
