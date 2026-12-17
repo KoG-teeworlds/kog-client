@@ -54,7 +54,34 @@ void CodeChallenge(const char *pVerifier, char (&aChallenge)[CHALLENGE_LENGTH + 
 void DefaultDeviceName(char *pBuf, size_t Size);
 void CutDeviceName(char *pDst, size_t DstSize, const char *pSrc);
 
-bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, const char *pRedirectUri, const char *pState, const char *pChallenge, const char *pDeviceName);
+// pLoginStart is the id that the account server gave to the announced login (AnnounceResult); null or empty: none, as before.
+bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, const char *pRedirectUri, const char *pState, const char *pChallenge, const char *pDeviceName, const char *pLoginStart = nullptr);
+
+// The announcement of a login before the browser opens: POST /api/client/login/start with the PKCE challenge and the device name
+// (docs/interfaces/client-login.md of web2). The answer has an id, which goes on the authorize address, and two plain words that
+// the browser shows again, so the player can see that the page is the one this client started. The words are not secret.
+enum
+{
+	ANNOUNCE_ID_LENGTH = 32,
+	ANNOUNCE_WORDS_SIZE = 40,
+};
+bool BuildAnnounceBody(char *pBuf, size_t Size, const char *pChallenge, const char *pDeviceName);
+struct SAnnounce
+{
+	char m_aId[ANNOUNCE_ID_LENGTH + 1] = "";
+	char m_aWords[ANNOUNCE_WORDS_SIZE] = "";
+	int m_ExpiresIn = 0;
+};
+enum class EAnnounceOutcome
+{
+	ANNOUNCED,
+	OFF, // 404: the website does not offer it (its switch is off, or an older website): go on without
+	REFUSED, // 400: the request was not accepted; go on without and say so
+	RATE_LIMITED, // 429; go on without and say so
+	OTHER, // no answer, a 5xx, an answer that cannot be read: go on without, quietly
+};
+// Reads the answer. Only 201 with a 32 character hex id, two lowercase words and an expiry of 1 to 3600 seconds is ANNOUNCED.
+EAnnounceOutcome ReadAnnounce(int Status, const char *pBody, size_t Length, SAnnounce *pOut);
 
 enum class ECallback
 {

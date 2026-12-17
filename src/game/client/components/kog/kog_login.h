@@ -24,6 +24,7 @@ public:
 	{
 		IDLE,
 		DISCOVERY,
+		ANNOUNCE,
 		BROWSER,
 		TOKEN_EXCHANGE,
 		USERINFO,
@@ -65,6 +66,9 @@ public:
 	// Seconds until the next login may start after failures in a row, 0 when it may start now
 	int RetryInSeconds() const;
 	EStep Step() const { return m_Step; }
+	// The two words that the browser page shows for this login ("blue fox"), while the browser step waits. Not secret: streamer mode
+	// does not hide them. Empty when the login was not announced.
+	const char *Words() const { return m_Step == EStep::BROWSER ? m_aWords : ""; }
 	// Plain words for the settings box
 	const char *Message() const { return m_aMessage; }
 	bool MessageIsError() const { return m_Step == EStep::FAILED; }
@@ -126,6 +130,11 @@ private:
 	bool m_InFlow = false;
 	bool m_FailureUnseen = false;
 	bool m_AnsweredThisJoin = false;
+	char m_aState[KogLogin::STATE_LENGTH + 1] = "";
+	char m_aChallenge[KogLogin::CHALLENGE_LENGTH + 1] = "";
+	char m_aLoginStart[KogLogin::ANNOUNCE_ID_LENGTH + 1] = "";
+	char m_aWords[KogLogin::ANNOUNCE_WORDS_SIZE] = "";
+	char m_aAnnounceNote[160] = "";
 	bool m_ExplainedThisJoin = false;
 	EJoinState m_JoinState = EJoinState::NONE;
 	char m_aJoinAccountName[64] = "";
@@ -152,7 +161,7 @@ private:
 	void Reset();
 	bool BaseUrl(char *pBuf, size_t Size) const;
 	// Secret: no redirects, and the body and headers are overwritten when done
-	void Request(std::shared_ptr<IHttpRequest> pRequest, bool Secret);
+	void Request(std::shared_ptr<IHttpRequest> pRequest, bool Secret, CTimeout Timeout = CTimeout{5000, 20000, 0, 0});
 	void ReleaseRequest();
 	void SetBearer(IHttpRequest *pRequest);
 	void FailHttp(const char *pWhat);
@@ -160,6 +169,9 @@ private:
 	void CountFailure(KogLogin::ERegisterError Error);
 
 	void BeginBrowser();
+	void BeginAnnounce();
+	void StepAnnounce();
+	void OpenBrowser();
 	void BeginToken(const char *pCode);
 	void BeginUserinfo();
 	void BeginDevice();
