@@ -145,6 +145,8 @@ void CKogMasterList::StartAttempt()
 	if(m_Attempt >= m_vUrls.size())
 	{
 		m_pRequest = nullptr;
+		if(m_Attempt > 0)
+			Finish(false); // every address failed
 		return;
 	}
 	m_pRequest = HttpGet(m_vUrls[m_Attempt].c_str());
@@ -154,6 +156,13 @@ void CKogMasterList::StartAttempt()
 	m_pRequest->MaxResponseSize((int64_t)KogMaster::MAX_DOCUMENT_SIZE);
 	m_pRequest->Timeout(CTimeout{10000, 0, 500, 10});
 	m_pHttp->Run(m_pRequest);
+}
+
+void CKogMasterList::Finish(bool Ok)
+{
+	m_Outcome.m_Serial++;
+	m_Outcome.m_Ok = Ok;
+	m_Outcome.m_Reason = Ok ? EReason::UnknownValue : m_AttemptReason;
 }
 
 void CKogMasterList::Update()
@@ -172,10 +181,20 @@ void CKogMasterList::Update()
 		Ok = Accept(reinterpret_cast<const char *>(pResult), Length, false);
 		if(Ok && m_State.m_ListSeq != SeqBefore)
 			Save(reinterpret_cast<const char *>(pResult), Length);
+		if(!Ok)
+			m_AttemptReason = EReason::MasterSignatureInvalid; // it arrived and did not verify
 	}
 	else
+	{
 		log_debug("kogmaster", "Could not fetch %s", m_vUrls[m_Attempt].c_str());
-	if(!Ok)
+		if(pRequest->State() == EHttpState::DONE)
+			m_AttemptReason = pRequest->StatusCode() >= 500 ? EReason::GenericServerError : EReason::MasterUnreachable;
+		else
+			m_AttemptReason = EReason::NetTimeout;
+	}
+	if(Ok)
+		Finish(true);
+	else
 	{
 		m_Attempt++;
 		StartAttempt();

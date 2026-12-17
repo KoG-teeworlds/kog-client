@@ -10,6 +10,7 @@
 
 #include <game/client/gameclient.h>
 #include <game/kog_version.h>
+#include <game/version.h>
 
 void CKogHello::ConKogVersion(IConsole::IResult *pResult, void *pUserData)
 {
