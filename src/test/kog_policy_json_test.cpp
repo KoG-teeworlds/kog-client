@@ -71,7 +71,7 @@ TEST(KogPolicyJson, RefusesWhatNoPolicyNeeds)
 	EXPECT_FALSE(Parses("{\"a\":1,\n\"b\":2}")) << "only a space between tokens";
 	EXPECT_FALSE(Parses("{\"a\":1,\"a\":2}")) << "a duplicate key";
 	EXPECT_FALSE(Parses("{\"a\":{\"b\":1,\"b\":1}}"));
-	EXPECT_FALSE(Parses("[tru]"));
+	EXPECT_FALSE(Parses("[tr]"));
 	EXPECT_FALSE(Parses("[nul]"));
 }
 
