@@ -3792,6 +3792,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     csv_test.cpp
     datafile_test.cpp
     dbg_test.cpp
+    demo_test.cpp
     editor_test.cpp
     fs_test.cpp
     gameworld_test.cpp
