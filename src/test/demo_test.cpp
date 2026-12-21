@@ -40,32 +40,37 @@ static std::vector<unsigned char> BuildDemo(std::initializer_list<unsigned> Tick
 class CDemoSeek : public ::testing::Test
 {
 protected:
+	static constexpr const char *FILENAME = "seek.demo";
+
 	CTestInfo m_Info;
+	std::unique_ptr<IStorage> m_pStorage;
+	CSnapshotDelta m_Delta;
+	CSnapshotDelta m_DeltaSixup;
+	CDemoPlayer m_Player{&m_Delta, &m_DeltaSixup, false};
 
 	CDemoSeek()
 	{
 		m_Info.m_DeleteTestStorageFilesOnSuccess = true;
+		m_pStorage = m_Info.CreateTestStorage();
 	}
-	std::unique_ptr<IStorage> m_pStorage = CreateLocalStorage();
-	CSnapshotDelta m_Delta;
-	CSnapshotDelta m_DeltaSixup;
-	CDemoPlayer m_Player{&m_Delta, &m_DeltaSixup, false};
 
 	void Load(std::initializer_list<unsigned> Ticks)
 	{
 		ASSERT_NE(m_pStorage, nullptr);
 		const std::vector<unsigned char> Demo = BuildDemo(Ticks);
-		IOHANDLE File = io_open(m_Info.m_aFilename, IOFLAG_WRITE);
+		IOHANDLE File = m_pStorage->OpenFile(FILENAME, IOFLAG_WRITE, IStorage::TYPE_SAVE);
 		ASSERT_TRUE(File);
 		ASSERT_EQ(io_write(File, Demo.data(), Demo.size()), Demo.size());
 		ASSERT_EQ(io_close(File), 0);
-		ASSERT_EQ(m_Player.Load(m_pStorage.get(), nullptr, m_Info.m_aFilename, IStorage::TYPE_ALL), 0);
+		ASSERT_EQ(m_Player.Load(m_pStorage.get(), nullptr, FILENAME, IStorage::TYPE_SAVE), 0);
 		m_Player.Play();
 	}
 
 	~CDemoSeek() override
 	{
 		m_Player.Stop();
+		if(m_pStorage != nullptr)
+			m_pStorage->RemoveFile(FILENAME, IStorage::TYPE_SAVE);
 	}
 };
 
