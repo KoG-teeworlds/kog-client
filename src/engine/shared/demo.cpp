@@ -1119,6 +1119,8 @@ bool CDemoPlayer::SetPos(int WantedTick)
 	}
 
 	// playback everything until we hit our tick
+	// KoG: a tick that consumes no data (end of file only pauses) can never get closer to WantedTick
+	int64_t Pos = io_tell(m_File);
 	while(m_Info.m_NextTick < WantedTick)
 	{
 		DoTick();
@@ -1126,6 +1128,12 @@ bool CDemoPlayer::SetPos(int WantedTick)
 		{
 			return false;
 		}
+		const int64_t NewPos = io_tell(m_File);
+		if(NewPos <= Pos)
+		{
+			return false;
+		}
+		Pos = NewPos;
 	}
 
 	Play();
