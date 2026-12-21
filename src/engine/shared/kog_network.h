@@ -129,6 +129,11 @@ namespace KogNetwork
 	bool PausesService(EPauseLevel Level, EService Service);
 	const char *KindName(EKind Kind); // for logs and the version info: "connected", "reconnecting", ...
 	const char *ServiceName(EService Service);
+
+	// One short line for crash reports and version info: the state and the reference of the last reason, "reconnecting (KOG-MST-0001)".
+	// Written by the component of the game client, read anywhere (the crash handler too); it holds no more than that.
+	void SetSummary(const char *pText);
+	const char *Summary();
 }
 
 #endif

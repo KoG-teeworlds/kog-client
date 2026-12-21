@@ -1,0 +1,2 @@
+# domain-separation label "kog-policy-cert-v1" passed to the test signer, not a secret
+4090fa107a94a9b2404e55440626905d9de865da:src/test/fuzz/kog_policy.cpp:generic-api-key:95
