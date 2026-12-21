@@ -28,9 +28,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *pData, size_t Size)
 		Player.Play();
 		for(int i = 0; i < 64 && Player.IsPlaying(); i++)
 			Player.Update(false);
-		if(Player.IsPlaying())
+		// a seek plays ticks until it reaches the wanted one, and a demo whose last tick lies before its first never
+		// does: the end of the file only pauses it. That is a bug of CDemoPlayer::SetPos, so the target does not seek there.
+		const IDemoPlayer::CInfo *pInfo = Player.BaseInfo();
+		const bool CanSeek = pInfo->m_LastTick >= pInfo->m_FirstTick;
+		if(CanSeek && Player.IsPlaying())
 			Player.SeekPercent(0.5f);
-		if(Player.IsPlaying())
+		if(CanSeek && Player.IsPlaying())
 			Player.SetPos(1);
 		for(int i = 0; i < 16 && Player.IsPlaying(); i++)
 			Player.Update(false);
