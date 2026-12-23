@@ -15,6 +15,7 @@
 #include <engine/shared/packer.h>
 #include <engine/storage.h>
 
+#include <game/client/components/kog/kog_journey.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
@@ -895,6 +896,10 @@ void CKogLogin::OnLoginResult(CUnpacker *pUnpacker)
 
 bool CKogLogin::ServerIsKog(IServerBrowser *pBrowser, const NETADDR &Address)
 {
+#if defined(KOG_JOURNEY)
+	if(KogJourney::IsDeclaredKog(Address))
+		return true;
+#endif
 	const IServerBrowser::CServerEntry *pEntry = pBrowser->Find(Address);
 	return pEntry != nullptr && str_comp(pEntry->m_Info.m_aCommunityId, KogCommunity::ID) == 0;
 }

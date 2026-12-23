@@ -186,6 +186,7 @@ option(TEST_MYSQL "Test mysql support in unit tests (also sets -DMYSQL=ON)" OFF)
 option(AUTOUPDATE "Enable the autoupdater" OFF)
 option(INFORM_UPDATE "Inform about available updates" ON)
 option(KOG_UI_CAPTURE "Build the client that takes pictures of the menus for the CI job of docs/UI-DESIGN.md (never shipped)" OFF)
+option(KOG_JOURNEY "Build the client with the console commands of the journey test (test/journey; never shipped)" OFF)
 option(KOG_WERROR "Treat warnings in the files of KOG_STRICT_SOURCES as errors" OFF)
 option(KOG_ALLOW_PLACEHOLDER_KEY "Allow a release build with the update signing key still being the placeholder" OFF)
 set(KOG_MASTER_DEV_ROOT "" CACHE STRING "Hex public key of a throwaway master root for local tests. Only for -DKOG_CHANNEL=dev -DDEV=ON: it also lets kog_master_url name http://127.0.0.1")
@@ -2941,6 +2942,8 @@ if(CLIENT)
     components/kog/kog_attest.h
     components/kog/kog_hello.cpp
     components/kog/kog_hello.h
+    components/kog/kog_journey.cpp
+    components/kog/kog_journey.h
     components/kog/kog_login.cpp
     components/kog/kog_login.h
     components/kog/kog_menu_quests.cpp
@@ -4667,6 +4670,9 @@ foreach(target ${TARGETS_OWN})
 
   if(KOG_UI_CAPTURE)
     target_compile_definitions(${target} PRIVATE KOG_UI_CAPTURE)
+  endif()
+  if(KOG_JOURNEY)
+    target_compile_definitions(${target} PRIVATE KOG_JOURNEY)
   endif()
   if(CRYPTO_FOUND)
     target_compile_definitions(${target} PRIVATE CONF_OPENSSL)

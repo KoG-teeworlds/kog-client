@@ -52,6 +52,7 @@
 #include "components/key_binder.h"
 #include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
+#include "components/kog/kog_journey.h"
 #include "components/kog/kog_login.h"
 #include "components/kog/kog_network.h"
 #include "components/kog/kog_notices.h"
@@ -247,6 +248,9 @@ public:
 	CKogNetwork m_KogNetwork;
 #if defined(KOG_UI_CAPTURE)
 	CKogUiCapture m_KogUiCapture;
+#endif
+#if defined(KOG_JOURNEY)
+	CKogJourney m_KogJourney;
 #endif
 	CKogAttest m_KogAttest;
 	CKogPuzzle m_KogPuzzle;

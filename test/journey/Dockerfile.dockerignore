@@ -1,0 +1,5 @@
+.git
+build*
+capture
+**/__pycache__
+test/journey/out
