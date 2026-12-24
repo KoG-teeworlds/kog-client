@@ -139,6 +139,11 @@ jobs:
         cd debug
         cmake --build . --config Debug --target run_tests
 
+    # The manifest and signatures come from the release scripts; the verifier of the client must accept them
+    - name: Release chain against the built verifier
+      if: matrix.run == 'yes' && runner.os == 'Linux'
+      run: KOG_TESTRUNNER="$PWD/debug/testrunner" bash scripts/kog/test_release_chain.sh
+
     - name: Build in release mode
       if: matrix.run == 'yes'
       shell: bash

@@ -2553,6 +2553,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   jsonwriter.cpp
   jsonwriter.h
   kernel.cpp
+  kog_atomic_write.cpp
+  kog_atomic_write.h
   kog_attest.cpp
   kog_attest.h
   kog_community.h
@@ -3814,6 +3816,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jobs_test.cpp
     json_test.cpp
     jsonwriter_test.cpp
+    kog_atomic_write_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
     kog_build_test.cpp
@@ -4602,6 +4605,7 @@ endif()
 # with clang-tidy). Files of upstream keep the warnings of the repository.
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
+  src/engine/shared/kog_atomic_write.cpp
   src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp

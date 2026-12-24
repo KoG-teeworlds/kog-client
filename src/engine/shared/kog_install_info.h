@@ -140,6 +140,8 @@ namespace KogInstallInfo
 	EGpu GpuClass(const char *pVendor, const char *pRenderer);
 	EResolution ResolutionBucket(int Width, int Height);
 	EUiScale UiScaleBucket(float HiDpiScale);
+	// 0 if the system cannot convert the time
+	int LocalUtcOffsetSeconds(int64_t Now);
 	int UtcOffsetBucket(int OffsetSeconds);
 	void LocaleTag(const char *pLanguageFile, char *pBuf, size_t BufSize);
 	void SettingsHash(const SSetting *pSettings, size_t Num, uint8_t (&aHash)[SETTINGS_HASH_BYTES]);

@@ -199,6 +199,16 @@ TEST(KogInstallInfo, UiScaleBucket)
 	EXPECT_EQ(UiScaleBucket(3.0f), EUiScale::ABOVE_200);
 }
 
+TEST(KogInstallInfo, LocalUtcOffsetSeconds)
+{
+	const int Offset = LocalUtcOffsetSeconds(0);
+	EXPECT_GE(Offset, -12 * 3600);
+	EXPECT_LE(Offset, 14 * 3600);
+	// a time the system cannot convert is no offset, not a crash
+	EXPECT_EQ(LocalUtcOffsetSeconds(INT64_MAX), 0);
+	EXPECT_EQ(LocalUtcOffsetSeconds(INT64_MIN), 0);
+}
+
 TEST(KogInstallInfo, UtcOffsetBucket)
 {
 	EXPECT_EQ(UtcOffsetBucket(0), 0);

@@ -13,6 +13,7 @@
 #include <engine/engine.h>
 #include <engine/http.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
 #include <engine/storage.h>
 
 #include <game/kog_version.h>
@@ -244,15 +245,9 @@ void CUpdater::LoadState()
 
 void CUpdater::SaveState()
 {
-	IOHANDLE File = m_pStorage->OpenFile(STATE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	if(!File)
-	{
-		log_error("updater", "Could not save %s", STATE_FILE);
-		return;
-	}
 	const std::string Text = m_Persist.Serialize();
-	io_write(File, Text.data(), Text.size());
-	io_close(File);
+	if(!KogAtomicWrite(m_pStorage, STATE_FILE, Text.data(), Text.size()))
+		log_error("updater", "Could not save %s", STATE_FILE);
 }
 
 void CUpdater::RecordCheck(const char *pResult)
