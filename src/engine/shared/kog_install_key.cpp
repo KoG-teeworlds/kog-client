@@ -10,7 +10,7 @@ namespace KogInstallKey {
 
 namespace {
 
-constexpr size_t HEX_SIZE = SEED_SIZE * 2;
+constexpr size_t HEX_SIZE = static_cast<size_t>(SEED_SIZE) * 2;
 
 }
 
@@ -30,7 +30,7 @@ EResult LoadOrCreate(const char *pPath, uint8_t (&aSeed)[SEED_SIZE])
 	secure_random_fill(aSeed, SEED_SIZE);
 	static const char s_aDigits[] = "0123456789abcdef";
 	char aPlain[HEX_SIZE + 1];
-	for(int i = 0; i < SEED_SIZE; i++)
+	for(size_t i = 0; i < static_cast<size_t>(SEED_SIZE); i++)
 	{
 		aPlain[i * 2] = s_aDigits[aSeed[i] >> 4];
 		aPlain[i * 2 + 1] = s_aDigits[aSeed[i] & 15];
