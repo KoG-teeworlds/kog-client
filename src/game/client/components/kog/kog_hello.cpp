@@ -96,7 +96,7 @@ SMessage CKogHello::BuildInstallInfo() const
 	Env.m_Gpu = GpuClass(Graphics()->GetVendorString(), Graphics()->GetRendererString());
 	Env.m_Resolution = ResolutionBucket(Graphics()->ScreenWidth(), Graphics()->ScreenHeight());
 	Env.m_UiScale = UiScaleBucket(Graphics()->ScreenHiDPIScale());
-	Env.m_UtcOffsetHours = UtcOffsetBucket(LocalUtcOffsetSeconds(time(nullptr)));
+	Env.m_UtcOffsetHours = UtcOffsetBucket(LocalUtcOffsetSeconds(std::time(nullptr)));
 	LocaleTag(g_Config.m_ClLanguagefile, Env.m_aLocale, sizeof(Env.m_aLocale));
 	str_copy(Env.m_aBuild, KOG_CLIENT_VERSION);
 	// The allow-list: only settings that say nothing about the person. Adding one changes the hash for everybody.
