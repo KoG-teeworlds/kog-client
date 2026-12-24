@@ -2563,6 +2563,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_free_list.h
   kog_hello.cpp
   kog_hello.h
+  kog_install_info.cpp
+  kog_install_info.h
   kog_keyfile.cpp
   kog_keyfile.h
   kog_limits.h
@@ -2972,6 +2974,7 @@ if(CLIENT)
     components/menus_browser.cpp
     components/menus_demo.cpp
     components/menus_ingame.cpp
+    components/menus_kog_privacy.cpp
     components/menus_ingame_touch_controls.cpp
     components/menus_ingame_touch_controls.h
     components/menus_settings.cpp
@@ -3423,6 +3426,7 @@ if(SERVER)
     databases/connection_pool.h
     databases/mysql.cpp
     databases/sqlite.cpp
+    kog_install_signal.h
     main.cpp
     name_ban.cpp
     name_ban.h
@@ -3813,6 +3817,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
+    kog_install_info_test.cpp
     kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_keyfile_test.cpp

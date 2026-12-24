@@ -182,6 +182,9 @@ void CMenus::RenderKogAccount(CUIRect View)
 		g_Config.m_ClStreamerMode = 0; // the DDNet setting does a part of the same, it must not keep the mode on
 	}
 
+	Options.HSplitTop(8.0f, nullptr, &Options);
+	RenderKogPrivacy(&Options);
+
 	if(!Login.HasDeviceKey())
 		return;
 	// The passphrase is typed here and nowhere else, so it does not end up in the config, the console history or a log
