@@ -4,6 +4,7 @@
 #include <engine/console.h>
 #include <engine/shared/kog_attest.h>
 #include <engine/shared/kog_hello.h>
+#include <engine/shared/kog_install_info.h>
 
 #include <game/client/component.h>
 
@@ -12,6 +13,8 @@ class CKogHello : public CComponent
 {
 	static void ConKogVersion(IConsole::IResult *pResult, void *pUserData);
 	static void ConKogCaps(IConsole::IResult *pResult, void *pUserData);
+	static void ConKogShareIdReset(IConsole::IResult *pResult, void *pUserData);
+	static void ConKogShareInfoShow(IConsole::IResult *pResult, void *pUserData);
 
 	uint32_t m_Offered = 0;
 	uint32_t m_Negotiated = 0;
@@ -19,8 +22,17 @@ class CKogHello : public CComponent
 	bool m_Answered = false;
 	uint8_t m_aHelloHash[KogAttest::HASH_SIZE] = {};
 
+	KogInstallInfo::SInstallId m_ShareId;
+	bool m_HaveShareId = false;
+	bool m_InfoSent = false;
+
+	KogInstallInfo::SMessage BuildInstallInfo() const;
+	void EvaluateInstallInfo();
+	void SendInstallInfo();
+
 public:
 	int Sizeof() const override { return sizeof(*this); }
+	void OnInit() override;
 	void OnConsoleInit() override;
 	void OnStateChange(int NewState, int OldState) override;
 
@@ -37,6 +49,11 @@ public:
 	// SHA-256 of the fields of the hello sent on this connection, the attestation signs it. False: no hello was sent.
 	bool HelloHash(uint8_t (&aHash)[KogAttest::HASH_SIZE]) const;
 	bool Has(EKogCap Cap) const { return KogHello::Has(m_Negotiated, Cap); }
+
+	// The player answered the one-time question about sharing the install ID.
+	void OnShareAnswered(bool Share);
+	// Replaces the install ID (always allowed); the server sees a new install afterwards.
+	bool ResetShareId();
 };
 
 #endif

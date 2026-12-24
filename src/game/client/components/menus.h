@@ -509,6 +509,7 @@ protected:
 	void PopupCancelChangeSelectedButton();
 	void PopupConfirmTurnOffEditor();
 	void PopupConfirmOpenWiki();
+	void PopupKogShareYes();
 	void RenderPlayers(CUIRect MainView);
 	void RenderServerInfo(CUIRect MainView);
 	void RenderServerInfoMotd(CUIRect Motd);
@@ -682,6 +683,8 @@ public:
 
 	bool IsActive() const { return m_MenuActive; }
 	void SetActive(bool Active);
+	void KogAskShare();
+	void RenderKogPrivacy(CUIRect *pView);
 
 	void OnInterfacesInit(CGameClient *pClient) override;
 	void OnInit() override;

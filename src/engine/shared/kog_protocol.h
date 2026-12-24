@@ -9,7 +9,8 @@
 	X(CLIENT_LOGIN, 1, "client_login") \
 	X(NOTICES, 2, "notices") \
 	X(CLIENT_ATTEST, 4, "client_attest") \
-	X(PUZZLE, 6, "puzzle")
+	X(PUZZLE, 6, "puzzle") \
+	X(INSTALL_INFO, 9, "install_info")
 
 enum class EKogCap
 {
