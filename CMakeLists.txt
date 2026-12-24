@@ -3823,11 +3823,11 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
-    kog_install_proof_test.cpp
-    kog_install_proof_vector.h
     kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_install_info_test.cpp
+    kog_install_proof_test.cpp
+    kog_install_proof_vector.h
     kog_keyfile_test.cpp
     kog_limits_test.cpp
     kog_login_test.cpp
