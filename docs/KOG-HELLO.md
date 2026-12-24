@@ -41,6 +41,7 @@ The numbers are written once and never reused. They are the same on every client
 | 4 | `client_attest` | the same as `client_login` | the client may answer a fresh challenge with the install key (see [CLIENT-ATTEST.md](CLIENT-ATTEST.md)) |
 | 6 | `puzzle` | `cl_kog_puzzle` (on) | the client solves one small SHA-256 puzzle if the server asks while it is under pressure: one thread, at most 5 seconds, never above difficulty 24; the server only counts it for now (shadow). See `docs/protocol/connect-puzzle.md` in `kog-2.0-server` |
 | 9 | `install_info` | the install ID file could be read or created | the client may send `kog-install-info@kog.tw` (a random install ID and coarse environment buckets), only if `kog_share_install_id` is on; the first time it asks you in a popup, default no. See [KOG_INSTALL_INFO.md](KOG_INSTALL_INFO.md) |
+| 10 | `install_proof` | `kog_install_proof` (off) | the client may answer a fresh challenge with its own install key, see [INSTALL-PROOF.md](INSTALL-PROOF.md) |
 
 The list is generated from one table in `src/engine/shared/kog_protocol.h` (`KOG_CAPABILITIES`); adding a feature is
 one line there. A feature is offered only if its own settings are on.
