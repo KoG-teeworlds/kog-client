@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include <base/hash.h>
+#include <base/io.h>
 #include <base/str.h>
 
 #include <engine/server/kog_install_signal.h>
