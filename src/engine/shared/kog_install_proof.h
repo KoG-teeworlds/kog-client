@@ -82,10 +82,10 @@ class CJoin
 {
 public:
 	void Reset() { m_Answered = false; }
-	EDecision Decide(const SDecision &Decision, const SChallenge &Challenge) const;
+	[[nodiscard]] EDecision Decide(const SDecision &Decision, const SChallenge &Challenge) const;
 	// Call before signing: a failure is not retried
 	void Commit() { m_Answered = true; }
-	bool Answered() const { return m_Answered; }
+	[[nodiscard]] bool Answered() const { return m_Answered; }
 
 private:
 	bool m_Answered = false;
