@@ -1,7 +1,7 @@
 #include "kog_install_key.h"
 
 #include "kog_keyfile.h"
-#include "kog_login.h"
+#include "kog_wipe.h"
 
 #include <base/secure.h>
 #include <base/str.h>

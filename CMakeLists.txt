@@ -2604,6 +2604,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_ui_capture.h
   kog_update.cpp
   kog_update.h
+  kog_wipe.h
   linereader.cpp
   linereader.h
   localization.h

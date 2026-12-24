@@ -5,7 +5,7 @@
 #include <base/str.h>
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
-#include <engine/shared/kog_login.h>
+#include <engine/shared/kog_wipe.h>
 #include <engine/shared/packer.h>
 
 namespace KogInstallProof {
