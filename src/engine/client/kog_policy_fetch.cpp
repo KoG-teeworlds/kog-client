@@ -11,6 +11,7 @@
 #include <engine/console.h>
 #include <engine/http.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
 #include <engine/shared/kog_trust.h>
 #include <engine/storage.h>
 
@@ -194,17 +195,11 @@ void CKogPolicyFetch::Update()
 void CKogPolicyFetch::WriteFiles()
 {
 	const std::string Seq = m_pKeeper->SeqText();
-	if(IOHANDLE File = m_pStorage->OpenFile(SEQ_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE))
-	{
-		io_write(File, Seq.data(), static_cast<unsigned>(Seq.size()));
-		io_close(File);
-	}
+	if(!KogAtomicWrite(m_pStorage, SEQ_FILE, Seq.data(), Seq.size()))
+		log_error("kogpolicy", "Could not save %s", SEQ_FILE);
 	const std::string &Cache = m_pKeeper->CacheText();
-	if(IOHANDLE File = m_pStorage->OpenFile(CACHE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE))
-	{
-		io_write(File, Cache.data(), static_cast<unsigned>(Cache.size()));
-		io_close(File);
-	}
+	if(!KogAtomicWrite(m_pStorage, CACHE_FILE, Cache.data(), Cache.size()))
+		log_error("kogpolicy", "Could not save %s", CACHE_FILE);
 }
 
 KogPolicyDoc::SNotice CKogPolicyFetch::Notice() const

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <initializer_list>
 #include <iterator>
 
@@ -213,6 +214,28 @@ namespace KogInstallInfo
 		if(HiDpiScale <= 2.25f)
 			return EUiScale::P200;
 		return EUiScale::ABOVE_200;
+	}
+
+	int LocalUtcOffsetSeconds(int64_t Now)
+	{
+		const time_t Time = static_cast<time_t>(Now);
+		if(static_cast<int64_t>(Time) != Now)
+			return 0;
+		tm Local;
+		tm Utc;
+#if defined(CONF_FAMILY_WINDOWS)
+		if(localtime_s(&Local, &Time) != 0 || gmtime_s(&Utc, &Time) != 0)
+			return 0;
+#else
+		if(localtime_r(&Time, &Local) == nullptr || gmtime_r(&Time, &Utc) == nullptr)
+			return 0;
+#endif
+		Utc.tm_isdst = Local.tm_isdst;
+		const time_t LocalSeconds = mktime(&Local);
+		const time_t UtcSeconds = mktime(&Utc);
+		if(LocalSeconds == static_cast<time_t>(-1) || UtcSeconds == static_cast<time_t>(-1))
+			return 0;
+		return static_cast<int>(difftime(LocalSeconds, UtcSeconds));
 	}
 
 	int UtcOffsetBucket(int OffsetSeconds)

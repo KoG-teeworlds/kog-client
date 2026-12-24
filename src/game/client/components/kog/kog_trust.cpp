@@ -10,6 +10,7 @@
 #include <engine/client.h>
 #include <engine/client/kog_trust_pins.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
 #include <engine/shared/kog_attest.h>
 #include <engine/shared/kog_login.h>
 #include <engine/storage.h>
@@ -18,6 +19,8 @@
 
 #include <game/client/gameclient.h>
 #include <game/kog_version.h>
+
+#include <string>
 
 namespace {
 
@@ -93,14 +96,12 @@ void CKogTrust::Load()
 
 void CKogTrust::Save(const char *pFile, size_t Size)
 {
-	IOHANDLE File = Storage()->OpenFile(CACHE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	if(!File)
-		return;
 	char aTime[24];
 	str_format(aTime, sizeof(aTime), "%" PRId64 "\n", m_Fetched);
-	io_write(File, aTime, str_length(aTime));
-	io_write(File, pFile, Size);
-	io_close(File);
+	std::string Text = aTime;
+	Text.append(pFile, Size);
+	if(!KogAtomicWrite(Storage(), CACHE_FILE, Text.data(), Text.size()))
+		log_error("kogtrust", "Could not save %s", CACHE_FILE);
 }
 
 void CKogTrust::FormatAgent(char *pBuf, size_t Size) const

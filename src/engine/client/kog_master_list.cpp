@@ -9,6 +9,7 @@
 
 #include <engine/http.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
 #include <engine/storage.h>
 
 #include <game/kog_version.h>
@@ -237,12 +238,8 @@ bool CKogMasterList::Accept(const char *pBody, size_t Length, bool FromCache)
 		m_State.m_DelegationSeq = std::max(m_State.m_DelegationSeq, m_List.m_DelegationSeq);
 		m_State.m_ListSeq = std::max(m_State.m_ListSeq, m_List.m_Seq);
 		const std::string Text = KogMaster::SerializeState(KOG_CLIENT_CHANNEL, m_State);
-		IOHANDLE File = m_pStorage->OpenFile(STATE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-		if(File)
-		{
-			io_write(File, Text.data(), Text.size());
-			io_close(File);
-		}
+		if(!KogAtomicWrite(m_pStorage, STATE_FILE, Text.data(), Text.size()))
+			log_error("kogmaster", "Could not save %s", STATE_FILE);
 	}
 	log_info("kogmaster", "Accepted a list with %d servers, %d left out", (int)m_List.m_vServers.size(), m_List.m_SkippedServers);
 	return true;
@@ -250,12 +247,8 @@ bool CKogMasterList::Accept(const char *pBody, size_t Length, bool FromCache)
 
 void CKogMasterList::Save(const char *pBody, size_t Length)
 {
-	IOHANDLE File = m_pStorage->OpenFile(CACHE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	if(File)
-	{
-		io_write(File, pBody, Length);
-		io_close(File);
-	}
+	if(!KogAtomicWrite(m_pStorage, CACHE_FILE, pBody, Length))
+		log_error("kogmaster", "Could not save %s", CACHE_FILE);
 }
 
 void CKogMasterList::LoadCache()
