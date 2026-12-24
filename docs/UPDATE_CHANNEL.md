@@ -1,9 +1,9 @@
 # Update channel
 
 The client updates itself from a signed manifest. Nothing the network delivers is trusted until the signatures check.
-The updater is only compiled with `-DAUTOUPDATE=ON` (default OFF; `kog-package.yml` turns it on for all three platforms), and a Release build fails while the build's channel has placeholder keys.
+The updater is only compiled with `-DAUTOUPDATE=ON` (default OFF; `kog-package.yml` turns it on for all three platforms), and a Release build fails while the build's channel has placeholder keys or pins no trust anchor (`cmake/KogTrustAnchors.cmake`; the same check runs first in the guard job of `kog-release.yml`, so a stable tag fails before anything is built).
 
-Keys in the client today (`src/engine/client/kog_update_pubkey.h`): `canary` and `dev` have their real CI keys and update. `stable` is marked placeholder (`KOG_UPDATE_KEYS_PLACEHOLDER_STABLE 1`) and has no owner or backup key: the client still fetches the manifest, then reports "not configured" and does not update. A stable package cannot be built until that changes, unless `-DKOG_ALLOW_PLACEHOLDER_KEY=ON`.
+Keys in the client today (`src/engine/client/kog_update_pubkey.h`): `canary` and `dev` have their real CI keys and update. `stable` is marked placeholder (`KOG_UPDATE_KEYS_PLACEHOLDER_STABLE 1`) and has no owner or backup key: the client still fetches the manifest, then reports "not configured" and does not update. Stable also pins no trust anchor yet (`KOG_TRUST_ANCHORS_STABLE` in `kog_trust_pins.h`): without one the client would not check server certificates. A stable package cannot be built until both change, unless `-DKOG_ALLOW_PLACEHOLDER_KEY=ON`. To pin the production anchor: put its hex key in that array; `scripts/kog/test_trust_anchors.sh` and the release guard then pass.
 
 The check runs at start when `kog_check_updates` is 1 (default). The manifest only lists Linux and Windows clients, so on macOS nothing is offered; download the new `.dmg`.
 
