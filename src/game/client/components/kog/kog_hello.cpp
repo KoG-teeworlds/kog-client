@@ -198,6 +198,8 @@ uint32_t CKogHello::Offer() const
 	// "can": the player is asked before anything is sent
 	if(m_HaveShareId)
 		Offer |= KogHello::Bit(EKogCap::INSTALL_INFO);
+	if(g_Config.m_KogInstallProof)
+		Offer |= KogHello::Bit(EKogCap::INSTALL_PROOF);
 	if(g_Config.m_ClKogPuzzle)
 		Offer |= KogHello::Bit(EKogCap::PUZZLE);
 	return Offer;

@@ -2565,6 +2565,10 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_hello.h
   kog_install_info.cpp
   kog_install_info.h
+  kog_install_key.cpp
+  kog_install_key.h
+  kog_install_proof.cpp
+  kog_install_proof.h
   kog_keyfile.cpp
   kog_keyfile.h
   kog_limits.h
@@ -2943,6 +2947,8 @@ if(CLIENT)
     components/kog/kog_attest.h
     components/kog/kog_hello.cpp
     components/kog/kog_hello.h
+    components/kog/kog_install_proof.cpp
+    components/kog/kog_install_proof.h
     components/kog/kog_login.cpp
     components/kog/kog_login.h
     components/kog/kog_menu_quests.cpp
@@ -3817,6 +3823,8 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_failsafe_test.cpp
     kog_free_list_test.cpp
     kog_hello_test.cpp
+    kog_install_proof_test.cpp
+    kog_install_proof_vector.h
     kog_hostile_names_test.cpp
     kog_hud_test.cpp
     kog_install_info_test.cpp
@@ -4596,6 +4604,8 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp
+  src/engine/shared/kog_install_key.cpp
+  src/engine/shared/kog_install_proof.cpp
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp
