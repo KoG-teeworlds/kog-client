@@ -29,7 +29,7 @@ bool UnpackChallenge(CUnpacker *pUnpacker, SChallenge *pChallenge)
 	const int TtlMs = pUnpacker->GetInt();
 	if(pUnpacker->Error() || Revision != REVISION || pNonce == nullptr)
 		return false;
-	const size_t ServerIdSize = str_length(pServerId);
+	const size_t ServerIdSize = static_cast<size_t>(str_length(pServerId));
 	if(ServerIdSize == 0 || ServerIdSize > MAX_SERVER_ID_SIZE)
 		return false;
 	mem_copy(pChallenge->m_aNonce, pNonce, NONCE_SIZE);
@@ -40,7 +40,7 @@ bool UnpackChallenge(CUnpacker *pUnpacker, SChallenge *pChallenge)
 
 void DeriveId(const uint8_t (&aPublicKey)[KEY_SIZE], uint8_t (&aId)[ID_SIZE])
 {
-	const size_t DomainSize = str_length(ID_DOMAIN) + 1;
+	const size_t DomainSize = static_cast<size_t>(str_length(ID_DOMAIN)) + 1;
 	uint8_t aInput[32 + KEY_SIZE];
 	size_t Offset = 0;
 	AddBytes(aInput, &Offset, ID_DOMAIN, DomainSize); // with the 0 byte
@@ -51,9 +51,9 @@ void DeriveId(const uint8_t (&aPublicKey)[KEY_SIZE], uint8_t (&aId)[ID_SIZE])
 
 size_t BuildSigned(uint8_t *pOut, size_t OutSize, const char *pAddress, const char *pServerId, const uint8_t (&aNonce)[NONCE_SIZE], const uint8_t (&aId)[ID_SIZE])
 {
-	const size_t AddressSize = str_length(pAddress);
-	const size_t ServerIdSize = str_length(pServerId);
-	const size_t DomainSize = str_length(SIGN_DOMAIN) + 1;
+	const size_t AddressSize = static_cast<size_t>(str_length(pAddress));
+	const size_t ServerIdSize = static_cast<size_t>(str_length(pServerId));
+	const size_t DomainSize = static_cast<size_t>(str_length(SIGN_DOMAIN)) + 1;
 	const size_t Total = DomainSize + 1 + AddressSize + 1 + ServerIdSize + NONCE_SIZE + ID_SIZE;
 	if(AddressSize == 0 || AddressSize > MAX_ADDRESS_SIZE || ServerIdSize == 0 || ServerIdSize > MAX_SERVER_ID_SIZE || Total > OutSize)
 		return 0;

@@ -10,7 +10,7 @@
 	X(NOTICES, 2, "notices") \
 	X(CLIENT_ATTEST, 4, "client_attest") \
 	X(PUZZLE, 6, "puzzle") \
-	X(INSTALL_INFO, 9, "install_info")
+	X(INSTALL_INFO, 9, "install_info") \
 	X(INSTALL_PROOF, 10, "install_proof")
 
 enum class EKogCap
