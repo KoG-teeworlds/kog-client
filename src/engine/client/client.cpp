@@ -54,6 +54,7 @@
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_network.h>
 #include <engine/shared/kog_pacing.h>
+#include <engine/shared/kog_uri.h>
 #include <engine/shared/masterserver.h>
 #include <engine/shared/network.h>
 #include <engine/shared/packer.h>
@@ -5689,18 +5690,18 @@ int CClient::UdpConnectivity(int NetType)
 // A link can carry secrets in its query (the login's state), so the log gets the host of a web link only
 static void LinkForLog(const char *pLink, char *pBuf, size_t Size)
 {
-	const char *pHost = str_startswith(pLink, "https://");
-	if(!pHost)
-		pHost = str_startswith(pLink, "http://");
-	if(!pHost)
+	std::string Host;
+	if(KogUri::WebHostForLog(pLink, &Host))
 	{
-		str_copy(pBuf, pLink, Size);
+		str_copy(pBuf, Host.c_str(), Size);
 		return;
 	}
-	size_t Length = 0;
-	while(pHost[Length] != '\0' && pHost[Length] != '/' && pHost[Length] != '?' && pHost[Length] != '#')
-		Length++;
-	str_truncate(pBuf, Size, pHost, Length);
+	if(str_startswith_nocase(pLink, "https:") || str_startswith_nocase(pLink, "http:"))
+	{
+		str_copy(pBuf, "(invalid web link)", Size);
+		return;
+	}
+	str_copy(pBuf, pLink, Size);
 }
 
 static bool ViewLinkImpl(const char *pLink)
@@ -5726,7 +5727,7 @@ static bool ViewLinkImpl(const char *pLink)
 
 bool CClient::ViewLink(const char *pLink)
 {
-	if(!str_startswith(pLink, "https://"))
+	if(!KogUri::IsWebUrl(pLink, false))
 	{
 		char aForLog[128];
 		LinkForLog(pLink, aForLog, sizeof(aForLog));

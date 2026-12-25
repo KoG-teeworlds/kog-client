@@ -15,6 +15,7 @@
 #include <engine/shared/config.h>
 #include <engine/shared/kog_atomic_write.h>
 #include <engine/shared/kog_config_backup.h>
+#include <engine/shared/kog_uri.h>
 #include <engine/storage.h>
 
 #include <game/kog_version.h>
@@ -333,7 +334,7 @@ void CUpdater::GetUrl(char *pBuf, int BufSize, int Attempt, const char *pFile)
 {
 	const char *pBase = KOG_UPDATE_FALLBACK_URL;
 	if(Attempt == 0)
-		pBase = str_startswith(g_Config.m_KogUpdateUrl, "https://") ? g_Config.m_KogUpdateUrl : KOG_UPDATE_BASE_URL;
+		pBase = KogUri::IsWebUrl(g_Config.m_KogUpdateUrl, false) ? g_Config.m_KogUpdateUrl : KOG_UPDATE_BASE_URL;
 	str_format(pBuf, BufSize, "%s/%s/%s", pBase, Channel(), pFile);
 }
 
