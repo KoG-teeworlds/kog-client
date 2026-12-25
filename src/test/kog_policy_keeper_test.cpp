@@ -163,9 +163,55 @@ TEST(KogPolicyKeeper, AJumpAboveTheLimitIsRefusedWhenOneIsSet)
 	Keeper.LoadSeq("1\n");
 	ASSERT_TRUE(Keeper.Begin(Good().m_Now));
 	EXPECT_EQ(Answer(Keeper, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TRY_NEXT) << "8 is 7 above 1";
-	CKogPolicyKeeper Free(Config());
+	CKogPolicyKeeper::SConfig Unlimited = Config();
+	Unlimited.m_MaxSeqJump = 0;
+	CKogPolicyKeeper Free(Unlimited);
 	Free.LoadSeq("1\n");
 	EXPECT_EQ(Answer(Free, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN) << "0 is no limit";
+}
+
+TEST(KogPolicyKeeper, ALimitIsSetByDefaultAndHoldsOnAFirstInstall)
+{
+	EXPECT_EQ(CKogPolicyKeeper::SConfig().m_MaxSeqJump, 1000);
+
+	CKogPolicyKeeper::SConfig Limited = Config();
+	Limited.m_MaxSeqJump = 7;
+	CKogPolicyKeeper Refused(Limited);
+	ASSERT_TRUE(Refused.Begin(Good().m_Now));
+	EXPECT_EQ(Answer(Refused, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TRY_NEXT) << "8 is 8 above nothing held";
+	EXPECT_FALSE(Refused.HasRecord());
+	EXPECT_EQ(Refused.HighestSeq(), -1);
+
+	Limited.m_MaxSeqJump = 8;
+	CKogPolicyKeeper Taken(Limited);
+	EXPECT_EQ(Answer(Taken, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN);
+}
+
+TEST(KogPolicyKeeper, ASeqFileAboveTheBoundIsIgnored)
+{
+	CKogPolicyKeeper Keeper(Config());
+	Keeper.LoadSeq("9007199254740993\n");
+	EXPECT_EQ(Keeper.HighestSeq(), -1);
+	Keeper.LoadSeq("9007199254740992\n");
+	EXPECT_EQ(Keeper.HighestSeq(), CKogPolicyKeeper::MAX_SEQ);
+}
+
+TEST(KogPolicyKeeper, ACacheOlderThanTheHighestSeqIsNotTakenBack)
+{
+	CKogPolicyKeeper First(Config());
+	ASSERT_EQ(Answer(First, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN);
+	const std::string Cache = First.CacheText();
+
+	CKogPolicyKeeper Newer(Config());
+	Newer.LoadSeq("9\n");
+	Newer.LoadCache(Cache.c_str(), Cache.size());
+	EXPECT_FALSE(Newer.HasRecord()) << "seq 8 is older than the 9 that was taken in once";
+	EXPECT_EQ(Newer.HighestSeq(), 9);
+
+	CKogPolicyKeeper Same(Config());
+	Same.LoadSeq("8\n");
+	Same.LoadCache(Cache.c_str(), Cache.size());
+	EXPECT_TRUE(Same.HasRecord()) << "the record that the seq file counts is still read";
 }
 
 TEST(KogPolicyKeeper, TheCacheIsCheckedAtTheTimeItWasTakenInAndAnyChangeDropsIt)

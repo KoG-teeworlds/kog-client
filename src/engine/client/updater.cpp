@@ -29,6 +29,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <unistd.h>
 #endif
 
 static constexpr const char *STATE_FILE = "kog_update_state.txt";
@@ -79,7 +80,16 @@ static int64_t FreeDiskSpace(const char *pPath)
 #if !defined(CONF_FAMILY_WINDOWS)
 static bool SetExecutableBit(const char *pPath)
 {
-	const int FileDescriptor = open(pPath, O_RDWR);
+	struct SDescriptor
+	{
+		int m_Fd;
+		~SDescriptor()
+		{
+			if(m_Fd >= 0)
+				close(m_Fd);
+		}
+	} Descriptor{open(pPath, O_RDWR)};
+	const int FileDescriptor = Descriptor.m_Fd;
 	if(FileDescriptor < 0)
 	{
 		log_error("updater", "Failed to open file descriptor to set executable bit of '%s'", pPath);

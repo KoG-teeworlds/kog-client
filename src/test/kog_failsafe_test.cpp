@@ -49,6 +49,21 @@ std::vector<SChange> Changes()
 }
 }
 
+TEST(KogFailsafe, ParseRefusesPathsAndVersionsThatAreNotOurs)
+{
+	const SState State = SState::Parse(
+		"applied=+../../x\napplied=~data/../x.png\napplied=-/etc/passwd\napplied=+data/sub/../a.png\napplied=+a/b\napplied=+C:x\napplied=?DDNet\napplied=+.hidden\n"
+		"applied=~DDNet\napplied=+data/new.png\napplied=-data/old.png\n"
+		"last_started=../../x\npending=1.2\n");
+	EXPECT_EQ(State.m_Applied, (std::vector<std::string>{"~DDNet", "+data/new.png", "-data/old.png"}));
+	EXPECT_TRUE(State.m_LastStartedVersion.empty());
+	EXPECT_TRUE(State.m_PendingVersion.empty());
+
+	const SState Good = SState::Parse("last_started=1.2.3\npending=0.1.0-canary.5\n");
+	EXPECT_EQ(Good.m_LastStartedVersion, "1.2.3");
+	EXPECT_EQ(Good.m_PendingVersion, "0.1.0-canary.5");
+}
+
 TEST(KogFailsafe, StateRoundTrip)
 {
 	SState State;
