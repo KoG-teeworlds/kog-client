@@ -68,6 +68,7 @@
 #define KOG_HOME_URL "https://kog.tw/"
 #define KOG_WEBSITE_URL "https://client.kog.tw/"
 #define KOG_REPOSITORY_URL "https://github.com/KoG-teeworlds/kog-client"
+#define KOG_ISSUES_URL KOG_REPOSITORY_URL "/issues"
 #define KOG_UPSTREAM_TCLIENT_URL "https://github.com/TaterClient/TClient"
 
 #define KOG_UPDATE_BASE_URL "https://client.kog.tw"

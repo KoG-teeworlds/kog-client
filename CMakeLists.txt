@@ -2565,6 +2565,10 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_attest.cpp
   kog_attest.h
   kog_community.h
+  kog_config_backup.cpp
+  kog_config_backup.h
+  kog_crash_text.cpp
+  kog_crash_text.h
   kog_ddnet_import.cpp
   kog_ddnet_import.h
   kog_failsafe.cpp
@@ -3829,6 +3833,8 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_build_test.cpp
     kog_channel_test.cpp
     kog_community_test.cpp
+    kog_config_backup_test.cpp
+    kog_crash_text_test.cpp
     kog_ddnet_files_test.cpp
     kog_draw_test.cpp
     kog_failsafe_test.cpp
@@ -4613,6 +4619,8 @@ endif()
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
   src/engine/shared/kog_atomic_write.cpp
+  src/engine/shared/kog_config_backup.cpp
+  src/engine/shared/kog_crash_text.cpp
   src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp
@@ -4626,6 +4634,8 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_policy_json.cpp
   src/engine/shared/kog_policy_keeper.cpp
   src/engine/shared/kog_update.cpp
+  src/test/kog_config_backup_test.cpp
+  src/test/kog_crash_text_test.cpp
   src/test/kog_ddnet_files_test.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp

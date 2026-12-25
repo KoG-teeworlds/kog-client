@@ -26,6 +26,8 @@ The defaults in the table are those of a new player. A player who takes over the
 on a first start, or `kog_import_ddnet`; see `docs/DDNET-FILES.md`) brings the values they had there, for example
 `br_indicate_finished` or `tc_custom_communities_url`.
 
+When the client stops on an error, a dialog shows it and where to report it (the issues page of this repository). Nothing is sent automatically. The assert log in the `dumps` folder of the config directory is the last log lines before the error (at most 64), the same lines the console shows: they can name the server you were on, player names and file paths. Windows builds also write a crash log that lists program code and library paths, which can contain your user name. Read these files before you post them; post only what you are comfortable with.
+
 Not present: telemetry, analytics, advertising and crash uploads. `kog_telemetry` is off and not implemented yet. `kog_hello` (off in stable) sends the client version, its channel and the numbers of the KoG features it supports, only to servers listed for the KoG community, see [KOG-HELLO.md](KOG-HELLO.md). If `cl_kog_auto_login` is on (it is by default, and only matters once you logged in with KoG and have a device key) and the server agrees to it, the client answers its login challenge with the id of this device and a signature that is only good for that server, once per join; nothing is sent to other servers, see [LOGIN.md](LOGIN.md).
 
 ## Update check in detail

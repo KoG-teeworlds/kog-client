@@ -110,7 +110,7 @@ class CUpdater : public IUpdater
 
 	void LoadState();
 	void SaveState();
-	void RecordCheck(const char *pResult);
+	void RecordCheck(KogUpdate::ECheckResult Result);
 	void BackupConfig();
 	void EnsureInstallId();
 
