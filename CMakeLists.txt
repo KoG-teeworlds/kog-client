@@ -3868,6 +3868,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_style_test.cpp
     kog_themes_test.cpp
     kog_trust_test.cpp
+    kog_update_notes_vector.h
     kog_update_test.cpp
     kog_user_agent_test.cpp
     linereader_test.cpp

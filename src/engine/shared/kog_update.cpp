@@ -511,6 +511,12 @@ bool IsPlainNotes(const char *pText)
 	return true;
 }
 
+// The parser decodes \u0000 into the string; the checks below read it as a C string and would stop there
+static bool IsTextString(const json_value *pValue)
+{
+	return pValue->type == json_string && pValue->u.string.length == static_cast<unsigned>(str_length(pValue->u.string.ptr));
+}
+
 static bool GetString(const json_value *pObject, const char *pName, std::string *pOut, size_t MaxLength)
 {
 	const json_value *pValue = json_object_get(pObject, pName);
@@ -645,7 +651,7 @@ static bool ParseOptionalFields(const json_value *pRoot, SManifest *pOut, char *
 	const json_value *pNotes = json_object_get(pRoot, "notes_url");
 	if(pNotes->type != json_none)
 	{
-		if(pNotes->type != json_string || !IsAllowedNotesUrl(pNotes->u.string.ptr))
+		if(!IsTextString(pNotes) || !IsAllowedNotesUrl(pNotes->u.string.ptr))
 		{
 			SetError(pError, ErrorSize, "notes_url is forbidden");
 			return false;
@@ -655,7 +661,7 @@ static bool ParseOptionalFields(const json_value *pRoot, SManifest *pOut, char *
 	const json_value *pNotesText = json_object_get(pRoot, "notes");
 	if(pNotesText->type != json_none)
 	{
-		if(pNotesText->type != json_string || !IsPlainNotes(pNotesText->u.string.ptr))
+		if(!IsTextString(pNotesText) || !IsPlainNotes(pNotesText->u.string.ptr))
 		{
 			SetError(pError, ErrorSize, "notes is not plain text within the limits");
 			return false;
@@ -673,7 +679,7 @@ static bool ParseOptionalFields(const json_value *pRoot, SManifest *pOut, char *
 		for(unsigned int i = 0; i < pChanges->u.array.length; i++)
 		{
 			const json_value *pChange = pChanges->u.array.values[i];
-			if(pChange->type != json_string || !IsPlainText(pChange->u.string.ptr, MAX_CHANGE_LENGTH))
+			if(!IsTextString(pChange) || !IsPlainText(pChange->u.string.ptr, MAX_CHANGE_LENGTH))
 			{
 				SetError(pError, ErrorSize, "a change is not plain text of at most 120 characters");
 				return false;
