@@ -88,6 +88,15 @@ TEST(KogNotices, ACountdownLastsUntilItEnds)
 	EXPECT_TRUE(Toasts.Empty());
 }
 
+TEST(KogNotices, AHugeCountdownIsCappedWhereItIsShown)
+{
+	CToasts Toasts;
+	ASSERT_TRUE(Toasts.Show(Toast(EKind::MAINTENANCE, "maintenance", "restart", 2147483647), 0.0f));
+	const SToast &Shown = Toasts.All().front();
+	EXPECT_EQ(Shown.SecondsLeft(0.0f), MAX_COUNTDOWN_SECONDS);
+	EXPECT_EQ(Shown.SecondsLeft(0.0f), (int)Shown.m_Duration);
+}
+
 TEST(KogNotices, ToastsAreShortAndACountdownIsBounded)
 {
 	EXPECT_EQ(DurationOf(EKind::ACHIEVEMENT, 0), TOAST_SECONDS);

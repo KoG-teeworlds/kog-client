@@ -401,7 +401,12 @@ void CKogLogin::StartLogout()
 	const bool WasLocked = m_KeyState == EKeyState::LOCKED;
 	str_copy(m_aRevokeId, Key.m_aId);
 	KogLogin::Wipe(&Key, sizeof(Key));
-	KogKeyStore::Remove(Storage());
+	if(!KogKeyStore::Remove(Storage()))
+	{
+		m_aRevokeId[0] = '\0';
+		Fail(Localize("The device key could not be removed, so you are still logged in on this device. Close other programs using the key file and try again."));
+		return;
+	}
 	m_KeyState = EKeyState::NONE;
 	WipeUnlocked();
 	g_Config.m_ClKogAccountName[0] = '\0';
@@ -781,7 +786,8 @@ void CKogLogin::StepDevice()
 	}
 	json_value *pJson = m_pRequest->ResultJson();
 	const json_value *pId = pJson ? json_object_get(pJson, "id") : nullptr;
-	const bool Valid = pId && pId->type == json_string && pId->u.string.ptr[0] != '\0' && (size_t)str_length(pId->u.string.ptr) < sizeof(m_PendingKey.m_aId);
+	uint8_t aUuid[KogLogin::UUID_SIZE];
+	const bool Valid = pId && pId->type == json_string && (size_t)str_length(pId->u.string.ptr) < sizeof(m_PendingKey.m_aId) && KogLogin::ParseUuid(pId->u.string.ptr, aUuid);
 	if(Valid)
 		str_copy(m_PendingKey.m_aId, pId->u.string.ptr);
 	if(pJson)
@@ -797,7 +803,10 @@ void CKogLogin::StepDevice()
 	KogLogin::Wipe(aBlob, sizeof(aBlob));
 	if(!Stored)
 	{
-		Fail(Localize("Could not write the device key file."));
+		// The account already lists this device: take it off again while the token is still held
+		str_copy(m_aRevokeId, m_PendingKey.m_aId);
+		m_Purpose = EPurpose::ROLLBACK;
+		BeginRevoke();
 		return;
 	}
 	m_KeyState = EKeyState::PLAIN;
@@ -834,6 +843,13 @@ void CKogLogin::StepRevoke()
 	const int Status = m_pRequest->StatusCode();
 	const bool Reached = m_pRequest->State() == EHttpState::DONE;
 	ReleaseRequest();
+	if(m_Purpose == EPurpose::ROLLBACK)
+	{
+		const bool Removed = Reached && (Status == 200 || Status == 204 || Status == 404);
+		m_Purpose = EPurpose::LOGIN;
+		Fail(Removed ? Localize("Could not write the device key file.") : Localize("Could not write the device key file, and the new device could not be removed from your account again. Remove it on kog.tw."));
+		return;
+	}
 	if(Reached && (Status == 200 || Status == 204))
 		Succeed(Localize("Logged out. The device is removed from your account."));
 	else if(Reached && Status == 404)

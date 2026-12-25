@@ -96,7 +96,7 @@ struct SToast
 
 	// maintenance and tournament: the countdown the server started, counted here
 	bool HasCountdown() const { return (m_Kind == EKind::MAINTENANCE || m_Kind == EKind::TOURNAMENT) && m_Value > 0; }
-	int SecondsLeft(float Now) const { return std::max(0, (int)(m_Value - (Now - m_Start) + 0.999f)); }
+	int SecondsLeft(float Now) const { return std::max(0, (int)(std::min(m_Value, MAX_COUNTDOWN_SECONDS) - (Now - m_Start) + 0.999f)); }
 	bool HasProgress() const { return m_Kind == EKind::QUEST_PROGRESS && m_Limit > 0; }
 };
 
