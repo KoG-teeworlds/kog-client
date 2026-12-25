@@ -122,7 +122,7 @@ The result is one `KogUpdate::ECheckResult` (kept in `kog_update_state.txt` as i
 
 The previous version stays beside the new one (`.kogprev`), replaced atomically. A start marker is written on launch and
 removed when the start screen is reached; after 2 starts that did not reach it, the client restores the previous version and
-remembers the bad one. Settings are never replaced; a config backup is made when the version changes: every file of `src/engine/shared/config_domains.h` (a new domain is backed up without further work), written under a temporary name and renamed when whole, as `<file>.kog-<version>.bak`. The newest 3 copies of each file stay. `kog_backup_all_config 0` goes back to the two files `settings_ddnet.cfg` and `settings_tclient.cfg` and keeps every copy. A failed write is logged.
+remembers the bad one. The state file lists the changes of the last update as `applied=` entries; only a `+`, `~` or `-` marker with a path under `data/` or the client executable (`CLIENT_EXECUTABLE` of `kog_failsafe.h`, the name the updater writes) is read back, so a changed state file cannot make a rollback touch any other file. Settings are never replaced; a config backup is made when the version changes: every file of `src/engine/shared/config_domains.h` (a new domain is backed up without further work), written under a temporary name and renamed when whole, as `<file>.kog-<version>.bak`. The newest 3 copies of each file stay. `kog_backup_all_config 0` goes back to the two files `settings_ddnet.cfg` and `settings_tclient.cfg` and keeps every copy. A failed write is logged.
 
 ## Threat model
 

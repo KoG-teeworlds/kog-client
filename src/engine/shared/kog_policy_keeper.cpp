@@ -7,7 +7,7 @@
 void CKogPolicyKeeper::LoadSeq(const char *pText)
 {
 	long long Seq = -1;
-	if(pText != nullptr && sscanf(pText, "%lld", &Seq) == 1 && Seq >= 0)
+	if(pText != nullptr && sscanf(pText, "%lld", &Seq) == 1 && Seq >= 0 && Seq <= MAX_SEQ)
 		m_HighestSeq = std::max<int64_t>(m_HighestSeq, Seq);
 }
 
@@ -31,7 +31,7 @@ bool CKogPolicyKeeper::TakeFirstFetchDue(int64_t Now)
 
 bool CKogPolicyKeeper::WantsFetchFor(int64_t Seq) const
 {
-	return Seq > m_HighestSeq && Seq <= (int64_t(1) << 53);
+	return Seq > m_HighestSeq && Seq <= MAX_SEQ;
 }
 
 bool CKogPolicyKeeper::Begin(int64_t Now)
@@ -72,7 +72,8 @@ CKogPolicyKeeper::ETaken CKogPolicyKeeper::Accept(const char *pBody, size_t Leng
 	for(const SRoot &Root : m_Config.m_vRoots)
 	{
 		KogPolicyDoc::SRecord Record;
-		const int64_t LastSeq = FromCache ? -1 : m_HighestSeq;
+		// a cached record may be the one held (same seq), never an older one
+		const int64_t LastSeq = FromCache ? std::max<int64_t>(m_HighestSeq - 1, -1) : m_HighestSeq;
 		// The newest published build is the version of the signed update manifest, which the client does not read here: the caps that need it
 		// are checked by the servers. An empty string means unknown.
 		const KogPolicyDoc::EVerdict Verdict = KogPolicyDoc::Verify(pBody, Length, Root.m_aKey, Now, LastSeq, "", &Record);
@@ -83,6 +84,8 @@ CKogPolicyKeeper::ETaken CKogPolicyKeeper::Accept(const char *pBody, size_t Leng
 		}
 		if(Verdict != KogPolicyDoc::EVerdict::OK || Record.m_Policy.m_Channel != m_Config.m_Channel)
 			continue;
+		if(Record.m_Policy.m_Seq > MAX_SEQ)
+			return ETaken::NO;
 		if(!FromCache && m_Config.m_MaxSeqJump > 0 && m_HighestSeq >= 0 && Record.m_Policy.m_Seq - m_HighestSeq > m_Config.m_MaxSeqJump)
 			return ETaken::NO;
 		m_Record = Record;

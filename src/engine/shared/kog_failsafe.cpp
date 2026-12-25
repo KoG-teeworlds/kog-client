@@ -1,6 +1,6 @@
 #include "kog_failsafe.h"
 
-#include <base/str.h>
+#include "kog_update.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -28,6 +28,23 @@ std::string SState::Serialize() const
 	return Text;
 }
 
+static bool IsKnownVersion(const std::string &Version)
+{
+	SVersion Parsed;
+	return ParseVersion(Version.c_str(), &Parsed);
+}
+
+// The path of an applied change: a file of the data folder, or the executable; nothing else is ever changed by an update
+static bool IsAppliedPath(const std::string &Path)
+{
+	return Path == CLIENT_EXECUTABLE || IsAllowedPath(Path.c_str());
+}
+
+static bool IsAppliedEntry(const std::string &Entry)
+{
+	return Entry.size() > 1 && (Entry[0] == '+' || Entry[0] == '~' || Entry[0] == '-') && IsAppliedPath(Entry.substr(1));
+}
+
 SState SState::Parse(const char *pText)
 {
 	SState State;
@@ -52,14 +69,20 @@ SState SState::Parse(const char *pText)
 				State.m_Sequences[Channel] = strtoll(Value.c_str(), nullptr, 10);
 		}
 		else if(Key == "pending")
-			State.m_PendingVersion = Value;
+		{
+			if(IsKnownVersion(Value))
+				State.m_PendingVersion = Value;
+		}
 		else if(Key == "last_started")
-			State.m_LastStartedVersion = Value;
+		{
+			if(IsKnownVersion(Value))
+				State.m_LastStartedVersion = Value;
+		}
 		else if(Key == "start_failures")
 			State.m_StartFailures = std::max(0, std::min(1000, atoi(Value.c_str())));
 		else if(Key == "bad" && State.m_BadVersions.size() < MAX_BAD_VERSIONS)
 			State.m_BadVersions.push_back(Value);
-		else if(Key == "applied" && State.m_Applied.size() < MAX_APPLIED && Value.size() > 1)
+		else if(Key == "applied" && State.m_Applied.size() < MAX_APPLIED && IsAppliedEntry(Value))
 			State.m_Applied.push_back(Value);
 		else if(Key == "last_check")
 			State.m_LastCheck = strtoll(Value.c_str(), nullptr, 10);

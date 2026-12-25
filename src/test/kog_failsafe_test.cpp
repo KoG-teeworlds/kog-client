@@ -9,6 +9,8 @@
 
 using namespace KogUpdate;
 
+#define EXE CLIENT_EXECUTABLE
+
 namespace
 {
 class CFakeFiles : public IFileOps
@@ -32,21 +34,44 @@ public:
 CFakeFiles Installed()
 {
 	CFakeFiles Files;
-	Files.m_Files = {{"DDNet", "client 1"}, {"data/a.png", "a1"}, {"data/old.png", "old"}};
+	Files.m_Files = {{EXE, "client 1"}, {"data/a.png", "a1"}, {"data/old.png", "old"}};
 	return Files;
 }
 
 void Download(CFakeFiles *pFiles)
 {
-	pFiles->m_Files["update/DDNet"] = "client 2";
+	pFiles->m_Files["update/" EXE] = "client 2";
 	pFiles->m_Files["update/data/a.png"] = "a2";
 	pFiles->m_Files["update/data/new.png"] = "new";
 }
 
 std::vector<SChange> Changes()
 {
-	return {{"DDNet", "update/DDNet", false}, {"data/a.png", "update/data/a.png", false}, {"data/new.png", "update/data/new.png", false}, {"data/old.png", "", true}};
+	return {{EXE, "update/" EXE, false}, {"data/a.png", "update/data/a.png", false}, {"data/new.png", "update/data/new.png", false}, {"data/old.png", "", true}};
 }
+}
+
+TEST(KogFailsafe, OnlyTheFilesAnUpdateChangesAreAppliedEntries)
+{
+	const SState State = SState::Parse(
+		"applied=-kog_policy_seq.txt\napplied=~kog_policy.json\napplied=+settings_ddnet.cfg\napplied=~kog_update_state.txt\napplied=+" EXE ".kogprev\napplied=-" EXE "x\napplied=*" EXE "\n"
+		"applied=+" EXE "\napplied=~" EXE "\napplied=-" EXE "\napplied=-data/old.png\n");
+	EXPECT_EQ(State.m_Applied, (std::vector<std::string>{"+" EXE, "~" EXE, "-" EXE, "-data/old.png"}));
+}
+
+TEST(KogFailsafe, ParseRefusesPathsAndVersionsThatAreNotOurs)
+{
+	const SState State = SState::Parse(
+		"applied=+../../x\napplied=~data/../x.png\napplied=-/etc/passwd\napplied=+data/sub/../a.png\napplied=+a/b\napplied=+C:x\napplied=?" EXE "\napplied=+.hidden\n"
+		"applied=~" EXE "\napplied=+data/new.png\napplied=-data/old.png\n"
+		"last_started=../../x\npending=1.2\n");
+	EXPECT_EQ(State.m_Applied, (std::vector<std::string>{"~" EXE, "+data/new.png", "-data/old.png"}));
+	EXPECT_TRUE(State.m_LastStartedVersion.empty());
+	EXPECT_TRUE(State.m_PendingVersion.empty());
+
+	const SState Good = SState::Parse("last_started=1.2.3\npending=0.1.0-canary.5\n");
+	EXPECT_EQ(Good.m_LastStartedVersion, "1.2.3");
+	EXPECT_EQ(Good.m_PendingVersion, "0.1.0-canary.5");
 }
 
 TEST(KogFailsafe, StateRoundTrip)
@@ -58,7 +83,7 @@ TEST(KogFailsafe, StateRoundTrip)
 	State.m_LastStartedVersion = "1.2.2";
 	State.m_StartFailures = 1;
 	State.MarkBad("canary", "1.3.0-canary.4");
-	State.m_Applied = {"~DDNet", "+data/new.png", "-data/old.png"};
+	State.m_Applied = {"~" EXE, "+data/new.png", "-data/old.png"};
 	State.m_LastCheck = 1234;
 	State.m_LastResult = "up to date";
 	const SState Parsed = SState::Parse(State.Serialize().c_str());
@@ -93,22 +118,22 @@ TEST(KogFailsafe, ApplyKeepsThePreviousFiles)
 	Download(&Files);
 	SState State;
 	ASSERT_TRUE(ApplyUpdate(Files, &State, Changes(), "0.2.0"));
-	EXPECT_EQ(Files.m_Files["DDNet"], "client 2");
+	EXPECT_EQ(Files.m_Files[EXE], "client 2");
 	EXPECT_EQ(Files.m_Files["data/a.png"], "a2");
 	EXPECT_EQ(Files.m_Files["data/new.png"], "new");
 	EXPECT_FALSE(Files.Exists("data/old.png"));
-	EXPECT_EQ(Files.m_Files["DDNet.kogprev"], "client 1");
+	EXPECT_EQ(Files.m_Files[EXE ".kogprev"], "client 1");
 	EXPECT_EQ(Files.m_Files["data/a.png.kogprev"], "a1");
 	EXPECT_EQ(Files.m_Files["data/old.png.kogprev"], "old");
 	EXPECT_FALSE(Files.Exists("data/new.png.kogprev"));
-	EXPECT_FALSE(Files.Exists("update/DDNet"));
+	EXPECT_FALSE(Files.Exists("update/" EXE));
 	EXPECT_EQ(State.m_PendingVersion, "0.2.0");
 	EXPECT_EQ(State.m_Applied.size(), 4u);
 
-	Files.m_Files["update/DDNet"] = "client 3";
+	Files.m_Files["update/" EXE] = "client 3";
 	Files.m_Files["update/data/a.png"] = "a3";
-	ASSERT_TRUE(ApplyUpdate(Files, &State, {{"DDNet", "update/DDNet", false}, {"data/a.png", "update/data/a.png", false}}, "0.3.0"));
-	EXPECT_EQ(Files.m_Files["DDNet.kogprev"], "client 2");
+	ASSERT_TRUE(ApplyUpdate(Files, &State, {{EXE, "update/" EXE, false}, {"data/a.png", "update/data/a.png", false}}, "0.3.0"));
+	EXPECT_EQ(Files.m_Files[EXE ".kogprev"], "client 2");
 	EXPECT_EQ(Files.m_Files["data/a.png.kogprev"], "a2");
 	EXPECT_FALSE(Files.Exists("data/old.png.kogprev"));
 }
@@ -123,7 +148,7 @@ TEST(KogFailsafe, AFailureHalfwayRestoresEverything)
 	State.m_Applied = {"~data/a.png"};
 	Files.m_Files["data/a.png.kogprev"] = "a0";
 	EXPECT_FALSE(ApplyUpdate(Files, &State, Changes(), "0.2.0"));
-	EXPECT_EQ(Files.m_Files["DDNet"], "client 1");
+	EXPECT_EQ(Files.m_Files[EXE], "client 1");
 	EXPECT_EQ(Files.m_Files["data/a.png"], "a1");
 	EXPECT_EQ(Files.m_Files["data/old.png"], "old");
 	EXPECT_FALSE(Files.Exists("data/new.png"));
@@ -132,10 +157,10 @@ TEST(KogFailsafe, AFailureHalfwayRestoresEverything)
 
 	CFakeFiles Locked = Installed();
 	Download(&Locked);
-	Locked.m_FailRename.insert("DDNet.kogprev");
+	Locked.m_FailRename.insert(EXE ".kogprev");
 	SState Fresh;
 	EXPECT_FALSE(ApplyUpdate(Locked, &Fresh, Changes(), "0.2.0"));
-	EXPECT_EQ(Locked.m_Files["DDNet"], "client 1");
+	EXPECT_EQ(Locked.m_Files[EXE], "client 1");
 	EXPECT_TRUE(Fresh.m_PendingVersion.empty());
 }
 
@@ -159,11 +184,11 @@ TEST(KogFailsafe, ACrashingBuildIsRolledBack)
 	ASSERT_EQ(Launch("0.2.0"), ELaunchAction::ROLLBACK);
 	RollbackUpdate(Files, &State, "stable");
 
-	EXPECT_EQ(Files.m_Files["DDNet"], "client 1");
+	EXPECT_EQ(Files.m_Files[EXE], "client 1");
 	EXPECT_EQ(Files.m_Files["data/a.png"], "a1");
 	EXPECT_EQ(Files.m_Files["data/old.png"], "old");
 	EXPECT_FALSE(Files.Exists("data/new.png"));
-	EXPECT_FALSE(Files.Exists("DDNet.kogprev"));
+	EXPECT_FALSE(Files.Exists(EXE ".kogprev"));
 	EXPECT_TRUE(State.IsBad("stable", "0.2.0"));
 	EXPECT_TRUE(State.m_PendingVersion.empty());
 	EXPECT_TRUE(State.m_Applied.empty());
@@ -198,7 +223,7 @@ TEST(KogFailsafe, GoodAndFlakyBuildsAreLeftAlone)
 	EXPECT_EQ(OnLaunch(&State, false, "0.2.0"), ELaunchAction::CONTINUE);
 	OnStartupComplete(&State, "0.2.0");
 	EXPECT_TRUE(State.m_PendingVersion.empty());
-	EXPECT_EQ(Files.m_Files["DDNet.kogprev"], "client 1");
+	EXPECT_EQ(Files.m_Files[EXE ".kogprev"], "client 1");
 
 	for(int i = 0; i < 5; i++)
 		EXPECT_EQ(OnLaunch(&State, true, "0.2.0"), ELaunchAction::CONTINUE);
