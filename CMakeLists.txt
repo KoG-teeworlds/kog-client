@@ -1069,9 +1069,16 @@ if(KOG_MASTER_DEV_ROOT)
   set_source_files_properties(src/engine/client/kog_master_list.cpp PROPERTIES COMPILE_DEFINITIONS "KOG_MASTER_DEV_ROOT=\"${KOG_MASTER_DEV_ROOT}\"")
 endif()
 string(TOUPPER "${KOG_CHANNEL}" KOG_CHANNEL_UPPER)
+include(cmake/KogTrustAnchors.cmake)
 file(STRINGS src/engine/client/kog_update_pubkey.h KOG_PUBKEY_PLACEHOLDER_LINE REGEX "^#define KOG_UPDATE_KEYS_PLACEHOLDER_${KOG_CHANNEL_UPPER} 1")
 if(KOG_PUBKEY_PLACEHOLDER_LINE AND AUTOUPDATE AND NOT DEV AND NOT KOG_ALLOW_PLACEHOLDER_KEY AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
   message(FATAL_ERROR "The ${KOG_CHANNEL} update keys are still the placeholder: merge the key pull request from infra-github (stable also needs scripts/kog/gen_signing_key.sh), or pass -DKOG_ALLOW_PLACEHOLDER_KEY=ON")
+endif()
+if(AUTOUPDATE AND NOT DEV AND NOT KOG_ALLOW_PLACEHOLDER_KEY AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+  kog_trust_anchor_problem(${CMAKE_CURRENT_SOURCE_DIR}/src/engine/client/kog_trust_pins.h ${KOG_CHANNEL} KOG_TRUST_ANCHOR_PROBLEM)
+  if(KOG_TRUST_ANCHOR_PROBLEM)
+    message(FATAL_ERROR "${KOG_TRUST_ANCHOR_PROBLEM}: pin the anchor in src/engine/client/kog_trust_pins.h, or pass -DKOG_ALLOW_PLACEHOLDER_KEY=ON")
+  endif()
 endif()
 
 ########################################################################
@@ -2553,9 +2560,15 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   jsonwriter.cpp
   jsonwriter.h
   kernel.cpp
+  kog_atomic_write.cpp
+  kog_atomic_write.h
   kog_attest.cpp
   kog_attest.h
   kog_community.h
+  kog_config_backup.cpp
+  kog_config_backup.h
+  kog_crash_text.cpp
+  kog_crash_text.h
   kog_ddnet_import.cpp
   kog_ddnet_import.h
   kog_failsafe.cpp
@@ -2563,6 +2576,12 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_free_list.h
   kog_hello.cpp
   kog_hello.h
+  kog_install_info.cpp
+  kog_install_info.h
+  kog_install_key.cpp
+  kog_install_key.h
+  kog_install_proof.cpp
+  kog_install_proof.h
   kog_keyfile.cpp
   kog_keyfile.h
   kog_limits.h
@@ -2582,6 +2601,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_policy.h
   kog_policy_doc.cpp
   kog_policy_doc.h
+  kog_policy_json.cpp
+  kog_policy_json.h
   kog_policy_keeper.cpp
   kog_policy_keeper.h
   kog_protocol.h
@@ -2596,6 +2617,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_ui_capture.h
   kog_update.cpp
   kog_update.h
+  kog_wipe.h
   linereader.cpp
   linereader.h
   localization.h
@@ -2676,6 +2698,8 @@ set_src(GAME_SHARED GLOB src/game
   collision.h
   gamecore.cpp
   gamecore.h
+  kog_build.cpp
+  kog_build.h
   kog_channel.h
   kog_version.h
   layers.cpp
@@ -2937,10 +2961,14 @@ if(CLIENT)
     components/kog/kog_attest.h
     components/kog/kog_hello.cpp
     components/kog/kog_hello.h
+    components/kog/kog_install_proof.cpp
+    components/kog/kog_install_proof.h
     components/kog/kog_login.cpp
     components/kog/kog_login.h
     components/kog/kog_menu_quests.cpp
     components/kog/kog_menu_start.cpp
+    components/kog/kog_network.cpp
+    components/kog/kog_network.h
     components/kog/kog_notices.cpp
     components/kog/kog_notices.h
     components/kog/kog_puzzle.cpp
@@ -2968,6 +2996,7 @@ if(CLIENT)
     components/menus_ingame.cpp
     components/menus_ingame_touch_controls.cpp
     components/menus_ingame_touch_controls.h
+    components/menus_kog_privacy.cpp
     components/menus_settings.cpp
     components/menus_settings_appearance.cpp
     components/menus_settings_assets.cpp
@@ -3417,6 +3446,7 @@ if(SERVER)
     databases/connection_pool.h
     databases/mysql.cpp
     databases/sqlite.cpp
+    kog_install_signal.h
     main.cpp
     name_ban.cpp
     name_ban.h
@@ -3750,7 +3780,7 @@ add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/src/generated/checksum.cpp
 ########################################################################
 
 if(KOG_FUZZ)
-  set(KOG_FUZZ_TARGETS json kog_login kog_master kog_text kog_trust kog_update kog_wire net_packet packer snapshot)
+  set(KOG_FUZZ_TARGETS demo json kog_login kog_master kog_policy kog_text kog_trust kog_update kog_wire map net_packet packer snapshot)
   add_custom_target(kog_fuzz)
   foreach(fuzz_target ${KOG_FUZZ_TARGETS})
     set(fuzz_name fuzz_${fuzz_target})
@@ -3786,6 +3816,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     csv_test.cpp
     datafile_test.cpp
     dbg_test.cpp
+    demo_test.cpp
     editor_test.cpp
     fs_test.cpp
     gameworld_test.cpp
@@ -3796,10 +3827,14 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jobs_test.cpp
     json_test.cpp
     jsonwriter_test.cpp
+    kog_atomic_write_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
+    kog_build_test.cpp
     kog_channel_test.cpp
     kog_community_test.cpp
+    kog_config_backup_test.cpp
+    kog_crash_text_test.cpp
     kog_ddnet_files_test.cpp
     kog_draw_test.cpp
     kog_failsafe_test.cpp
@@ -3807,6 +3842,9 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_hello_test.cpp
     kog_hostile_names_test.cpp
     kog_hud_test.cpp
+    kog_install_info_test.cpp
+    kog_install_proof_test.cpp
+    kog_install_proof_vector.h
     kog_keyfile_test.cpp
     kog_limits_test.cpp
     kog_login_test.cpp
@@ -3819,6 +3857,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_notices_test.cpp
     kog_pacing_test.cpp
     kog_policy_doc_test.cpp
+    kog_policy_json_test.cpp
     kog_policy_keeper_test.cpp
     kog_policy_signing_vector.h
     kog_policy_test.cpp
@@ -3829,6 +3868,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_style_test.cpp
     kog_themes_test.cpp
     kog_trust_test.cpp
+    kog_update_notes_vector.h
     kog_update_test.cpp
     kog_user_agent_test.cpp
     linereader_test.cpp
@@ -4579,16 +4619,24 @@ endif()
 # with clang-tidy). Files of upstream keep the warnings of the repository.
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
+  src/engine/shared/kog_atomic_write.cpp
+  src/engine/shared/kog_config_backup.cpp
+  src/engine/shared/kog_crash_text.cpp
   src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp
+  src/engine/shared/kog_install_key.cpp
+  src/engine/shared/kog_install_proof.cpp
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp
   src/engine/shared/kog_policy.cpp
   src/engine/shared/kog_policy_doc.cpp
+  src/engine/shared/kog_policy_json.cpp
   src/engine/shared/kog_policy_keeper.cpp
   src/engine/shared/kog_update.cpp
+  src/test/kog_config_backup_test.cpp
+  src/test/kog_crash_text_test.cpp
   src/test/kog_ddnet_files_test.cpp
   src/test/kog_free_list_test.cpp
   src/test/kog_pacing_test.cpp

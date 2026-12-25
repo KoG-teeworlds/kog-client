@@ -11,6 +11,9 @@
 #define KOG_CLIENT_VERSION "0.1.0"
 #endif
 
+// The short form a player reads and pastes into a report, as a literal so that log and crash texts can concatenate it
+#define KOG_VERSION_DISPLAY "KoG " KOG_CLIENT_VERSION
+
 #ifndef KOG_CLIENT_CHANNEL
 #define KOG_CLIENT_CHANNEL "stable"
 #endif
@@ -58,12 +61,14 @@
 #define KOG_MASTER_HOST "master.kog.tw"
 #endif
 
-#define KOG_BASED_ON_TCLIENT "10.9.0"
-#define KOG_BASED_ON_DDNET "20.1"
+// The upstream versions are the constants of version.h, never typed a second time (docs/VERSIONS.md)
+#define KOG_BASED_ON_TCLIENT TCLIENT_VERSION
+#define KOG_BASED_ON_DDNET GAME_RELEASE_VERSION
 
 #define KOG_HOME_URL "https://kog.tw/"
 #define KOG_WEBSITE_URL "https://client.kog.tw/"
 #define KOG_REPOSITORY_URL "https://github.com/KoG-teeworlds/kog-client"
+#define KOG_ISSUES_URL KOG_REPOSITORY_URL "/issues"
 #define KOG_UPSTREAM_TCLIENT_URL "https://github.com/TaterClient/TClient"
 
 #define KOG_UPDATE_BASE_URL "https://client.kog.tw"

@@ -13,6 +13,8 @@
 #include <engine/engine.h>
 #include <engine/http.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
+#include <engine/shared/kog_config_backup.h>
 #include <engine/storage.h>
 
 #include <game/kog_version.h>
@@ -31,7 +33,6 @@
 
 static constexpr const char *STATE_FILE = "kog_update_state.txt";
 static constexpr const char *MARKER_FILE = "kog_start_marker";
-static constexpr const char *CONFIG_FILES[] = {"settings_ddnet.cfg", "settings_tclient.cfg"};
 
 class CUpdaterFetchTask : public IHttpRequest::IProgressCallback
 {
@@ -244,21 +245,15 @@ void CUpdater::LoadState()
 
 void CUpdater::SaveState()
 {
-	IOHANDLE File = m_pStorage->OpenFile(STATE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	if(!File)
-	{
-		log_error("updater", "Could not save %s", STATE_FILE);
-		return;
-	}
 	const std::string Text = m_Persist.Serialize();
-	io_write(File, Text.data(), Text.size());
-	io_close(File);
+	if(!KogAtomicWrite(m_pStorage, STATE_FILE, Text.data(), Text.size()))
+		log_error("updater", "Could not save %s", STATE_FILE);
 }
 
-void CUpdater::RecordCheck(const char *pResult)
+void CUpdater::RecordCheck(KogUpdate::ECheckResult Result)
 {
 	m_Persist.m_LastCheck = time_timestamp();
-	m_Persist.m_LastResult = pResult;
+	m_Persist.m_LastResult = KogUpdate::CheckResultKey(Result);
 	SaveState();
 }
 
@@ -286,22 +281,11 @@ void CUpdater::EnsureInstallId()
 
 void CUpdater::BackupConfig()
 {
-	for(const char *pFile : CONFIG_FILES)
-	{
-		char aBackup[IO_MAX_PATH_LENGTH];
-		str_format(aBackup, sizeof(aBackup), "%s.kog-%s.bak", pFile, m_Persist.m_LastStartedVersion.c_str());
-		void *pData;
-		unsigned Length;
-		if(m_pStorage->FileExists(aBackup, IStorage::TYPE_SAVE) || !m_pStorage->ReadFile(pFile, IStorage::TYPE_SAVE, &pData, &Length))
-			continue;
-		IOHANDLE File = m_pStorage->OpenFile(aBackup, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-		if(File)
-		{
-			io_write(File, pData, Length);
-			io_close(File);
-		}
-		free(pData);
-	}
+	const KogConfigBackup::SOutcome Outcome = KogConfigBackup::Run(m_pStorage, m_Persist.m_LastStartedVersion.c_str(), g_Config.m_KogBackupAllConfig != 0);
+	if(Outcome.m_Failed > 0)
+		log_error("updater", "Could not back up %d config file(s) before the version change", Outcome.m_Failed);
+	if(Outcome.m_Pruned > 0)
+		log_info("updater", "Removed %d old config backup(s)", Outcome.m_Pruned);
 }
 
 void CUpdater::OnLaunch()
@@ -386,7 +370,7 @@ bool CUpdater::Verify(const SFetch &Fetch, bool Quiet, SChecked *pOut)
 	if(pKeys == nullptr)
 	{
 		log_info("updater", "This build has no update keys for the %s channel, updates are disabled", pChannel);
-		RecordCheck("not configured");
+		RecordCheck(KogUpdate::ECheckResult::NOT_CONFIGURED);
 		return false;
 	}
 	unsigned char *pManifest;
@@ -404,14 +388,14 @@ bool CUpdater::Verify(const SFetch &Fetch, bool Quiet, SChecked *pOut)
 	if(Signatures != KogUpdate::ESignatureResult::OK)
 	{
 		log_error("updater", "The update manifest is not signed as required (%d)", (int)Signatures);
-		RecordCheck(Signatures == KogUpdate::ESignatureResult::MISSING_OWNER ? "not fully signed" : "invalid signature");
+		RecordCheck(Signatures == KogUpdate::ESignatureResult::MISSING_OWNER ? KogUpdate::ECheckResult::NOT_FULLY_SIGNED : KogUpdate::ECheckResult::BAD_SIGNATURE);
 		return false;
 	}
 	char aError[256];
 	if(!KogUpdate::ParseManifest(reinterpret_cast<const char *>(pManifest), ManifestSize, PLAT_NAME, &pOut->m_Manifest, aError, sizeof(aError)))
 	{
 		log_error("updater", "Invalid update manifest: %s", aError);
-		RecordCheck("invalid manifest");
+		RecordCheck(KogUpdate::ECheckResult::BAD_MANIFEST);
 		return false;
 	}
 
@@ -450,7 +434,7 @@ bool CUpdater::Verify(const SFetch &Fetch, bool Quiet, SChecked *pOut)
 	if(pProblem)
 	{
 		log_error("updater", "%s", pProblem);
-		RecordCheck("invalid manifest");
+		RecordCheck(KogUpdate::ManifestProblem(pOut->m_Verdict));
 		return false;
 	}
 	if(pOut->m_Manifest.m_Sequence > m_Persist.Sequence(pChannel))
@@ -466,7 +450,7 @@ void CUpdater::SetInfo(const SChecked &Checked)
 	const bool Apply = Checked.m_Verdict == KogUpdate::EVerdict::APPLY;
 	if(!Apply && Checked.m_Verdict != KogUpdate::EVerdict::NEEDS_CONFIRMATION)
 	{
-		RecordCheck("up to date");
+		RecordCheck(KogUpdate::ECheckResult::UP_TO_DATE);
 		return;
 	}
 	const KogUpdate::SManifest &Manifest = Checked.m_Manifest;
@@ -482,7 +466,7 @@ void CUpdater::SetInfo(const SChecked &Checked)
 	m_HasInfo = true;
 	if(Apply)
 		str_copy(m_aLatestVersion, Manifest.m_Version.c_str());
-	RecordCheck(Apply ? "update available" : "other channel");
+	RecordCheck(Apply ? KogUpdate::ECheckResult::UPDATE_AVAILABLE : KogUpdate::ECheckResult::OTHER_CHANNEL);
 }
 
 bool CUpdater::GetUpdateInfo(SUpdateInfo *pInfo)
@@ -512,7 +496,7 @@ void CUpdater::UpdateCheck()
 		log_info("updater", "No connection to the update server");
 		m_aLatestVersion[0] = '\0';
 		m_HasInfo = false;
-		RecordCheck("no connection");
+		RecordCheck(KogUpdate::ECheckResult::NO_CONNECTION);
 	}
 	else if(Verify(m_CheckFetch, true, &Checked))
 	{
@@ -750,7 +734,7 @@ void CUpdater::CommitUpdate()
 	m_SwitchConfirmed = false;
 	m_aLatestVersion[0] = '\0';
 	m_HasInfo = false;
-	RecordCheck("installed");
+	RecordCheck(KogUpdate::ECheckResult::INSTALLED);
 
 	if(m_pClient->State() == IClient::STATE_ONLINE || m_pClient->EditorHasUnsavedData())
 		SetCurrentState(NEED_RESTART);

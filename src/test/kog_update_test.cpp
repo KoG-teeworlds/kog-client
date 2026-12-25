@@ -2,14 +2,19 @@
 #include <base/str.h>
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
+#include <engine/shared/json.h>
 #include <engine/shared/kog_update.h>
+
+#include "kog_update_notes_vector.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace KogUpdate;
@@ -744,4 +749,170 @@ TEST(KogUpdate, ScriptFixture)
 	char aError[256] = "";
 	ASSERT_TRUE(ParseManifest(Manifest.data(), Manifest.size(), "linux-x86_64", &Parsed, aError, sizeof(aError))) << aError;
 	EXPECT_EQ(Decide(Parsed, Input("stable", "0.1.0", 3)), EVerdict::APPLY);
+}
+
+TEST(KogUpdate, EveryCheckResultHasItsOwnKeyThatReadsBack)
+{
+	std::set<std::string> Keys;
+	for(int i = 1; i < static_cast<int>(ECheckResult::NUM_RESULTS); i++)
+	{
+		const ECheckResult Result = static_cast<ECheckResult>(i);
+		const char *pKey = CheckResultKey(Result);
+		EXPECT_NE(pKey[0], '\0') << i;
+		EXPECT_TRUE(Keys.insert(pKey).second) << pKey;
+		EXPECT_EQ(ParseCheckResult(pKey), Result) << pKey;
+	}
+	EXPECT_EQ(ParseCheckResult(""), ECheckResult::NONE);
+	EXPECT_EQ(ParseCheckResult("something else"), ECheckResult::NONE);
+}
+
+TEST(KogUpdate, TheKeysOfBeforeStillRead)
+{
+	EXPECT_EQ(ParseCheckResult("up to date"), ECheckResult::UP_TO_DATE);
+	EXPECT_EQ(ParseCheckResult("no connection"), ECheckResult::NO_CONNECTION);
+	EXPECT_EQ(ParseCheckResult("invalid manifest"), ECheckResult::BAD_MANIFEST);
+	EXPECT_EQ(ParseCheckResult("update available"), ECheckResult::UPDATE_AVAILABLE);
+	EXPECT_EQ(ParseCheckResult("installed"), ECheckResult::INSTALLED);
+}
+
+TEST(KogUpdate, EachRefusedManifestHasItsOwnResult)
+{
+	const std::pair<EVerdict, ECheckResult> aRefused[] = {
+		{EVerdict::EXPIRED, ECheckResult::MANIFEST_EXPIRED},
+		{EVerdict::NOT_YET_VALID, ECheckResult::MANIFEST_NOT_YET_VALID},
+		{EVerdict::ROLLBACK, ECheckResult::MANIFEST_ROLLBACK},
+		{EVerdict::WRONG_CHANNEL, ECheckResult::MANIFEST_WRONG_CHANNEL},
+		{EVerdict::BAD_VERSION, ECheckResult::MANIFEST_BAD_VERSION},
+	};
+	std::set<ECheckResult> Seen;
+	for(const auto &[Verdict, Result] : aRefused)
+	{
+		EXPECT_EQ(ManifestProblem(Verdict), Result);
+		EXPECT_TRUE(Seen.insert(Result).second);
+	}
+	for(EVerdict Verdict : {EVerdict::APPLY, EVerdict::UP_TO_DATE, EVerdict::HALTED, EVerdict::NOT_IN_ROLLOUT, EVerdict::KNOWN_BAD, EVerdict::NEEDS_CONFIRMATION})
+		EXPECT_EQ(ManifestProblem(Verdict), ECheckResult::NONE);
+}
+
+TEST(KogUpdate, AWrongClockEndsInTheClockResults)
+{
+	SManifest Manifest;
+	SManifestOptions Options;
+	ASSERT_TRUE(Parse(TestManifest(Options), &Manifest));
+	SDecideInput Late = Input("stable", "0.1.0");
+	Late.m_Now = Manifest.m_Expires + 1;
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Late)), ECheckResult::MANIFEST_EXPIRED);
+	SDecideInput Early = Input("stable", "0.1.0");
+	Early.m_Now = Manifest.m_Issued - CLOCK_SKEW_SECONDS - 1;
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Early)), ECheckResult::MANIFEST_NOT_YET_VALID);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("canary", "0.1.0"))), ECheckResult::MANIFEST_WRONG_CHANNEL);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("stable", "junk"))), ECheckResult::MANIFEST_BAD_VERSION);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("stable", "0.1.0", Manifest.m_Sequence + 1))), ECheckResult::MANIFEST_ROLLBACK);
+}
+
+namespace
+{
+std::string JsonEscape(const char *pText, size_t Length)
+{
+	std::string Out;
+	for(size_t i = 0; i < Length; i++)
+	{
+		const unsigned char c = pText[i];
+		if(c == '"' || c == '\\')
+		{
+			Out += '\\';
+			Out += static_cast<char>(c);
+		}
+		else if(c < 0x20)
+		{
+			char aEscape[8];
+			str_format(aEscape, sizeof(aEscape), "\\u%04x", c);
+			Out += aEscape;
+		}
+		else
+			Out += static_cast<char>(c);
+	}
+	return Out;
+}
+
+bool ParsesWith(const std::string &Field, const std::string &Value)
+{
+	SManifest Manifest;
+	SManifestOptions Options;
+	Options.m_Extra = ",\"" + Field + "\":" + Value;
+	return Parse(TestManifest(Options), &Manifest);
+}
+
+bool NotesAccepted(const std::string &Notes)
+{
+	return ParsesWith("notes", "\"" + JsonEscape(Notes.data(), Notes.size()) + "\"");
+}
+
+bool ChangeAccepted(const std::string &Change)
+{
+	return ParsesWith("changes", "[\"" + JsonEscape(Change.data(), Change.size()) + "\"]");
+}
+
+std::string Repeat(const char *pUnit, int Count)
+{
+	std::string Out;
+	for(int i = 0; i < Count; i++)
+		Out += pUnit;
+	return Out;
+}
+}
+
+// The same file make_manifest.py is tested with (scripts/kog/test_make_manifest.py): a producer and this verifier must agree on every case
+TEST(KogUpdate, NotesMatchProducerVector)
+{
+	json_value *pRoot = JsonParse(KOG_UPDATE_NOTES_VECTOR, str_length(KOG_UPDATE_NOTES_VECTOR));
+	ASSERT_TRUE(pRoot != nullptr);
+	const json_value *pLimits = json_object_get(pRoot, "limits");
+	EXPECT_EQ(json_object_get(pLimits, "max_bytes")->u.integer, (int64_t)MAX_NOTES_BYTES);
+	EXPECT_EQ(json_object_get(pLimits, "max_lines")->u.integer, MAX_NOTES_LINES);
+	EXPECT_EQ(json_object_get(pLimits, "max_line")->u.integer, (int64_t)MAX_NOTES_LINE_LENGTH);
+	const json_value *pCases = json_object_get(pRoot, "cases");
+	ASSERT_EQ(pCases->type, json_array);
+	EXPECT_GE(pCases->u.array.length, 10u);
+	for(unsigned int i = 0; i < pCases->u.array.length; i++)
+	{
+		const json_value *pCase = pCases->u.array.values[i];
+		const json_value *pNotes = json_object_get(pCase, "notes");
+		const std::string Notes(pNotes->u.string.ptr, pNotes->u.string.length);
+		const bool Valid = json_object_get(pCase, "valid")->u.boolean != 0;
+		EXPECT_EQ(NotesAccepted(Notes), Valid) << "kog_update.cpp and make_manifest.py disagree on: " << json_object_get(pCase, "name")->u.string.ptr;
+	}
+	json_value_free(pRoot);
+}
+
+TEST(KogUpdate, TextLimitsCountBytes)
+{
+	EXPECT_TRUE(NotesAccepted(Repeat("\xc3\xa4", 100)));
+	EXPECT_FALSE(NotesAccepted(Repeat("\xc3\xa4", 101)));
+	EXPECT_TRUE(ChangeAccepted(Repeat("\xc3\xa4", 60)));
+	EXPECT_FALSE(ChangeAccepted(Repeat("\xc3\xa4", 61)));
+	EXPECT_TRUE(ChangeAccepted(Repeat("\xe6\x97\xa5", 40)));
+	EXPECT_FALSE(ChangeAccepted(Repeat("\xe6\x97\xa5", 70)));
+	EXPECT_FALSE(ChangeAccepted("a <b> change"));
+	EXPECT_FALSE(ChangeAccepted("a > change"));
+	EXPECT_FALSE(ChangeAccepted("a \xe2\x80\xae change"));
+	EXPECT_FALSE(ChangeAccepted(std::string("a\0b", 3)));
+	EXPECT_FALSE(ChangeAccepted("a\xff"
+				    "b"));
+	EXPECT_TRUE(ChangeAccepted("Faster start"));
+}
+
+TEST(KogUpdate, NotesUrlHosts)
+{
+	EXPECT_TRUE(ParsesWith("notes_url", "\"https://client.kog.tw/notes/0.2.0\""));
+	EXPECT_TRUE(ParsesWith("notes_url", "\"https://github.com/KoG-teeworlds/kog-client/releases/tag/v0.2.0\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://evil.example/notes\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://github.com/other-org/repo\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"http://client.kog.tw/notes\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/a/../b\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/a b\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/a@b\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/a#b\""));
+	EXPECT_FALSE(ParsesWith("notes_url", "\"https://client.kog.tw/" + std::string(400, 'a') + "\""));
 }

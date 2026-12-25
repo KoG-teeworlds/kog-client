@@ -152,6 +152,7 @@ void CGameClient::OnConsoleInit()
 					      &m_KogLogin, // KoG
 					      &m_KogTrust, // KoG
 					      &m_KogAttest, // KoG
+					      &m_KogInstallProof, // KoG
 					      &m_KogPuzzle, // KoG
 					      &m_Players,
 					      &m_MovingTilesBackground, // TClient
@@ -191,7 +192,8 @@ void CGameClient::OnConsoleInit()
 					      &m_KeyBinder,
 					      &m_GameConsole,
 					      &m_MenuBackground,
-					      &m_KogStreamer}); // KoG, last: draws over everything
+					      &m_KogStreamer, // KoG, draws over everything
+					      &m_KogNetwork}); // KoG, reads the answers of the services, draws nothing itself
 #if defined(KOG_UI_CAPTURE)
 	m_vpAll.push_back(&m_KogUiCapture); // the CI picture job, after everything
 #endif

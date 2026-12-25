@@ -23,6 +23,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check the trust anchors
+        run: cmake -DKOG_CHANNEL=stable -P cmake/KogTrustAnchors.cmake
       - name: Check the source
         run: |
           [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag" >&2; exit 1; }

@@ -4,10 +4,10 @@ Our workflows are the `kog-*.yml` files. The upstream T-Client/DDNet workflows s
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `kog-build.yml` | pull request, push to `main` | The client only, on Ubuntu 22.04 (older glibc for the release binary), macOS and Windows: debug and release builds, unit tests that do not need the server, packaged artifacts (kept 14 days) |
+| `kog-build.yml` | pull request, push to `main` | The client only, on Ubuntu 22.04 (older glibc for the release binary), macOS and Windows: debug and release builds, unit tests that do not need the server, the release chain checks against the built verifier (Linux), packaged artifacts (kept 14 days) |
 | `kog-codeql.yml` | pull request, push to `main`, manual | CodeQL for C++ and Python |
 | `kog-spelling.yml` | pull request, push to `main` | typos |
-| `kog-checks.yml` | pull request, push to `main` | Release chain checks: manifest, signing, verifier |
+| `kog-checks.yml` | pull request, push to `main` | Release chain checks: manifest and signing (the C++ verifier half runs in `kog-build.yml`) |
 | `kog-release.yml` | push of a `v*` tag by a repository admin | Builds release files and a draft manifest. It never signs: signing runs in the protected `release-signing` environment of `kog-client-updates` |
 
 How the release workflows are used, and what is not in place yet: [docs/RELEASING.md](../docs/RELEASING.md).

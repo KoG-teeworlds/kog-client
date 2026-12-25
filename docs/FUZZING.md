@@ -35,11 +35,12 @@ ordinary action (join a given map, watch a demo). **C** = needs a file placed by
 | 11 | Map download: name, size, chunks, SHA256 and CRC, the HTTP map host | `engine/client/client.cpp` (`MapChange`, `MapData`), `engine/http.cpp` | A | break-it test (name, endless download, size) |
 | 12 | Skin and asset downloads by name, PNG decode | `game/client/components/skins.cpp`, `engine/gfx/image_loader.cpp`, `graphics_threaded.cpp` | A | planned (PNG decode), path test |
 | 13 | Master list (signed), trust list (signed), update manifest and signatures | `kog_master.cpp`, `kog_master_list.cpp`, `kog_trust.cpp`, `kog_update.cpp` | A | targets `kog_master`, `kog_update`, `kog_trust`; all have unit tests with vectors |
+| 13b | The signed client policy: the strict reader, a whole document, a payload signed with throwaway keys (record fields and caps) | `engine/shared/kog_policy_json.cpp`, `kog_policy_doc.cpp` | A | target `kog_policy` (seeds from the protocol vector), `kog_policy_json_test`, `kog_policy_doc_test` |
 | 14 | DDNet info and community JSON, server browser HTTP lists | `engine/shared/json.cpp`, `client.cpp`, `serverbrowser_http.cpp` | A | target `json` |
 | 15 | Login HTTP answers and the local loopback callback request | `kog_login.cpp` (`ParseCallback`, `ClassifyRegisterAnswer`, `Base64UrlDecode`, `UrlDecode`) | A (callback: any local page) | target `kog_login` |
 | 16 | Updater: manifest paths, hashes, file sizes, rename, rollback and failsafe state | `engine/client/updater.cpp`, `kog_update.cpp`, `kog_failsafe.cpp` | A | updater tests (bad signature, downgrade, path, size) |
-| 17 | Map file: datafile header, item and data tables, tile layers, images, envelopes, sounds (Ogg/Opus) | `engine/shared/datafile.cpp`, `map.cpp`, `game/mapitems.*`, `game/client/components/maplayers.cpp`, `engine/client/sound.cpp` | B | planned (shared), `datafile_test` |
-| 18 | Demo file: header, chunks, snapshot and message replay, timeline markers | `engine/shared/demo.cpp` | B | planned |
+| 17 | Map file: datafile header, item and data tables, tile layers, images, envelopes, sounds (Ogg/Opus) | `engine/shared/datafile.cpp`, `map.cpp`, `game/mapitems.*`, `game/client/components/maplayers.cpp`, `engine/client/sound.cpp` | B | target `map` (shared), `datafile_test` |
+| 18 | Demo file: header, chunks, snapshot and message replay, timeline markers | `engine/shared/demo.cpp` | B | target `demo` |
 | 19 | Ghost files | `engine/client/ghost.cpp` | C | planned |
 | 20 | Config and console: command line parsing, `exec`, config import, rcon commands | `engine/shared/console.cpp`, `config.cpp`, `linereader.cpp` | B | planned (`console_parse`) |
 | 21 | Key file and keystore (device key, passphrase wrap) | `kog_keyfile.cpp`, `engine/client/kog_keystore.cpp`, `kog_login.cpp` (`DecodeKey`) | C | `DecodeKey` in target `kog_login`; the key file is planned; `kog_keyfile_test` |

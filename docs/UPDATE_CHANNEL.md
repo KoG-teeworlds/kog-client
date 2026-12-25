@@ -1,9 +1,9 @@
 # Update channel
 
 The client updates itself from a signed manifest. Nothing the network delivers is trusted until the signatures check.
-The updater is only compiled with `-DAUTOUPDATE=ON` (default OFF; `kog-package.yml` turns it on for all three platforms), and a Release build fails while the build's channel has placeholder keys.
+The updater is only compiled with `-DAUTOUPDATE=ON` (default OFF; `kog-package.yml` turns it on for all three platforms), and a Release build fails while the build's channel has placeholder keys or pins no trust anchor (`cmake/KogTrustAnchors.cmake`; the same check runs first in the guard job of `kog-release.yml`, so a stable tag fails before anything is built).
 
-Keys in the client today (`src/engine/client/kog_update_pubkey.h`): `canary` and `dev` have their real CI keys and update. `stable` is marked placeholder (`KOG_UPDATE_KEYS_PLACEHOLDER_STABLE 1`) and has no owner or backup key: the client still fetches the manifest, then reports "not configured" and does not update. A stable package cannot be built until that changes, unless `-DKOG_ALLOW_PLACEHOLDER_KEY=ON`.
+Keys in the client today (`src/engine/client/kog_update_pubkey.h`): `canary` and `dev` have their real CI keys and update. `stable` is marked placeholder (`KOG_UPDATE_KEYS_PLACEHOLDER_STABLE 1`) and has no owner or backup key: the client still fetches the manifest, then reports "not configured" and does not update. Stable also pins no trust anchor yet (`KOG_TRUST_ANCHORS_STABLE` in `kog_trust_pins.h`): without one the client would not check server certificates. A stable package cannot be built until both change, unless `-DKOG_ALLOW_PLACEHOLDER_KEY=ON`. To pin the production anchor: put its hex key in that array; `scripts/kog/test_trust_anchors.sh` and the release guard then pass.
 
 The check runs at start when `kog_check_updates` is 1 (default). The manifest only lists Linux and Windows clients, so on macOS nothing is offered; download the new `.dmg`.
 
@@ -116,11 +116,13 @@ The manifest is fetched from `https://client.kog.tw/<channel>/update.json`, then
 name than the primary because GitHub redirects `github.io` to the custom domain. Trust never depends on the host: both signatures are verified.
 Offline or unreachable is quiet. The settings show the last check and its result.
 
+The result is one `KogUpdate::ECheckResult` (kept in `kog_update_state.txt` as its key, shown as a translated sentence). A manifest that is refused says why: expired or dated in the future (both tell the player to check the clock), older than one already seen, for another channel, or with versions that cannot be compared. To add a result: a case in `ECheckResult`, a row in `CHECK_RESULT_KEYS` (`kog_update.cpp`), a sentence in `CheckResultText` (`menus_settings_ddnet.cpp`) and a line in `data/tclient/languages/german.txt`; the test `EveryCheckResultHasItsOwnKeyThatReadsBack` fails until the key exists.
+
 ### Fail-safe
 
 The previous version stays beside the new one (`.kogprev`), replaced atomically. A start marker is written on launch and
 removed when the start screen is reached; after 2 starts that did not reach it, the client restores the previous version and
-remembers the bad one. Settings are never replaced; a config backup is made when the version changes.
+remembers the bad one. Settings are never replaced; a config backup is made when the version changes: every file of `src/engine/shared/config_domains.h` (a new domain is backed up without further work), written under a temporary name and renamed when whole, as `<file>.kog-<version>.bak`. The newest 3 copies of each file stay. `kog_backup_all_config 0` goes back to the two files `settings_ddnet.cfg` and `settings_tclient.cfg` and keeps every copy. A failed write is logged.
 
 ## Threat model
 

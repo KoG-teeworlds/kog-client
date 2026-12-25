@@ -226,6 +226,9 @@ void CKogLogin::Reset()
 	m_Listener.Stop();
 	m_Listener.WipeCode();
 	KogLogin::Wipe(m_aVerifier, sizeof(m_aVerifier));
+	m_aLoginStart[0] = '\0';
+	m_aWords[0] = '\0';
+	m_aAnnounceNote[0] = '\0';
 	KogLogin::Wipe(m_aAccessToken, sizeof(m_aAccessToken));
 	KogLogin::Wipe(&m_PendingKey, sizeof(m_PendingKey));
 }
@@ -273,7 +276,7 @@ void CKogLogin::ReleaseRequest()
 	m_pRequest = nullptr;
 }
 
-void CKogLogin::Request(std::shared_ptr<IHttpRequest> pRequest, bool Secret)
+void CKogLogin::Request(std::shared_ptr<IHttpRequest> pRequest, bool Secret, CTimeout Timeout)
 {
 	if(Secret)
 	{
@@ -284,7 +287,7 @@ void CKogLogin::Request(std::shared_ptr<IHttpRequest> pRequest, bool Secret)
 	pRequest->LogProgress(HTTPLOG::NONE);
 	pRequest->FailOnErrorStatus(false);
 	pRequest->MaxResponseSize(256 * 1024);
-	pRequest->Timeout(CTimeout{5000, 20000, 0, 0});
+	pRequest->Timeout(Timeout);
 	m_pRequest = pRequest;
 	Http()->Run(pRequest);
 }
@@ -435,6 +438,9 @@ void CKogLogin::OnRender()
 	case EStep::DISCOVERY:
 		StepDiscovery();
 		break;
+	case EStep::ANNOUNCE:
+		StepAnnounce();
+		break;
 	case EStep::BROWSER:
 	{
 		const KogLogin::CLoopbackListener::EState State = m_Listener.Poll();
@@ -512,27 +518,90 @@ void CKogLogin::StepDiscovery()
 
 void CKogLogin::BeginBrowser()
 {
-	char aState[KogLogin::STATE_LENGTH + 1];
-	char aChallenge[KogLogin::CHALLENGE_LENGTH + 1];
 	KogLogin::MakeVerifier(m_aVerifier);
-	KogLogin::MakeState(aState);
-	KogLogin::CodeChallenge(m_aVerifier, aChallenge);
+	KogLogin::MakeState(m_aState);
+	KogLogin::CodeChallenge(m_aVerifier, m_aChallenge);
+	m_aLoginStart[0] = '\0';
+	m_aWords[0] = '\0';
+	m_aAnnounceNote[0] = '\0';
 	if(m_Purpose == EPurpose::REVOKE)
 		str_copy(m_aDeviceName, "KoG Client");
 
-	if(!m_Listener.Start(aState, BROWSER_TIMEOUT_MS))
+	if(m_Purpose == EPurpose::LOGIN && g_Config.m_ClKogLoginAnnounce)
+		BeginAnnounce();
+	else
+		OpenBrowser();
+}
+
+// Tells the account server that a login starts, so that its page can show the same two words as this client. If that does not work
+// the login goes on as it always did (an older website, a switch that is off, no answer) and the page says it was not announced.
+void CKogLogin::BeginAnnounce()
+{
+	char aBody[1024], aBase[256], aUrl[300];
+	if(!BaseUrl(aBase, sizeof(aBase)) || !KogLogin::BuildAnnounceBody(aBody, sizeof(aBody), m_aChallenge, m_aDeviceName))
+	{
+		OpenBrowser();
+		return;
+	}
+	str_format(aUrl, sizeof(aUrl), "%s/api/client/login/start", aBase);
+	std::shared_ptr<IHttpRequest> pRequest = CreateHttpRequest(aUrl);
+	pRequest->PostJson(aBody);
+	str_copy(m_aMessage, Localize("Starting the login…"));
+	m_Step = EStep::ANNOUNCE;
+	Request(pRequest, false, CTimeout{3000, 6000, 0, 0});
+}
+
+void CKogLogin::StepAnnounce()
+{
+	if(!m_pRequest->Done())
+		return;
+	KogLogin::SAnnounce Announce;
+	const char *pBody = nullptr;
+	size_t Length = 0;
+	if(m_pRequest->State() == EHttpState::DONE)
+	{
+		unsigned char *pData = nullptr;
+		m_pRequest->Result(&pData, &Length);
+		pBody = reinterpret_cast<const char *>(pData);
+	}
+	const KogLogin::EAnnounceOutcome Outcome = m_pRequest->State() == EHttpState::DONE ? KogLogin::ReadAnnounce(m_pRequest->StatusCode(), pBody, Length, &Announce) : KogLogin::EAnnounceOutcome::OTHER;
+	ReleaseRequest();
+	if(Outcome == KogLogin::EAnnounceOutcome::ANNOUNCED)
+	{
+		str_copy(m_aLoginStart, Announce.m_aId);
+		str_copy(m_aWords, Announce.m_aWords);
+	}
+	else
+	{
+		// the login goes on without; only a refusal or a rate limit says so, with the reference of the catalog
+		const EReason Reason = Outcome == KogLogin::EAnnounceOutcome::REFUSED ? EReason::LoginRequestUnusable : Outcome == KogLogin::EAnnounceOutcome::RATE_LIMITED ? EReason::LimitRateLimited : EReason::UnknownValue;
+		const SReasonInfo *pInfo = ReasonInfo(Reason);
+		if(pInfo != nullptr)
+			str_format(m_aAnnounceNote, sizeof(m_aAnnounceNote), "%s (%s)", Localize("The login was not announced."), pInfo->m_pReference);
+	}
+	OpenBrowser();
+}
+
+void CKogLogin::OpenBrowser()
+{
+	if(!m_Listener.Start(m_aState, BROWSER_TIMEOUT_MS))
 	{
 		Fail(Localize("Could not open a local port for the login. A firewall may be blocking it."));
 		return;
 	}
 	m_Listener.RedirectUri(m_aRedirectUri, sizeof(m_aRedirectUri));
 	char aUrl[2048];
-	if(!KogLogin::BuildAuthorizeUrl(aUrl, sizeof(aUrl), m_aAuthorizeEndpoint, m_aRedirectUri, aState, aChallenge, m_aDeviceName) || !Client()->ViewLink(aUrl))
+	if(!KogLogin::BuildAuthorizeUrl(aUrl, sizeof(aUrl), m_aAuthorizeEndpoint, m_aRedirectUri, m_aState, m_aChallenge, m_aDeviceName, m_aLoginStart) || !Client()->ViewLink(aUrl))
 	{
 		Fail(Localize("Could not open the browser."));
 		return;
 	}
-	str_copy(m_aMessage, Localize("Finish the login in your browser. This waits for 3 minutes."));
+	if(m_aWords[0] != '\0')
+		str_format(m_aMessage, sizeof(m_aMessage), "%s %s: %s. %s", Localize("Finish the login in your browser."), Localize("It should show the same two words"), m_aWords, Localize("This waits for 3 minutes."));
+	else if(m_aAnnounceNote[0] != '\0')
+		str_format(m_aMessage, sizeof(m_aMessage), "%s %s", Localize("Finish the login in your browser. This waits for 3 minutes."), m_aAnnounceNote);
+	else
+		str_copy(m_aMessage, Localize("Finish the login in your browser. This waits for 3 minutes."));
 	m_Step = EStep::BROWSER;
 }
 
@@ -551,6 +620,8 @@ void CKogLogin::BeginToken(const char *pCode)
 	KogLogin::Wipe(aBody, sizeof(aBody));
 	KogLogin::Wipe(aCode, sizeof(aCode));
 	KogLogin::Wipe(aVerifier, sizeof(aVerifier));
+	m_aWords[0] = '\0';
+	m_aLoginStart[0] = '\0';
 	KogLogin::Wipe(m_aVerifier, sizeof(m_aVerifier));
 	str_copy(m_aMessage, Localize("Checking the login…"));
 	m_Step = EStep::TOKEN_EXCHANGE;

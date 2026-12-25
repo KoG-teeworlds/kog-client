@@ -97,6 +97,32 @@ enum class EVerdict
 	NEEDS_CONFIRMATION,
 };
 
+// What the last update check ended in. The key is what the state file keeps and the update box maps to a sentence.
+enum class ECheckResult
+{
+	NONE,
+	NOT_CONFIGURED,
+	NOT_FULLY_SIGNED,
+	BAD_SIGNATURE,
+	BAD_MANIFEST,
+	MANIFEST_EXPIRED,
+	MANIFEST_NOT_YET_VALID,
+	MANIFEST_ROLLBACK,
+	MANIFEST_WRONG_CHANNEL,
+	MANIFEST_BAD_VERSION,
+	UP_TO_DATE,
+	UPDATE_AVAILABLE,
+	OTHER_CHANNEL,
+	NO_CONNECTION,
+	INSTALLED,
+	NUM_RESULTS,
+};
+
+const char *CheckResultKey(ECheckResult Result);
+ECheckResult ParseCheckResult(const char *pKey);
+// The verdicts that mean the manifest was refused, NONE for the others
+ECheckResult ManifestProblem(EVerdict Verdict);
+
 enum class ESignatureResult
 {
 	OK,

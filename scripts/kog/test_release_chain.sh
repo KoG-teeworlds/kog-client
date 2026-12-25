@@ -157,8 +157,14 @@ rc=0; KOG_API_URL=http://127.0.0.1:9 bash "$root/scripts/kog/published_file.sh" 
 
 if [ -n "${KOG_TESTRUNNER:-}" ]; then
   # the runner may abort at exit after its tests passed
-  result=$(KOG_UPDATE_FIXTURE_DIR="$fixture" "$KOG_TESTRUNNER" --gtest_filter='KogUpdate.ScriptFixture' 2>&1 || true)
+  result=$(cd "$(dirname "$KOG_TESTRUNNER")" && KOG_UPDATE_FIXTURE_DIR="$fixture" "$KOG_TESTRUNNER" --gtest_filter='KogUpdate.ScriptFixture' 2>&1 || true)
   echo "$result" | grep -q "PASSED  \] 1 test" || { echo "$result" | tail -15 >&2; fail "the C++ fixture test"; }
   echo "the C++ verifier accepts the manifest with both signatures"
+elif [ "${1:-}" = "--no-cpp" ]; then
+  echo "the C++ half runs in kog-build.yml, where the test runner is built"
+elif [ -n "${CI:-}" ]; then
+  fail "no KOG_TESTRUNNER: the C++ half would be skipped (pass --no-cpp where the test runner is not built)"
+else
+  echo "KOG_TESTRUNNER is not set: the C++ half was skipped"
 fi
 echo "release chain ok"

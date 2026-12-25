@@ -16,6 +16,7 @@
 #include <game/client/kog_theme.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
+#include <game/kog_build.h>
 #include <game/kog_version.h>
 #include <game/version.h>
 
@@ -176,14 +177,33 @@ void CMenusStart::RenderStartFooter(CUIRect MainView, int NewPage)
 	CurVersion.HSplitTop(20.0f, &ConsoleButton, &CurVersion);
 	CurVersion.HSplitTop(5.0f, nullptr, &CurVersion);
 	ConsoleButton.VSplitRight(40.0f, nullptr, &ConsoleButton);
-	Ui()->DoLabel(&CurVersion, GAME_RELEASE_VERSION, 14.0f, TEXTALIGN_MR);
+	const bool OneVersion = KogTheme::V2(); // the v2 look shows the KoG version only, once (docs/VERSIONS.md); the DDNet base is in the credits
+	if(!OneVersion)
+		Ui()->DoLabel(&CurVersion, GAME_RELEASE_VERSION, 14.0f, TEXTALIGN_MR);
 
 	CUIRect TClientVersion;
 	MainView.HSplitTop(15.0f, &TClientVersion, &MainView);
 	TClientVersion.VSplitRight(40.0f, &TClientVersion, nullptr);
-	char aTBuf[64];
-	str_format(aTBuf, sizeof(aTBuf), CLIENT_NAME " %s", CLIENT_RELEASE_VERSION);
-	Ui()->DoLabel(&TClientVersion, aTBuf, 14.0f, TEXTALIGN_MR);
+	if(OneVersion)
+	{
+		// small and quiet, one click copies it for a bug report
+		const float Width = TextRender()->TextWidth(14.0f, KogBuild::DISPLAY);
+		CUIRect Text;
+		TClientVersion.VSplitRight(Width + 8.0f, &TClientVersion, &Text);
+		static char s_VersionId;
+		const bool Hot = Ui()->HotItem() == &s_VersionId;
+		const KogTheme::CTextColor TextColor(TextRender(), KogTheme::Palette().m_Muted.WithAlpha(Hot ? 1.0f : 0.8f));
+		Ui()->DoLabel(&Text, KogBuild::DISPLAY, 14.0f, TEXTALIGN_MR);
+		if(Ui()->DoButtonLogic(&s_VersionId, 0, &Text, BUTTONFLAG_LEFT))
+			Input()->SetClipboardText(KogBuild::DISPLAY);
+		GameClient()->m_Tooltips.DoToolTip(&s_VersionId, &Text, Localize("Click to copy the version"));
+	}
+	else
+	{
+		char aTBuf[64];
+		str_format(aTBuf, sizeof(aTBuf), CLIENT_NAME " %s", CLIENT_RELEASE_VERSION);
+		Ui()->DoLabel(&TClientVersion, aTBuf, 14.0f, TEXTALIGN_MR);
+	}
 #if defined(CONF_AUTOUPDATE)
 	CUIRect UpdateToDateText;
 	MainView.HSplitTop(15.0f, &UpdateToDateText, nullptr);
@@ -197,6 +217,16 @@ void CMenusStart::RenderStartFooter(CUIRect MainView, int NewPage)
 		Ui()->DoLabel(&UpdateToDateText, TCLocalize("(Fetching Update Info)"), 14.0f, TEXTALIGN_MR);
 	}
 #endif
+	if(KogTheme::V2())
+	{
+		// the state of the KoG network, in a fixed area below the version lines: nothing moves when the state changes
+		CUIRect Below, Network;
+		MainView.HSplitTop(15.0f, nullptr, &Below);
+		Below.HSplitTop(18.0f, &Network, nullptr);
+		Network.VSplitRight(40.0f, &Network, nullptr);
+		Network.VSplitRight(200.0f, nullptr, &Network);
+		GameClient()->m_KogNetwork.DoIndicator(Network);
+	}
 	static CButtonContainer s_ConsoleButton;
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);

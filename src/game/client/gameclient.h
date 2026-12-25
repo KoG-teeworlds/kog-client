@@ -52,7 +52,9 @@
 #include "components/key_binder.h"
 #include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
+#include "components/kog/kog_install_proof.h"
 #include "components/kog/kog_login.h"
+#include "components/kog/kog_network.h"
 #include "components/kog/kog_notices.h"
 #include "components/kog/kog_puzzle.h"
 #include "components/kog/kog_streamer.h"
@@ -243,10 +245,12 @@ public:
 	CKogNotices m_KogNotices;
 	CKogTrust m_KogTrust;
 	CKogStreamer m_KogStreamer;
+	CKogNetwork m_KogNetwork;
 #if defined(KOG_UI_CAPTURE)
 	CKogUiCapture m_KogUiCapture;
 #endif
 	CKogAttest m_KogAttest;
+	CKogInstallProof m_KogInstallProof;
 	CKogPuzzle m_KogPuzzle;
 	CTrails m_Trails;
 	CPet m_Pet;
@@ -742,6 +746,7 @@ public:
 	void KogLoginChallenge(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginChallenge(pUnpacker); }
 	void KogLoginResult(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginResult(pUnpacker); }
 	void KogAttestChallenge(CUnpacker *pUnpacker) override { m_KogAttest.OnChallenge(pUnpacker); }
+	void KogInstallProofChallenge(CUnpacker *pUnpacker) override { m_KogInstallProof.OnChallenge(pUnpacker); }
 	void KogPuzzleChallenge(CUnpacker *pUnpacker) override { m_KogPuzzle.OnChallenge(pUnpacker); }
 	void KogNotice(CUnpacker *pUnpacker) override { m_KogNotices.OnNotice(pUnpacker); }
 	int ClientVersion7() const override;

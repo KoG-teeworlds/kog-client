@@ -9,6 +9,7 @@
 
 #include <engine/http.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_atomic_write.h>
 #include <engine/storage.h>
 
 #include <game/kog_version.h>
@@ -145,6 +146,8 @@ void CKogMasterList::StartAttempt()
 	if(m_Attempt >= m_vUrls.size())
 	{
 		m_pRequest = nullptr;
+		if(m_Attempt > 0)
+			Finish(false); // every address failed
 		return;
 	}
 	m_pRequest = HttpGet(m_vUrls[m_Attempt].c_str());
@@ -154,6 +157,13 @@ void CKogMasterList::StartAttempt()
 	m_pRequest->MaxResponseSize((int64_t)KogMaster::MAX_DOCUMENT_SIZE);
 	m_pRequest->Timeout(CTimeout{10000, 0, 500, 10});
 	m_pHttp->Run(m_pRequest);
+}
+
+void CKogMasterList::Finish(bool Ok)
+{
+	m_Outcome.m_Serial++;
+	m_Outcome.m_Ok = Ok;
+	m_Outcome.m_Reason = Ok ? EReason::UnknownValue : m_AttemptReason;
 }
 
 void CKogMasterList::Update()
@@ -172,10 +182,20 @@ void CKogMasterList::Update()
 		Ok = Accept(reinterpret_cast<const char *>(pResult), Length, false);
 		if(Ok && m_State.m_ListSeq != SeqBefore)
 			Save(reinterpret_cast<const char *>(pResult), Length);
+		if(!Ok)
+			m_AttemptReason = EReason::MasterSignatureInvalid; // it arrived and did not verify
 	}
 	else
+	{
 		log_debug("kogmaster", "Could not fetch %s", m_vUrls[m_Attempt].c_str());
-	if(!Ok)
+		if(pRequest->State() == EHttpState::DONE)
+			m_AttemptReason = pRequest->StatusCode() >= 500 ? EReason::GenericServerError : EReason::MasterUnreachable;
+		else
+			m_AttemptReason = EReason::NetTimeout;
+	}
+	if(Ok)
+		Finish(true);
+	else
 	{
 		m_Attempt++;
 		StartAttempt();
@@ -218,12 +238,8 @@ bool CKogMasterList::Accept(const char *pBody, size_t Length, bool FromCache)
 		m_State.m_DelegationSeq = std::max(m_State.m_DelegationSeq, m_List.m_DelegationSeq);
 		m_State.m_ListSeq = std::max(m_State.m_ListSeq, m_List.m_Seq);
 		const std::string Text = KogMaster::SerializeState(KOG_CLIENT_CHANNEL, m_State);
-		IOHANDLE File = m_pStorage->OpenFile(STATE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-		if(File)
-		{
-			io_write(File, Text.data(), Text.size());
-			io_close(File);
-		}
+		if(!KogAtomicWrite(m_pStorage, STATE_FILE, Text.data(), Text.size()))
+			log_error("kogmaster", "Could not save %s", STATE_FILE);
 	}
 	log_info("kogmaster", "Accepted a list with %d servers, %d left out", (int)m_List.m_vServers.size(), m_List.m_SkippedServers);
 	return true;
@@ -231,12 +247,8 @@ bool CKogMasterList::Accept(const char *pBody, size_t Length, bool FromCache)
 
 void CKogMasterList::Save(const char *pBody, size_t Length)
 {
-	IOHANDLE File = m_pStorage->OpenFile(CACHE_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	if(File)
-	{
-		io_write(File, pBody, Length);
-		io_close(File);
-	}
+	if(!KogAtomicWrite(m_pStorage, CACHE_FILE, pBody, Length))
+		log_error("kogmaster", "Could not save %s", CACHE_FILE);
 }
 
 void CKogMasterList::LoadCache()

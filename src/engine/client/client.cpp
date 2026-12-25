@@ -47,9 +47,12 @@
 #include <engine/shared/fifo.h>
 #include <engine/shared/filecollection.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_install_proof.h>
+#include <engine/shared/kog_crash_text.h>
 #include <engine/shared/kog_ddnet_import.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
+#include <engine/shared/kog_network.h>
 #include <engine/shared/kog_pacing.h>
 #include <engine/shared/masterserver.h>
 #include <engine/shared/network.h>
@@ -214,6 +217,13 @@ void CClient::KogSendAttestResponse(const uint8_t (&aKeyId)[16], const uint8_t (
 {
 	CMsgPacker Msg(NETMSG_KOG_ATTEST_RESPONSE, true);
 	KogAttest::PackResponse(&Msg, aKeyId, KogAttest::EStatus::OK, aMeasurement, aSignature);
+	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::KogSendInstallProof(const uint8_t (&aPublicKey)[32], const uint8_t (&aSignature)[64])
+{
+	CMsgPacker Msg(NETMSG_KOG_INSTALL_PROOF, true);
+	KogInstallProof::PackAnswer(&Msg, aPublicKey, aSignature);
 	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
 }
 
@@ -1782,6 +1792,10 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_ATTEST_CHALLENGE)
 		{
 			GameClient()->KogAttestChallenge(&Unpacker);
+		}
+		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_INSTALL_PROOF_CHALLENGE)
+		{
+			GameClient()->KogInstallProofChallenge(&Unpacker);
 		}
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_PUZZLE)
 		{
@@ -3392,7 +3406,7 @@ void CClient::Run()
 
 	m_Fifo.Init(m_pConsole, g_Config.m_ClInputFifo, CFGFLAG_CLIENT);
 
-	m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "version " GAME_RELEASE_VERSION " on " CONF_PLATFORM_STRING " " CONF_ARCH_STRING, ColorRGBA(0.7f, 0.7f, 1.0f, 1.0f));
+	m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "version " KOG_VERSION_DISPLAY " (based on DDNet " GAME_RELEASE_VERSION ") on " CONF_PLATFORM_STRING " " CONF_ARCH_STRING, ColorRGBA(0.7f, 0.7f, 1.0f, 1.0f));
 	if(GIT_SHORTREV_HASH)
 	{
 		char aBuf[64];
@@ -4908,7 +4922,7 @@ void CClient::HandleConnectLink(const char *pLink)
 		str_copy(m_aCmdConnect, pLink);
 	// Edge appends / to the URL
 	const int Length = str_length(m_aCmdConnect);
-	if(m_aCmdConnect[Length - 1] == '/')
+	if(Length > 0 && m_aCmdConnect[Length - 1] == '/')
 		m_aCmdConnect[Length - 1] = '\0';
 }
 
@@ -5122,6 +5136,13 @@ int main(int argc, const char **argv)
 
 		const char *pGraphicsError = pClient->Graphics() == nullptr ? "" : pClient->Graphics()->GetFatalError();
 		const bool GotGraphicsError = pGraphicsError[0] != '\0';
+		char aReport[768];
+#if defined(CONF_CRASHDUMP)
+		constexpr bool HasCrashLog = true;
+#else
+		constexpr bool HasCrashLog = false;
+#endif
+		KogCrashText::Report(aReport, sizeof(aReport), HasCrashLog);
 		const char *pTitle;
 		const char *pPreamble;
 		const char *pPostamble;
@@ -5131,14 +5152,7 @@ int main(int argc, const char **argv)
 			pPreamble =
 				"A graphics error occurred. Please see details and instructions below.\n\n";
 			pPostamble =
-				"For detailed troubleshooting instructions please read our Wiki:\n"
-				"https://wiki.ddnet.org/wiki/GFX_Troubleshooting\n\n"
-				"If this did not resolve the issue, please take a screenshot and report this error.\n"
-				"Please also share the assert log"
-#if defined(CONF_CRASHDUMP)
-				" and crash log"
-#endif
-				" found in the 'dumps' folder in your config directory.\n\n";
+				"Updating your graphics driver often solves this.\n";
 			// This is more human readable and we don't care about the source location here,
 			// because all graphics assertions come from CGraphicsBackend_Threaded::ProcessError
 			// and the original message is also logged separately by the assertion system.
@@ -5147,13 +5161,7 @@ int main(int argc, const char **argv)
 		else
 		{
 			pTitle = "Assertion Error";
-			pPreamble =
-				"An assertion error occurred. Please take a screenshot and report this error.\n"
-				"Please also share the assert log"
-#if defined(CONF_CRASHDUMP)
-				" and crash log"
-#endif
-				" found in the 'dumps' folder in your config directory.\n\n";
+			pPreamble = "An assertion error occurred.\n";
 			pPostamble = "";
 		}
 
@@ -5171,6 +5179,7 @@ int main(int argc, const char **argv)
 			"%s"
 			"%s\n\n"
 			"%s"
+			"%s\n"
 			"Platform: %s (%s)\n"
 			"Configuration: base"
 #if defined(CONF_AUTOUPDATE)
@@ -5192,23 +5201,24 @@ int main(int argc, const char **argv)
 			" + websockets"
 #endif
 			"\n"
+			"Client: " KOG_VERSION_DISPLAY "\n"
+			"KoG network: %s\n"
 			"Game version: %s %s %s\n"
 			"OS version: %s\n\n"
 			"%s", // GPU info
 			pPreamble,
 			pMsg,
 			pPostamble,
+			aReport,
 			CONF_PLATFORM_STRING, CONF_ARCH_ENDIAN_STRING,
+			KogNetwork::Summary(),
 			GAME_NAME, GAME_RELEASE_VERSION, GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "",
 			aOsVersionString,
 			aGpuInfo);
 		// Also log all of this information to the assertion log file
 		log_error("assertion", "%s", aMessage);
 		std::vector<IGraphics::CMessageBoxButton> vButtons;
-		if(GotGraphicsError)
-		{
-			vButtons.push_back({.m_pLabel = "Show Wiki"});
-		}
+		vButtons.push_back({.m_pLabel = "Open reports"});
 		// Storage may not have been initialized yet and viewing files is not supported on Android yet
 #if !defined(CONF_PLATFORM_ANDROID)
 		if(pClient->Storage() != nullptr)
@@ -5218,12 +5228,12 @@ int main(int argc, const char **argv)
 #endif
 		vButtons.push_back({.m_pLabel = "OK", .m_Confirm = true, .m_Cancel = true});
 		const std::optional<int> MessageResult = pClient->ShowMessageBox({.m_pTitle = pTitle, .m_pMessage = aMessage, .m_vButtons = vButtons});
-		if(GotGraphicsError && MessageResult && *MessageResult == 0)
+		if(MessageResult && *MessageResult == 0)
 		{
-			pClient->ViewLink("https://wiki.ddnet.org/wiki/GFX_Troubleshooting");
+			pClient->ViewLink(KOG_ISSUES_URL);
 		}
 #if !defined(CONF_PLATFORM_ANDROID)
-		if(pClient->Storage() != nullptr && MessageResult && *MessageResult == (GotGraphicsError ? 1 : 0))
+		if(pClient->Storage() != nullptr && MessageResult && *MessageResult == 1)
 		{
 			char aDumpsPath[IO_MAX_PATH_LENGTH];
 			pClient->Storage()->GetCompletePath(IStorage::TYPE_SAVE, "dumps", aDumpsPath, sizeof(aDumpsPath));
