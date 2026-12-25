@@ -1,0 +1,72 @@
+{
+  "name": "kog-install-info",
+  "doc": "kog-client docs/KOG_INSTALL_INFO.md",
+  "capability": {
+    "id": 9,
+    "name": "install_info"
+  },
+  "message": "kog-install-info@kog.tw",
+  "uuid": "c5e541f0ef893306a84de06b4faf93a5",
+  "layout": "revision, parts (bit0 install_id, bit1 client_env), [install_id 16 raw], [os, cpu, gpu, resolution, ui_scale, utc_offset_hours (ints), locale (string), build (string), settings_hash 16 raw]",
+  "settings_hash": {
+    "canonical": "gfx_fullscreen=0\\ngfx_vsync=1\\n",
+    "sha256_first_16": "50bd5d42d69d9d25e11db2102e0e9d39"
+  },
+  "vectors": [
+    {
+      "name": "install id and environment",
+      "parts": 3,
+      "install_id": "000102030405060708090a0b0c0d0e0f",
+      "payload": "0103000102030405060708090a0b0c0d0e0f0301010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39",
+      "message": "01c5e541f0ef893306a84de06b4faf93a50103000102030405060708090a0b0c0d0e0f0301010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "install id only",
+      "parts": 1,
+      "install_id": "000102030405060708090a0b0c0d0e0f",
+      "payload": "0101000102030405060708090a0b0c0d0e0f",
+      "message": "01c5e541f0ef893306a84de06b4faf93a50101000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "environment only, negative offset",
+      "parts": 2,
+      "install_id": null,
+      "payload": "0102020304030344656e00302e322e302d63616e6172792e35370050bd5d42d69d9d25e11db2102e0e9d39",
+      "message": "01c5e541f0ef893306a84de06b4faf93a50102020304030344656e00302e322e302d63616e6172792e35370050bd5d42d69d9d25e11db2102e0e9d39"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "unknown revision",
+      "payload": "0203000102030405060708090a0b0c0d0e0f0301010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "no parts",
+      "payload": "0100"
+    },
+    {
+      "name": "unknown part bit",
+      "payload": "0107000102030405060708090a0b0c0d0e0f0301010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "nil install id",
+      "payload": "010100000000000000000000000000000000"
+    },
+    {
+      "name": "gpu out of range",
+      "payload": "01020301a3010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "offset out of range",
+      "payload": "01020301010201146765726d616e00302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "locale with a digit",
+      "payload": "010203010102010264653100302e312e300050bd5d42d69d9d25e11db2102e0e9d39"
+    },
+    {
+      "name": "truncated",
+      "payload": "0103000102030405060708090a0b0c0d0e0f0301010201026765726d616e00302e312e300050bd5d42d69d9d25e11db2102e"
+    }
+  ]
+}

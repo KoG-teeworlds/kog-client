@@ -52,6 +52,7 @@
 #include "components/key_binder.h"
 #include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
+#include "components/kog/kog_install_proof.h"
 #include "components/kog/kog_journey.h"
 #include "components/kog/kog_login.h"
 #include "components/kog/kog_network.h"
@@ -253,6 +254,7 @@ public:
 	CKogJourney m_KogJourney;
 #endif
 	CKogAttest m_KogAttest;
+	CKogInstallProof m_KogInstallProof;
 	CKogPuzzle m_KogPuzzle;
 	CTrails m_Trails;
 	CPet m_Pet;
@@ -748,6 +750,7 @@ public:
 	void KogLoginChallenge(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginChallenge(pUnpacker); }
 	void KogLoginResult(CUnpacker *pUnpacker) override { m_KogLogin.OnLoginResult(pUnpacker); }
 	void KogAttestChallenge(CUnpacker *pUnpacker) override { m_KogAttest.OnChallenge(pUnpacker); }
+	void KogInstallProofChallenge(CUnpacker *pUnpacker) override { m_KogInstallProof.OnChallenge(pUnpacker); }
 	void KogPuzzleChallenge(CUnpacker *pUnpacker) override { m_KogPuzzle.OnChallenge(pUnpacker); }
 	void KogNotice(CUnpacker *pUnpacker) override { m_KogNotices.OnNotice(pUnpacker); }
 	int ClientVersion7() const override;

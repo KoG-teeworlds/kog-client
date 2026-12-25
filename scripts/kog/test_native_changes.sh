@@ -22,6 +22,10 @@ check true scripts/kog/linux_package_check.sh
 check true scripts/kog/linux_package_distros.sh
 check true scripts/kog/macos_package_check.py
 check true scripts/kog/windows_package_check.py
+check true scripts/kog/make_manifest.py scripts/kog/kogsign.c
+check true scripts/kog/sk_emulate.py
+check true scripts/kog/test_release_chain.sh
+check false scripts/kog/test_brand.py scripts/kog/native_changes.sh
 check true .github/workflows/kog-build.yml
 check true .github/workflows/kog-package.yml
 check true Cargo.lock

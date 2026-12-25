@@ -47,6 +47,7 @@
 #include <engine/shared/fifo.h>
 #include <engine/shared/filecollection.h>
 #include <engine/shared/kog_attest.h>
+#include <engine/shared/kog_install_proof.h>
 #include <engine/shared/kog_ddnet_import.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
@@ -215,6 +216,13 @@ void CClient::KogSendAttestResponse(const uint8_t (&aKeyId)[16], const uint8_t (
 {
 	CMsgPacker Msg(NETMSG_KOG_ATTEST_RESPONSE, true);
 	KogAttest::PackResponse(&Msg, aKeyId, KogAttest::EStatus::OK, aMeasurement, aSignature);
+	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::KogSendInstallProof(const uint8_t (&aPublicKey)[32], const uint8_t (&aSignature)[64])
+{
+	CMsgPacker Msg(NETMSG_KOG_INSTALL_PROOF, true);
+	KogInstallProof::PackAnswer(&Msg, aPublicKey, aSignature);
 	SendMsg(CONN_MAIN, &Msg, MSGFLAG_VITAL);
 }
 
@@ -1783,6 +1791,10 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_ATTEST_CHALLENGE)
 		{
 			GameClient()->KogAttestChallenge(&Unpacker);
+		}
+		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_INSTALL_PROOF_CHALLENGE)
+		{
+			GameClient()->KogInstallProofChallenge(&Unpacker);
 		}
 		else if(Conn == CONN_MAIN && (pPacket->m_Flags & NET_CHUNKFLAG_VITAL) != 0 && Msg == NETMSG_KOG_PUZZLE)
 		{
@@ -4909,7 +4921,7 @@ void CClient::HandleConnectLink(const char *pLink)
 		str_copy(m_aCmdConnect, pLink);
 	// Edge appends / to the URL
 	const int Length = str_length(m_aCmdConnect);
-	if(m_aCmdConnect[Length - 1] == '/')
+	if(Length > 0 && m_aCmdConnect[Length - 1] == '/')
 		m_aCmdConnect[Length - 1] = '\0';
 }
 

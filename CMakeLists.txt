@@ -2554,6 +2554,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   jsonwriter.cpp
   jsonwriter.h
   kernel.cpp
+  kog_atomic_write.cpp
+  kog_atomic_write.h
   kog_attest.cpp
   kog_attest.h
   kog_community.h
@@ -2564,6 +2566,12 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_free_list.h
   kog_hello.cpp
   kog_hello.h
+  kog_install_info.cpp
+  kog_install_info.h
+  kog_install_key.cpp
+  kog_install_key.h
+  kog_install_proof.cpp
+  kog_install_proof.h
   kog_keyfile.cpp
   kog_keyfile.h
   kog_limits.h
@@ -2599,6 +2607,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_ui_capture.h
   kog_update.cpp
   kog_update.h
+  kog_wipe.h
   linereader.cpp
   linereader.h
   localization.h
@@ -2942,6 +2951,8 @@ if(CLIENT)
     components/kog/kog_attest.h
     components/kog/kog_hello.cpp
     components/kog/kog_hello.h
+    components/kog/kog_install_proof.cpp
+    components/kog/kog_install_proof.h
     components/kog/kog_journey.cpp
     components/kog/kog_journey.h
     components/kog/kog_login.cpp
@@ -2977,6 +2988,7 @@ if(CLIENT)
     components/menus_ingame.cpp
     components/menus_ingame_touch_controls.cpp
     components/menus_ingame_touch_controls.h
+    components/menus_kog_privacy.cpp
     components/menus_settings.cpp
     components/menus_settings_appearance.cpp
     components/menus_settings_assets.cpp
@@ -3426,6 +3438,7 @@ if(SERVER)
     databases/connection_pool.h
     databases/mysql.cpp
     databases/sqlite.cpp
+    kog_install_signal.h
     main.cpp
     name_ban.cpp
     name_ban.h
@@ -3806,6 +3819,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     jobs_test.cpp
     json_test.cpp
     jsonwriter_test.cpp
+    kog_atomic_write_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
     kog_build_test.cpp
@@ -3818,6 +3832,9 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_hello_test.cpp
     kog_hostile_names_test.cpp
     kog_hud_test.cpp
+    kog_install_info_test.cpp
+    kog_install_proof_test.cpp
+    kog_install_proof_vector.h
     kog_keyfile_test.cpp
     kog_limits_test.cpp
     kog_login_test.cpp
@@ -4591,9 +4608,12 @@ endif()
 # with clang-tidy). Files of upstream keep the warnings of the repository.
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
+  src/engine/shared/kog_atomic_write.cpp
   src/engine/shared/kog_ddnet_import.cpp
   src/engine/shared/kog_failsafe.cpp
   src/engine/shared/kog_hello.cpp
+  src/engine/shared/kog_install_key.cpp
+  src/engine/shared/kog_install_proof.cpp
   src/engine/shared/kog_keyfile.cpp
   src/engine/shared/kog_login.cpp
   src/engine/shared/kog_login_wire.cpp

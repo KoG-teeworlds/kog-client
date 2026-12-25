@@ -4,6 +4,7 @@
 #include <base/net.h>
 
 #include <engine/shared/kog_reasons.h>
+#include <engine/shared/kog_wipe.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -105,7 +106,6 @@ struct SDeviceKey
 };
 void GenerateSeed(uint8_t (&aSeed)[SEED_SIZE]);
 void PublicKeyFromSeed(const uint8_t (&aSeed)[SEED_SIZE], uint8_t (&aPublicKey)[PUBLIC_KEY_SIZE]);
-void Wipe(void *pData, size_t Size);
 
 // "8-4-4-4-12" hex to 16 bytes. False for anything else
 bool ParseUuid(const char *pText, uint8_t (&aUuid)[UUID_SIZE]);
