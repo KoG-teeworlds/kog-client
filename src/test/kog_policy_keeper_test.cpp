@@ -170,21 +170,23 @@ TEST(KogPolicyKeeper, AJumpAboveTheLimitIsRefusedWhenOneIsSet)
 	EXPECT_EQ(Answer(Free, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN) << "0 is no limit";
 }
 
-TEST(KogPolicyKeeper, ALimitIsSetByDefaultAndHoldsOnAFirstInstall)
+TEST(KogPolicyKeeper, ALimitIsSetByDefaultAndDoesNotApplyOnAFirstInstall)
 {
 	EXPECT_EQ(CKogPolicyKeeper::SConfig().m_MaxSeqJump, 1000);
 
 	CKogPolicyKeeper::SConfig Limited = Config();
-	Limited.m_MaxSeqJump = 7;
-	CKogPolicyKeeper Refused(Limited);
-	ASSERT_TRUE(Refused.Begin(Good().m_Now));
-	EXPECT_EQ(Answer(Refused, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TRY_NEXT) << "8 is 8 above nothing held";
-	EXPECT_FALSE(Refused.HasRecord());
-	EXPECT_EQ(Refused.HighestSeq(), -1);
+	Limited.m_MaxSeqJump = 1;
+	CKogPolicyKeeper First(Limited);
+	ASSERT_TRUE(First.Begin(Good().m_Now));
+	EXPECT_EQ(Answer(First, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN) << "nothing held: the signed seq is taken at any height";
+	EXPECT_TRUE(First.HasRecord());
+	EXPECT_GT(First.HighestSeq(), 1);
 
-	Limited.m_MaxSeqJump = 8;
-	CKogPolicyKeeper Taken(Limited);
-	EXPECT_EQ(Answer(Taken, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TAKEN);
+	CKogPolicyKeeper Held(Limited);
+	Held.LoadSeq("0\n");
+	ASSERT_TRUE(Held.Begin(Good().m_Now));
+	EXPECT_EQ(Answer(Held, 200, Good().m_pDocument, Good().m_Now), CKogPolicyKeeper::EOutcome::TRY_NEXT) << "a seq of 0 is held: the limit applies";
+	EXPECT_FALSE(Held.HasRecord());
 }
 
 TEST(KogPolicyKeeper, ASeqFileAboveTheBoundIsIgnored)

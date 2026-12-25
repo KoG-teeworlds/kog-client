@@ -2,8 +2,6 @@
 
 #include "kog_update.h"
 
-#include <base/str.h>
-
 #include <algorithm>
 #include <cstdlib>
 
@@ -36,12 +34,10 @@ static bool IsKnownVersion(const std::string &Version)
 	return ParseVersion(Version.c_str(), &Parsed);
 }
 
-// The path of an applied change: a file of the data folder, or the bare name of the executable
+// The path of an applied change: a file of the data folder, or the executable; nothing else is ever changed by an update
 static bool IsAppliedPath(const std::string &Path)
 {
-	if(IsAllowedPath(Path.c_str()))
-		return true;
-	return !Path.empty() && Path.size() <= 64 && Path[0] != '.' && Path.find_first_of("/\\:") == std::string::npos && str_valid_filename(Path.c_str());
+	return Path == CLIENT_EXECUTABLE || IsAllowedPath(Path.c_str());
 }
 
 static bool IsAppliedEntry(const std::string &Entry)

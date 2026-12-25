@@ -1,10 +1,23 @@
 #ifndef ENGINE_SHARED_KOG_FAILSAFE_H
 #define ENGINE_SHARED_KOG_FAILSAFE_H
 
+#include <base/detect.h>
+
+#include <game/kog_version.h>
+
 #include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
+
+#if defined(CONF_FAMILY_WINDOWS)
+#define PLAT_EXT ".exe"
+#else
+#define PLAT_EXT ""
+#endif
+
+// The one file outside the data folder that an update replaces; the updater and the state check use this name
+#define CLIENT_EXECUTABLE KOG_CLIENT_EXECUTABLE PLAT_EXT
 
 namespace KogUpdate
 {

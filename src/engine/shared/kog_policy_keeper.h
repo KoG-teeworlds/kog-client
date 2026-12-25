@@ -28,8 +28,9 @@ public:
 		std::string m_Channel; // the channel of this client: a record of another channel is refused
 		int m_NumUrls = 2; // the first address, then the mirror, only after a failure
 		int64_t m_MinSecondsBetweenFetches = 60;
-		// The most that a record may rise above the highest one held (0 when none is held) in one step, 0: no limit. A jump that large
-		// is more likely a mistake or an attack than a release: it would lock out every later record, the emergency lockdown too.
+		// The most that a record may rise above the highest one held in one step, 0: no limit. A jump that large is more likely a
+		// mistake or an attack than a release: it would lock out every later record, the emergency lockdown too. It applies only when
+		// a seq is held: on a first install the signature is the trust anchor and the first record sets the seq (up to MAX_SEQ).
 		int64_t m_MaxSeqJump = 1000;
 	};
 

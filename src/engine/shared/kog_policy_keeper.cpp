@@ -86,7 +86,7 @@ CKogPolicyKeeper::ETaken CKogPolicyKeeper::Accept(const char *pBody, size_t Leng
 			continue;
 		if(Record.m_Policy.m_Seq > MAX_SEQ)
 			return ETaken::NO;
-		if(!FromCache && m_Config.m_MaxSeqJump > 0 && Record.m_Policy.m_Seq - std::max<int64_t>(m_HighestSeq, 0) > m_Config.m_MaxSeqJump)
+		if(!FromCache && m_Config.m_MaxSeqJump > 0 && m_HighestSeq >= 0 && Record.m_Policy.m_Seq - m_HighestSeq > m_Config.m_MaxSeqJump)
 			return ETaken::NO;
 		m_Record = Record;
 		m_HaveRecord = true;
