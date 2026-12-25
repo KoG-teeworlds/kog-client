@@ -9,7 +9,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace KogUpdate;
@@ -744,4 +746,63 @@ TEST(KogUpdate, ScriptFixture)
 	char aError[256] = "";
 	ASSERT_TRUE(ParseManifest(Manifest.data(), Manifest.size(), "linux-x86_64", &Parsed, aError, sizeof(aError))) << aError;
 	EXPECT_EQ(Decide(Parsed, Input("stable", "0.1.0", 3)), EVerdict::APPLY);
+}
+
+TEST(KogUpdate, EveryCheckResultHasItsOwnKeyThatReadsBack)
+{
+	std::set<std::string> Keys;
+	for(int i = 1; i < static_cast<int>(ECheckResult::NUM_RESULTS); i++)
+	{
+		const ECheckResult Result = static_cast<ECheckResult>(i);
+		const char *pKey = CheckResultKey(Result);
+		EXPECT_NE(pKey[0], '\0') << i;
+		EXPECT_TRUE(Keys.insert(pKey).second) << pKey;
+		EXPECT_EQ(ParseCheckResult(pKey), Result) << pKey;
+	}
+	EXPECT_EQ(ParseCheckResult(""), ECheckResult::NONE);
+	EXPECT_EQ(ParseCheckResult("something else"), ECheckResult::NONE);
+}
+
+TEST(KogUpdate, TheKeysOfBeforeStillRead)
+{
+	EXPECT_EQ(ParseCheckResult("up to date"), ECheckResult::UP_TO_DATE);
+	EXPECT_EQ(ParseCheckResult("no connection"), ECheckResult::NO_CONNECTION);
+	EXPECT_EQ(ParseCheckResult("invalid manifest"), ECheckResult::BAD_MANIFEST);
+	EXPECT_EQ(ParseCheckResult("update available"), ECheckResult::UPDATE_AVAILABLE);
+	EXPECT_EQ(ParseCheckResult("installed"), ECheckResult::INSTALLED);
+}
+
+TEST(KogUpdate, EachRefusedManifestHasItsOwnResult)
+{
+	const std::pair<EVerdict, ECheckResult> aRefused[] = {
+		{EVerdict::EXPIRED, ECheckResult::MANIFEST_EXPIRED},
+		{EVerdict::NOT_YET_VALID, ECheckResult::MANIFEST_NOT_YET_VALID},
+		{EVerdict::ROLLBACK, ECheckResult::MANIFEST_ROLLBACK},
+		{EVerdict::WRONG_CHANNEL, ECheckResult::MANIFEST_WRONG_CHANNEL},
+		{EVerdict::BAD_VERSION, ECheckResult::MANIFEST_BAD_VERSION},
+	};
+	std::set<ECheckResult> Seen;
+	for(const auto &[Verdict, Result] : aRefused)
+	{
+		EXPECT_EQ(ManifestProblem(Verdict), Result);
+		EXPECT_TRUE(Seen.insert(Result).second);
+	}
+	for(EVerdict Verdict : {EVerdict::APPLY, EVerdict::UP_TO_DATE, EVerdict::HALTED, EVerdict::NOT_IN_ROLLOUT, EVerdict::KNOWN_BAD, EVerdict::NEEDS_CONFIRMATION})
+		EXPECT_EQ(ManifestProblem(Verdict), ECheckResult::NONE);
+}
+
+TEST(KogUpdate, AWrongClockEndsInTheClockResults)
+{
+	SManifest Manifest;
+	SManifestOptions Options;
+	ASSERT_TRUE(Parse(TestManifest(Options), &Manifest));
+	SDecideInput Late = Input("stable", "0.1.0");
+	Late.m_Now = Manifest.m_Expires + 1;
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Late)), ECheckResult::MANIFEST_EXPIRED);
+	SDecideInput Early = Input("stable", "0.1.0");
+	Early.m_Now = Manifest.m_Issued - CLOCK_SKEW_SECONDS - 1;
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Early)), ECheckResult::MANIFEST_NOT_YET_VALID);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("canary", "0.1.0"))), ECheckResult::MANIFEST_WRONG_CHANNEL);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("stable", "junk"))), ECheckResult::MANIFEST_BAD_VERSION);
+	EXPECT_EQ(ManifestProblem(Decide(Manifest, Input("stable", "0.1.0", Manifest.m_Sequence + 1))), ECheckResult::MANIFEST_ROLLBACK);
 }

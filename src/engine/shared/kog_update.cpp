@@ -6,6 +6,7 @@
 #include <engine/shared/json.h>
 
 #include <cstring>
+#include <iterator>
 #include <set>
 
 namespace KogUpdate
@@ -796,6 +797,54 @@ bool UpdateRequired(const SManifest &Manifest, const char *pCurrentVersion)
 		return false;
 	bool Ok = false;
 	return CompareVersions(Manifest.m_MinVersion.c_str(), pCurrentVersion, &Ok) > 0 && Ok;
+}
+
+static const char *const CHECK_RESULT_KEYS[] = {
+	"",
+	"not configured",
+	"not fully signed",
+	"invalid signature",
+	"invalid manifest",
+	"manifest expired",
+	"manifest not yet valid",
+	"manifest rollback",
+	"manifest wrong channel",
+	"manifest bad version",
+	"up to date",
+	"update available",
+	"other channel",
+	"no connection",
+	"installed",
+};
+static_assert(std::size(CHECK_RESULT_KEYS) == static_cast<size_t>(ECheckResult::NUM_RESULTS), "every check result needs a key");
+
+const char *CheckResultKey(ECheckResult Result)
+{
+	const size_t Index = static_cast<size_t>(Result);
+	return Index < std::size(CHECK_RESULT_KEYS) ? CHECK_RESULT_KEYS[Index] : "";
+}
+
+ECheckResult ParseCheckResult(const char *pKey)
+{
+	for(size_t i = 1; i < std::size(CHECK_RESULT_KEYS); i++)
+	{
+		if(str_comp(pKey, CHECK_RESULT_KEYS[i]) == 0)
+			return static_cast<ECheckResult>(i);
+	}
+	return ECheckResult::NONE;
+}
+
+ECheckResult ManifestProblem(EVerdict Verdict)
+{
+	switch(Verdict)
+	{
+	case EVerdict::EXPIRED: return ECheckResult::MANIFEST_EXPIRED;
+	case EVerdict::NOT_YET_VALID: return ECheckResult::MANIFEST_NOT_YET_VALID;
+	case EVerdict::ROLLBACK: return ECheckResult::MANIFEST_ROLLBACK;
+	case EVerdict::WRONG_CHANNEL: return ECheckResult::MANIFEST_WRONG_CHANNEL;
+	case EVerdict::BAD_VERSION: return ECheckResult::MANIFEST_BAD_VERSION;
+	default: return ECheckResult::NONE;
+	}
 }
 
 EVerdict Decide(const SManifest &Manifest, const SDecideInput &Input)

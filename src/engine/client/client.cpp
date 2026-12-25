@@ -48,6 +48,7 @@
 #include <engine/shared/filecollection.h>
 #include <engine/shared/kog_attest.h>
 #include <engine/shared/kog_install_proof.h>
+#include <engine/shared/kog_crash_text.h>
 #include <engine/shared/kog_ddnet_import.h>
 #include <engine/shared/kog_limits.h>
 #include <engine/shared/kog_login_wire.h>
@@ -5135,6 +5136,13 @@ int main(int argc, const char **argv)
 
 		const char *pGraphicsError = pClient->Graphics() == nullptr ? "" : pClient->Graphics()->GetFatalError();
 		const bool GotGraphicsError = pGraphicsError[0] != '\0';
+		char aReport[768];
+#if defined(CONF_CRASHDUMP)
+		constexpr bool HasCrashLog = true;
+#else
+		constexpr bool HasCrashLog = false;
+#endif
+		KogCrashText::Report(aReport, sizeof(aReport), HasCrashLog);
 		const char *pTitle;
 		const char *pPreamble;
 		const char *pPostamble;
@@ -5144,14 +5152,7 @@ int main(int argc, const char **argv)
 			pPreamble =
 				"A graphics error occurred. Please see details and instructions below.\n\n";
 			pPostamble =
-				"For detailed troubleshooting instructions please read our Wiki:\n"
-				"https://wiki.ddnet.org/wiki/GFX_Troubleshooting\n\n"
-				"If this did not resolve the issue, please take a screenshot and report this error.\n"
-				"Please also share the assert log"
-#if defined(CONF_CRASHDUMP)
-				" and crash log"
-#endif
-				" found in the 'dumps' folder in your config directory.\n\n";
+				"Updating your graphics driver often solves this.\n";
 			// This is more human readable and we don't care about the source location here,
 			// because all graphics assertions come from CGraphicsBackend_Threaded::ProcessError
 			// and the original message is also logged separately by the assertion system.
@@ -5160,13 +5161,7 @@ int main(int argc, const char **argv)
 		else
 		{
 			pTitle = "Assertion Error";
-			pPreamble =
-				"An assertion error occurred. Please take a screenshot and report this error.\n"
-				"Please also share the assert log"
-#if defined(CONF_CRASHDUMP)
-				" and crash log"
-#endif
-				" found in the 'dumps' folder in your config directory.\n\n";
+			pPreamble = "An assertion error occurred.\n";
 			pPostamble = "";
 		}
 
@@ -5184,6 +5179,7 @@ int main(int argc, const char **argv)
 			"%s"
 			"%s\n\n"
 			"%s"
+			"%s\n"
 			"Platform: %s (%s)\n"
 			"Configuration: base"
 #if defined(CONF_AUTOUPDATE)
@@ -5213,6 +5209,7 @@ int main(int argc, const char **argv)
 			pPreamble,
 			pMsg,
 			pPostamble,
+			aReport,
 			CONF_PLATFORM_STRING, CONF_ARCH_ENDIAN_STRING,
 			KogNetwork::Summary(),
 			GAME_NAME, GAME_RELEASE_VERSION, GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "",
@@ -5221,10 +5218,7 @@ int main(int argc, const char **argv)
 		// Also log all of this information to the assertion log file
 		log_error("assertion", "%s", aMessage);
 		std::vector<IGraphics::CMessageBoxButton> vButtons;
-		if(GotGraphicsError)
-		{
-			vButtons.push_back({.m_pLabel = "Show Wiki"});
-		}
+		vButtons.push_back({.m_pLabel = "Open reports"});
 		// Storage may not have been initialized yet and viewing files is not supported on Android yet
 #if !defined(CONF_PLATFORM_ANDROID)
 		if(pClient->Storage() != nullptr)
@@ -5234,12 +5228,12 @@ int main(int argc, const char **argv)
 #endif
 		vButtons.push_back({.m_pLabel = "OK", .m_Confirm = true, .m_Cancel = true});
 		const std::optional<int> MessageResult = pClient->ShowMessageBox({.m_pTitle = pTitle, .m_pMessage = aMessage, .m_vButtons = vButtons});
-		if(GotGraphicsError && MessageResult && *MessageResult == 0)
+		if(MessageResult && *MessageResult == 0)
 		{
-			pClient->ViewLink("https://wiki.ddnet.org/wiki/GFX_Troubleshooting");
+			pClient->ViewLink(KOG_ISSUES_URL);
 		}
 #if !defined(CONF_PLATFORM_ANDROID)
-		if(pClient->Storage() != nullptr && MessageResult && *MessageResult == (GotGraphicsError ? 1 : 0))
+		if(pClient->Storage() != nullptr && MessageResult && *MessageResult == 1)
 		{
 			char aDumpsPath[IO_MAX_PATH_LENGTH];
 			pClient->Storage()->GetCompletePath(IStorage::TYPE_SAVE, "dumps", aDumpsPath, sizeof(aDumpsPath));

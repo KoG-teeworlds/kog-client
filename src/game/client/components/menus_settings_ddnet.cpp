@@ -13,6 +13,7 @@
 #include <engine/shared/kog_keyfile.h>
 #include <engine/shared/kog_login.h>
 #include <engine/shared/kog_streamer.h>
+#include <engine/shared/kog_update.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 #include <engine/updater.h>
@@ -250,6 +251,30 @@ void CMenus::RenderKogAccount(CUIRect View)
 		}
 	}
 }
+
+#if defined(CONF_AUTOUPDATE)
+static const char *CheckResultText(KogUpdate::ECheckResult Result)
+{
+	switch(Result)
+	{
+	case KogUpdate::ECheckResult::NOT_CONFIGURED: return Localize("updates are not set up in this build");
+	case KogUpdate::ECheckResult::NOT_FULLY_SIGNED: return Localize("update info is not fully signed");
+	case KogUpdate::ECheckResult::BAD_SIGNATURE: return Localize("update info has a bad signature");
+	case KogUpdate::ECheckResult::BAD_MANIFEST: return Localize("update info is damaged");
+	case KogUpdate::ECheckResult::MANIFEST_EXPIRED: return Localize("update info has expired, check your clock");
+	case KogUpdate::ECheckResult::MANIFEST_NOT_YET_VALID: return Localize("update info is from the future, check your clock");
+	case KogUpdate::ECheckResult::MANIFEST_ROLLBACK: return Localize("update info is older than one already seen");
+	case KogUpdate::ECheckResult::MANIFEST_WRONG_CHANNEL: return Localize("update info is for another channel");
+	case KogUpdate::ECheckResult::MANIFEST_BAD_VERSION: return Localize("the versions could not be compared");
+	case KogUpdate::ECheckResult::UP_TO_DATE: return Localize("up to date");
+	case KogUpdate::ECheckResult::UPDATE_AVAILABLE: return Localize("update available");
+	case KogUpdate::ECheckResult::OTHER_CHANNEL: return Localize("a version of another channel is available");
+	case KogUpdate::ECheckResult::NO_CONNECTION: return Localize("no connection");
+	case KogUpdate::ECheckResult::INSTALLED: return Localize("installed, restart to use it");
+	default: return Localize("unknown");
+	}
+}
+#endif
 
 void CMenus::RenderSettingsDDNet(CUIRect MainView)
 {
@@ -546,8 +571,9 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 		const bool HasInfo = Updater()->GetUpdateInfo(&Info);
 
 		char aBuf[256];
-		char aResult[64];
-		Updater()->LastCheckResult(aResult, sizeof(aResult));
+		char aKey[64];
+		Updater()->LastCheckResult(aKey, sizeof(aKey));
+		const char *pResult = CheckResultText(KogUpdate::ParseCheckResult(aKey));
 		const int64_t LastCheck = Updater()->LastCheckTime();
 		if(LastCheck == 0)
 		{
@@ -557,11 +583,11 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 		{
 			const int64_t Minutes = std::max<int64_t>(0, (time_timestamp() - LastCheck) / 60);
 			if(Minutes < 1)
-				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked just now: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), aResult);
+				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked just now: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), pResult);
 			else if(Minutes < 120)
-				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked %d min ago: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), (int)Minutes, aResult);
+				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked %d min ago: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), (int)Minutes, pResult);
 			else
-				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked %d h ago: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), (int)(Minutes / 60), aResult);
+				str_format(aBuf, sizeof(aBuf), Localize("%s %s, %s channel. Checked %d h ago: %s"), KOG_CLIENT_NAME, KOG_CLIENT_VERSION, Updater()->Channel(), (int)(Minutes / 60), pResult);
 		}
 		Ui()->DoLabel(&Status, aBuf, 12.0f, TEXTALIGN_ML);
 

@@ -872,3 +872,48 @@ Changing name to %s near finish
 [translate]
 %s to %s failed: %s
 == 
+
+updates are not set up in this build
+== Updates sind in dieser Version nicht eingerichtet
+
+update info is not fully signed
+== Update-Info ist nicht vollständig signiert
+
+update info has a bad signature
+== Update-Info hat eine ungültige Signatur
+
+update info is damaged
+== Update-Info ist beschädigt
+
+update info has expired, check your clock
+== Update-Info ist abgelaufen, prüfe die Uhr deines Computers
+
+update info is from the future, check your clock
+== Update-Info stammt aus der Zukunft, prüfe die Uhr deines Computers
+
+update info is older than one already seen
+== Update-Info ist älter als eine bereits gesehene
+
+update info is for another channel
+== Update-Info gehört zu einem anderen Kanal
+
+the versions could not be compared
+== Die Versionen konnten nicht verglichen werden
+
+up to date
+== aktuell
+
+update available
+== Update verfügbar
+
+a version of another channel is available
+== Eine Version eines anderen Kanals ist verfügbar
+
+no connection
+== keine Verbindung
+
+installed, restart to use it
+== installiert, starte neu, um sie zu nutzen
+
+unknown
+== unbekannt

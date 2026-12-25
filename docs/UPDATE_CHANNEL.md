@@ -116,11 +116,13 @@ The manifest is fetched from `https://client.kog.tw/<channel>/update.json`, then
 name than the primary because GitHub redirects `github.io` to the custom domain. Trust never depends on the host: both signatures are verified.
 Offline or unreachable is quiet. The settings show the last check and its result.
 
+The result is one `KogUpdate::ECheckResult` (kept in `kog_update_state.txt` as its key, shown as a translated sentence). A manifest that is refused says why: expired or dated in the future (both tell the player to check the clock), older than one already seen, for another channel, or with versions that cannot be compared. To add a result: a case in `ECheckResult`, a row in `CHECK_RESULT_KEYS` (`kog_update.cpp`), a sentence in `CheckResultText` (`menus_settings_ddnet.cpp`) and a line in `data/tclient/languages/german.txt`; the test `EveryCheckResultHasItsOwnKeyThatReadsBack` fails until the key exists.
+
 ### Fail-safe
 
 The previous version stays beside the new one (`.kogprev`), replaced atomically. A start marker is written on launch and
 removed when the start screen is reached; after 2 starts that did not reach it, the client restores the previous version and
-remembers the bad one. Settings are never replaced; a config backup is made when the version changes.
+remembers the bad one. Settings are never replaced; a config backup is made when the version changes: every file of `src/engine/shared/config_domains.h` (a new domain is backed up without further work), written under a temporary name and renamed when whole, as `<file>.kog-<version>.bak`. The newest 3 copies of each file stay. `kog_backup_all_config 0` goes back to the two files `settings_ddnet.cfg` and `settings_tclient.cfg` and keeps every copy. A failed write is logged.
 
 ## Threat model
 
