@@ -4,6 +4,7 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 #include <engine/shared/kog_streamer.h>
+#include <engine/shared/kog_uri.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data.h>
@@ -298,7 +299,7 @@ void CMenusStart::RenderKogStartMenu(CUIRect MainView, int &NewPage)
 		if(LoggedIn && s_AccountOpen)
 		{
 			CUIRect Action = {LeftRail.x + Space::S, Y - Start::ACCOUNT_ACTION, LeftRail.w - 2.0f * Space::S, Start::ACCOUNT_ACTION};
-			if(DoRailRow(&s_DevicesButton, &s_aHover[7], Action, FontIcon::KEY, Localize("Devices on kog.tw"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)) && str_startswith(g_Config.m_ClKogAccountUrl, "https://"))
+			if(DoRailRow(&s_DevicesButton, &s_aHover[7], Action, FontIcon::KEY, Localize("Devices on kog.tw"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)) && KogUri::IsWebUrl(g_Config.m_ClKogAccountUrl, false))
 				Client()->ViewLink(g_Config.m_ClKogAccountUrl);
 			Action.y -= Start::ACCOUNT_ACTION;
 			if(DoRailRow(&s_LogoutButton, &s_aHover[8], Action, FontIcon::RIGHT_TO_BRACKET, Localize("Log out on this device"), ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)) && !Busy)

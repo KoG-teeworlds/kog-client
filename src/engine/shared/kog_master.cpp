@@ -5,6 +5,7 @@
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
 #include <engine/shared/kog_login.h>
+#include <engine/shared/kog_uri.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -74,10 +75,13 @@ bool DdnetFallbackAllowed(const char *pUrl)
 
 bool AddressAllowed(const char *pAddress)
 {
-	const char *pRest = str_startswith(pAddress, "tw-0.6+udp://");
-	if(!pRest)
-		pRest = str_startswith(pAddress, "tw-0.7+udp://");
-	if(!pRest || str_length(pRest) > 80)
+	KogUri::SUri Uri;
+	if(!KogUri::Parse(pAddress, &Uri) || (Uri.m_Scheme != "tw-0.6+udp" && Uri.m_Scheme != "tw-0.7+udp") || !Uri.m_HasAuthority || Uri.m_HasUserInfo ||
+		Uri.m_Host.empty() || Uri.m_EmptyPort || Uri.m_Port > 65535 || !Uri.m_Path.empty() || Uri.m_HasQuery || Uri.m_HasFragment ||
+		strncmp(pAddress, Uri.m_Scheme.c_str(), Uri.m_Scheme.size()) != 0)
+		return false;
+	const char *pRest = pAddress + Uri.m_Scheme.size() + 3;
+	if(str_length(pRest) > 80)
 		return false;
 	for(const char *p = pRest; *p; p++)
 	{

@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include <engine/shared/config.h>
+#include <engine/shared/kog_uri.h>
 #include <engine/storage.h>
 
 #include <emscripten/emscripten.h>
@@ -69,8 +70,7 @@ bool CHttpRequestEmscripten::ConfigureAndRun()
 		return false;
 	}
 
-	if(!str_startswith(m_aUrl, "https://") &&
-		(!g_Config.m_HttpAllowInsecure || !str_startswith(m_aUrl, "http://")))
+	if(!KogUri::IsWebUrl(m_aUrl, g_Config.m_HttpAllowInsecure != 0))
 	{
 		log_error("http", "unsupported protocol: %s", m_aUrl);
 		return false;

@@ -12,6 +12,7 @@
 #include <engine/shared/kog_community.h>
 #include <engine/shared/kog_login_wire.h>
 #include <engine/shared/kog_streamer.h>
+#include <engine/shared/kog_uri.h>
 #include <engine/shared/packer.h>
 #include <engine/storage.h>
 
@@ -266,7 +267,7 @@ bool CKogLogin::BaseUrl(char *pBuf, size_t Size) const
 	size_t Length = str_length(pBuf);
 	while(Length > 0 && pBuf[Length - 1] == '/')
 		pBuf[--Length] = '\0';
-	return str_startswith(pBuf, "https://") != nullptr || (g_Config.m_HttpAllowInsecure && str_startswith(pBuf, "http://") != nullptr);
+	return KogUri::IsWebUrl(pBuf, g_Config.m_HttpAllowInsecure != 0);
 }
 
 void CKogLogin::ReleaseRequest()

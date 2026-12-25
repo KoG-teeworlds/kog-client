@@ -9,6 +9,7 @@
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
+#include <engine/shared/kog_uri.h>
 
 #include <cstring>
 
@@ -182,6 +183,9 @@ void DefaultDeviceName(char *pBuf, size_t Size)
 
 bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, const char *pRedirectUri, const char *pState, const char *pChallenge, const char *pDeviceName, const char *pLoginStart)
 {
+	KogUri::SUri Endpoint;
+	if(!KogUri::Parse(pAuthorizeEndpoint, &Endpoint) || Endpoint.m_HasFragment)
+		return false;
 	char aRedirect[256], aScope[128], aDevice[512];
 	UrlEncode(aRedirect, sizeof(aRedirect), pRedirectUri);
 	UrlEncode(aScope, sizeof(aScope), SCOPE);
@@ -200,7 +204,7 @@ bool BuildAuthorizeUrl(char *pBuf, size_t Size, const char *pAuthorizeEndpoint, 
 		str_format(aStart, sizeof(aStart), "&login_start=%s", pLoginStart);
 	}
 	const int Length = str_format(pBuf, static_cast<int>(Size), "%s%cresponse_type=code&client_id=%s&redirect_uri=%s&scope=%s&state=%s&code_challenge=%s&code_challenge_method=S256&device_name=%s%s",
-		pAuthorizeEndpoint, strchr(pAuthorizeEndpoint, '?') ? '&' : '?', CLIENT_ID, aRedirect, aScope, pState, pChallenge, aDevice, aStart);
+		pAuthorizeEndpoint, Endpoint.m_HasQuery ? '&' : '?', CLIENT_ID, aRedirect, aScope, pState, pChallenge, aDevice, aStart);
 	return Length > 0 && (size_t)Length < Size;
 }
 
@@ -552,90 +556,16 @@ int64_t RetryDelayMs(int Failures, ERegisterError Error)
 	return Delay < int64_t(MAX_RETRY_MS) ? Delay : int64_t(MAX_RETRY_MS);
 }
 
-// Origin of an https/http URL in lower case, with the default port made explicit. False for anything odd.
+// Origin of an https/http URL in lower case, with the default port made explicit. False for anything the RFC 3986 grammar or the web policy rejects.
 static bool ParseOrigin(const char *pUrl, size_t UrlLength, char (&aScheme)[8], char (&aHost)[256], int *pPort, bool *pHasPath)
 {
-	const char *pRest;
-	if(str_startswith(pUrl, "https://"))
-	{
-		str_copy(aScheme, "https");
-		pRest = pUrl + 8;
-		*pPort = 443;
-	}
-	else if(str_startswith(pUrl, "http://"))
-	{
-		str_copy(aScheme, "http");
-		pRest = pUrl + 7;
-		*pPort = 80;
-	}
-	else
+	KogUri::SWebOrigin Origin;
+	if(!KogUri::ParseWebOrigin(pUrl, UrlLength, &Origin) || Origin.m_Host.size() >= sizeof(aHost))
 		return false;
-	const char *pEnd = pUrl + UrlLength;
-	const char *pAuthorityEnd = pRest;
-	while(pAuthorityEnd < pEnd && *pAuthorityEnd != '/' && *pAuthorityEnd != '?' && *pAuthorityEnd != '#')
-		pAuthorityEnd++;
-	*pHasPath = pAuthorityEnd < pEnd;
-	for(const char *p = pUrl; p < pEnd; p++)
-	{
-		if((unsigned char)*p <= ' ' || (unsigned char)*p >= 0x7f || *p == '\\')
-			return false;
-	}
-	for(const char *p = pRest; p < pAuthorityEnd; p++)
-	{
-		if(*p == '@')
-			return false;
-	}
-	const char *pHostEnd = pAuthorityEnd;
-	const char *pColon = nullptr;
-	if(pRest < pAuthorityEnd && *pRest == '[')
-	{
-		const char *pClose = static_cast<const char *>(memchr(pRest, ']', static_cast<size_t>(pAuthorityEnd - pRest)));
-		if(!pClose)
-			return false;
-		pHostEnd = pClose + 1;
-		if(pHostEnd < pAuthorityEnd)
-		{
-			if(*pHostEnd != ':')
-				return false;
-			pColon = pHostEnd;
-		}
-	}
-	else
-	{
-		for(const char *p = pRest; p < pAuthorityEnd; p++)
-		{
-			if(*p == ':')
-			{
-				pColon = p;
-				pHostEnd = p;
-				break;
-			}
-		}
-	}
-	if(pHostEnd == pRest || (size_t)(pHostEnd - pRest) >= sizeof(aHost))
-		return false;
-	for(size_t i = 0; i < (size_t)(pHostEnd - pRest); i++)
-	{
-		const char c = pRest[i];
-		aHost[i] = (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
-	}
-	aHost[pHostEnd - pRest] = '\0';
-	if(pColon)
-	{
-		const char *pDigits = pColon + 1;
-		if(pDigits == pAuthorityEnd || pAuthorityEnd - pDigits > 5)
-			return false;
-		int Port = 0;
-		for(const char *p = pDigits; p < pAuthorityEnd; p++)
-		{
-			if(*p < '0' || *p > '9')
-				return false;
-			Port = Port * 10 + (*p - '0');
-		}
-		if(Port < 1 || Port > 65535)
-			return false;
-		*pPort = Port;
-	}
+	str_copy(aScheme, Origin.m_Https ? "https" : "http");
+	str_copy(aHost, Origin.m_Host.c_str());
+	*pPort = Origin.m_Port;
+	*pHasPath = Origin.m_HasPath;
 	return true;
 }
 

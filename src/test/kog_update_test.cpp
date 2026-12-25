@@ -691,6 +691,13 @@ TEST(KogUpdate, PathsAndUrls)
 	EXPECT_FALSE(IsAllowedUrl("https://raw.githubusercontent.com/KoG-teeworlds/other/published/a"));
 	for(const char *pBad : {"https://client.kog.tw/a?b=c", "https://user@client.kog.tw/a", "https://github.com/KoG-teeworlds/other/releases/download/x", "http://client.kog.tw/a"})
 		EXPECT_FALSE(IsAllowedUrl(pBad)) << pBad;
+	for(const char *pBad : {"https://client.kog.tw/a/../../b", "https://client.kog.tw/a/%2e%2e/b", "https://client.kog.tw/a%2F..%2Fb", "https://client.kog.tw/a%5Cb",
+		    "https://client.kog.tw\\@evil.example/a", "https://client.kog.tw@evil.example/a", "https://evil.example/@client.kog.tw/a", "https://client.kog.tw:8443/a",
+		    "https://client.kog.tw:/a", "https://client.kog.tw/a#f", "https://client.kog.tw/a b", "https://client.kog.tw/", "https://client.kog.tw", "https://client.kog.tw.evil.example/a",
+		    "https://github.com/KoG-teeworlds/kog-client/releases/download", "https://github.com/KoG-teeworlds/kog-client/releases/downloadx/a", "https://client.kog.tw/%zz"})
+		EXPECT_FALSE(IsAllowedUrl(pBad)) << pBad;
+	EXPECT_TRUE(IsAllowedUrl("HTTPS://CLIENT.KOG.TW/notes/a..b"));
+	EXPECT_TRUE(IsAllowedUrl("https://client.kog.tw:443/notes/a%20b"));
 	EXPECT_TRUE(IsAllowedNotesUrl("https://github.com/KoG-teeworlds/kog-client/releases/tag/v1"));
 	EXPECT_FALSE(IsAllowedNotesUrl("https://github.com/someone-else/x"));
 }

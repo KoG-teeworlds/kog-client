@@ -2618,6 +2618,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_ui_capture.h
   kog_update.cpp
   kog_update.h
+  kog_uri.cpp
+  kog_uri.h
   kog_wipe.h
   linereader.cpp
   linereader.h
@@ -3871,6 +3873,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_trust_test.cpp
     kog_update_notes_vector.h
     kog_update_test.cpp
+    kog_uri_test.cpp
     kog_user_agent_test.cpp
     linereader_test.cpp
     localization_test.cpp
@@ -4636,6 +4639,7 @@ set(KOG_STRICT_SOURCES
   src/engine/shared/kog_policy_json.cpp
   src/engine/shared/kog_policy_keeper.cpp
   src/engine/shared/kog_update.cpp
+  src/engine/shared/kog_uri.cpp
   src/test/kog_config_backup_test.cpp
   src/test/kog_crash_text_test.cpp
   src/test/kog_ddnet_files_test.cpp

@@ -328,6 +328,21 @@ TEST(KogMaster, Urls)
 	EXPECT_FALSE(UrlAllowed("https://kog.tw@evil.example/x", ""));
 	EXPECT_TRUE(UrlAllowed("http://127.0.0.1:8080/v1/dev/servers", "http://127.0.0.1:8080/v1/dev/servers"));
 	EXPECT_FALSE(UrlAllowed("http://127.0.0.1:9999/v1/dev/servers", "http://127.0.0.1:8080/v1/dev/servers"));
+	EXPECT_FALSE(UrlAllowed("https://client.kog.tw:/x", ""));
+	EXPECT_FALSE(UrlAllowed("https://client.kog.tw/x y", ""));
+	EXPECT_FALSE(UrlAllowed("https://evil.example\\@client.kog.tw/x", ""));
+	EXPECT_TRUE(UrlAllowed("HTTPS://Client.KOG.tw/x", ""));
+}
+
+TEST(KogMaster, AddressesAreStrictUris)
+{
+	EXPECT_TRUE(AddressAllowed("tw-0.6+udp://1.2.3.4:8303"));
+	EXPECT_TRUE(AddressAllowed("tw-0.7+udp://[2001:db8::1]:8303"));
+	EXPECT_TRUE(AddressAllowed("tw-0.7+udp://1.2.3.4"));
+	for(const char *pBad : {"tw-0.6+udp://", "tw-0.6+udp://1.2.3.4:8303/x", "tw-0.6+udp://u@1.2.3.4:8303", "TW-0.7+UDP://1.2.3.4", "tw-0.6+udp://1.2.3.4:", "tw-0.6+udp://1.2.3.4:70000",
+		    "tw-0.6+udp://1.2.3.4:8303?x", "tw-0.6+udp://1.2.3.4:8303#x", "tw-0.6+udp://[::1%25lo]:8303", "tw-0.6+udp://1.2.3.4 :8303", "tw-0.8+udp://1.2.3.4:8303",
+		    "udp://1.2.3.4:8303", "tw-0.6+udp:1.2.3.4:8303", "tw-0.6+udp://host.example:8303"})
+		EXPECT_FALSE(AddressAllowed(pBad)) << pBad;
 }
 
 TEST(KogMaster, State)

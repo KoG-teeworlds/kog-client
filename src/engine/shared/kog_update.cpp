@@ -5,6 +5,7 @@
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
 #include <engine/shared/kog_text.h>
+#include <engine/shared/kog_uri.h>
 
 #include <cstring>
 #include <iterator>
@@ -440,15 +441,15 @@ static bool IsAllowedLink(const char *pUrl, const char *const *ppPrefixes, size_
 {
 	if(str_length(pUrl) > 400)
 		return false;
-	for(const char *p = pUrl; *p; p++)
-	{
-		if(static_cast<unsigned char>(*p) <= ' ' || *p == '\\' || *p == '"' || *p == '@' || *p == '?' || *p == '#')
-			return false;
-	}
+	KogUri::SUri Uri;
+	if(!KogUri::Parse(pUrl, &Uri) || Uri.m_Scheme != "https" || !Uri.m_HasAuthority || Uri.m_HasUserInfo || Uri.m_HasQuery || Uri.m_HasFragment ||
+		(Uri.m_HasPort && Uri.m_Port != 443) || Uri.m_Host.empty() || Uri.m_Path.find('@') != std::string::npos || KogUri::PathHasDotOrEncodedSeparator(Uri.m_Path))
+		return false;
 	for(size_t i = 0; i < NumPrefixes; i++)
 	{
-		const char *pRest = str_startswith(pUrl, ppPrefixes[i]);
-		if(pRest && *pRest != '\0' && !str_find(pRest, ".."))
+		KogUri::SUri Prefix;
+		if(KogUri::Parse(ppPrefixes[i], &Prefix) && Uri.m_Host == Prefix.m_Host && Uri.m_Path.size() > Prefix.m_Path.size() &&
+			Uri.m_Path.compare(0, Prefix.m_Path.size(), Prefix.m_Path) == 0)
 			return true;
 	}
 	return false;

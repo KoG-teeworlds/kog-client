@@ -148,6 +148,8 @@ TEST(KogLogin, AuthorizeUrlCarriesTheAnnouncedLogin)
 	ASSERT_TRUE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "STATE", "CHALLENGE", "my pc", nullptr));
 	EXPECT_EQ(strstr(aUrl, "login_start"), nullptr);
 	// only an id as the website makes it goes on the address
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize#f?x=1", "http://127.0.0.1:50000/callback", "S", "C", "d"));
+	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/ authorize", "http://127.0.0.1:50000/callback", "S", "C", "d"));
 	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "short"));
 	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "0123456789abcdef0123456789abcdeg"));
 	EXPECT_FALSE(BuildAuthorizeUrl(aUrl, sizeof(aUrl), "https://kog.tw/oauth/authorize", "http://127.0.0.1:50000/callback", "S", "C", "d", "0123456789ABCDEF0123456789ABCDEF"));
@@ -605,6 +607,16 @@ TEST(KogLogin, EndpointsMustShareTheOriginOrBeKogOrListed)
 	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw:8443/oauth/token", ""));
 	EXPECT_FALSE(EndpointAllowed(pBase, "http://kog.tw/oauth/token", ""));
 	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw:0/x", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw:/x", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw:@evil.example/x", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://evil.example/%2F@kog.tw", "https://kog.tw"));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://auth.kog.tw%2eevil.example/x", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://[::1%25eth0]/x", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw/x\n", ""));
+	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw/\"", ""));
+	EXPECT_TRUE(EndpointAllowed(pBase, "HTTPS://AUTH.KOG.TW/x", ""));
+	EXPECT_TRUE(EndpointAllowed("https://[::1]:8443", "https://[::1]:8443/token", ""));
+	EXPECT_FALSE(EndpointAllowed("https://[::1]:8443", "https://[::2]:8443/token", ""));
 	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw:99999/x", ""));
 	EXPECT_FALSE(EndpointAllowed(pBase, "https:///x", ""));
 	EXPECT_FALSE(EndpointAllowed(pBase, "https://kog.tw /x", ""));
