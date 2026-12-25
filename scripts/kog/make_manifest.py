@@ -74,21 +74,63 @@ def write_json(path, value):
 NOTES_MAX_BYTES = 1500
 NOTES_MAX_LINES = 24
 NOTES_MAX_LINE = 200
+CHANGE_MAX_BYTES = 120
+MAX_CHANGES = 3
+NOTES_URL_MAX = 400
+NOTES_URL_PREFIXES = ("https://client.kog.tw/", "https://github.com/KoG-teeworlds/")
+NOTES_URL_FORBIDDEN = '\\"@?#'
+DIRECTION_MARKS = frozenset("\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def utf8_len(text):
+    """The length in UTF-8 bytes, or None when the text is not valid UTF-8 (a lone surrogate, which is how invalid argv bytes arrive)."""
+    try:
+        return len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        return None
+
+
+def is_plain_text(text, max_bytes):
+    """kog_update.cpp IsPlainText: non-empty, valid UTF-8 of at most max_bytes bytes, no control character, no angle bracket, no direction override."""
+    size = utf8_len(text)
+    if not text or size is None or size > max_bytes:
+        return False
+    return not any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch in "<>" or ch in DIRECTION_MARKS for ch in text)
+
+
+def is_plain_notes(text):
+    """kog_update.cpp IsPlainNotes: at most NOTES_MAX_LINES lines of plain text (blank lines allowed), NOTES_MAX_BYTES bytes in all."""
+    size = utf8_len(text)
+    if not text or size is None or size > NOTES_MAX_BYTES:
+        return False
+    lines = text.split("\n")
+    return len(lines) <= NOTES_MAX_LINES and all(not line or is_plain_text(line, NOTES_MAX_LINE) for line in lines)
+
+
+def is_allowed_notes_url(url):
+    """kog_update.cpp IsAllowedNotesUrl."""
+    size = utf8_len(url)
+    if size is None or size > NOTES_URL_MAX:
+        return False
+    if any(ord(ch) <= 0x20 or ch in NOTES_URL_FORBIDDEN for ch in url):
+        return False
+    for prefix in NOTES_URL_PREFIXES:
+        if url.startswith(prefix):
+            rest = url[len(prefix):]
+            if rest and ".." not in rest:
+                return True
+    return False
 
 
 def read_notes(path):
-    """The release notes: plain text as the client accepts it (kog_update.cpp IsPlainNotes), so a bad file stops the release here."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read().rstrip("\n")
-    lines = text.split("\n")
-    if not text or len(text.encode("utf-8")) > NOTES_MAX_BYTES or len(lines) > NOTES_MAX_LINES:
-        sys.exit("notes: empty, over %d bytes or over %d lines" % (NOTES_MAX_BYTES, NOTES_MAX_LINES))
-    for line in lines:
-        if len(line) > NOTES_MAX_LINE:
-            sys.exit("notes: a line is longer than %d characters" % NOTES_MAX_LINE)
-        for ch in line:
-            if ord(ch) < 0x20 or ord(ch) == 0x7F or ch in "<>" or ch in "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069":
-                sys.exit("notes: a line has markup, a control character or a direction override")
+    """The release notes as the client accepts them (kog_update.cpp IsPlainNotes), so a bad file stops the release here."""
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read().rstrip("\n")
+    except UnicodeDecodeError:
+        sys.exit("notes: %s is not valid UTF-8, which kog_update.cpp IsPlainNotes requires" % path)
+    if not is_plain_notes(text):
+        sys.exit("notes: not accepted by kog_update.cpp IsPlainNotes (empty, over %d bytes, over %d lines, a line over %d bytes, markup, control or direction characters)" % (NOTES_MAX_BYTES, NOTES_MAX_LINES, NOTES_MAX_LINE))
     return text
 
 
@@ -98,12 +140,14 @@ def apply_optional(manifest, args):
     if args.min_version:
         manifest["min_version"] = args.min_version
     if args.notes_url:
+        if not is_allowed_notes_url(args.notes_url):
+            sys.exit("notes_url: not accepted by kog_update.cpp IsAllowedNotesUrl (https://client.kog.tw/ or https://github.com/KoG-teeworlds/, no spaces, quotes, @ ? # or ..)")
         manifest["notes_url"] = args.notes_url
     if args.notes_file:
         manifest["notes"] = read_notes(args.notes_file)
     if args.change:
-        if len(args.change) > 3 or any(len(c) > 120 or len(c) == 0 for c in args.change):
-            sys.exit("at most 3 changes of at most 120 characters")
+        if len(args.change) > MAX_CHANGES or not all(is_plain_text(c, CHANGE_MAX_BYTES) for c in args.change):
+            sys.exit("changes: at most %d, each plain text of at most %d bytes as kog_update.cpp IsPlainText counts them" % (MAX_CHANGES, CHANGE_MAX_BYTES))
         manifest["changes"] = args.change
 
 
