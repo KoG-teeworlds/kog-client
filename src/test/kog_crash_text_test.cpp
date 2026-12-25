@@ -18,7 +18,7 @@ namespace
 
 TEST(KogCrashText, PointsToTheKogReportPage)
 {
-	for(bool HasCrashLog : {false, true})
+	for(const bool HasCrashLog : {false, true})
 	{
 		const std::string Report = Text(HasCrashLog);
 		EXPECT_NE(Report.find(KOG_ISSUES_URL), std::string::npos);
@@ -41,7 +41,7 @@ TEST(KogCrashText, SaysWhatIsSentAndWhatTheFilesHold)
 
 TEST(KogCrashText, HoldsNoPathOrUserName)
 {
-	for(bool HasCrashLog : {false, true})
+	for(const bool HasCrashLog : {false, true})
 	{
 		const std::string Report = Text(HasCrashLog);
 		EXPECT_EQ(Report.find("/Users/"), std::string::npos);
