@@ -99,3 +99,11 @@ TEST(KogQuests, ListRefusesDuplicatesAndMoreThan32)
 	List.Clear();
 	EXPECT_TRUE(List.Empty());
 }
+
+TEST(KogQuests, DirectionMarksAreRefused)
+{
+	SQuest Quest;
+	EXPECT_FALSE(ParseLine("kog_quest a individual \"N\xe2\x80\xae\" \"ame\" team_size >= 1", &Quest));
+	EXPECT_FALSE(ParseLine("kog_quest a individual \"N\" \"D\xe2\x81\xa6x\" team_size >= 1", &Quest));
+	EXPECT_TRUE(ParseLine("kog_quest a individual \"N\xc3\xa4\" \"D\" team_size >= 1", &Quest));
+}

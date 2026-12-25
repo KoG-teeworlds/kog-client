@@ -2612,6 +2612,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_reasons.h
   kog_streamer.cpp
   kog_streamer.h
+  kog_text.h
   kog_trust.cpp
   kog_trust.h
   kog_ui_capture.h

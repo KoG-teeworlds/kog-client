@@ -4,6 +4,7 @@
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
+#include <engine/shared/kog_text.h>
 
 #include <cstring>
 #include <iterator>
@@ -473,8 +474,7 @@ bool IsPlainText(const char *pText, size_t MaxLength)
 	{
 		if(*p < 0x20 || *p == 0x7f || *p == '<' || *p == '>')
 			return false;
-		// direction overrides and isolates (U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069)
-		if(p[0] == 0xe2 && ((p[1] == 0x80 && (p[2] == 0x8e || p[2] == 0x8f || (p[2] >= 0xaa && p[2] <= 0xae))) || (p[1] == 0x81 && p[2] >= 0xa6 && p[2] <= 0xa9)))
+		if(KogText::IsDirectionMark(p))
 			return false;
 	}
 	return true;

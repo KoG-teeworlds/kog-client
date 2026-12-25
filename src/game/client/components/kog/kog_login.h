@@ -104,6 +104,7 @@ private:
 	{
 		LOGIN,
 		REVOKE,
+		ROLLBACK,
 	};
 
 	enum class EKeyState

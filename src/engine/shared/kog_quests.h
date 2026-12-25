@@ -3,6 +3,8 @@
 
 #include <base/str.h>
 
+#include <engine/shared/kog_text.h>
+
 #include <string>
 #include <vector>
 
@@ -60,9 +62,10 @@ namespace KogQuests
 			p++;
 			if(Out.empty() || Out.size() > MaxBytes || str_utf8_check(Out.c_str()) == 0)
 				return false;
-			for(const unsigned char c : Out)
+			const unsigned char *pByte = reinterpret_cast<const unsigned char *>(Out.c_str());
+			for(; *pByte; pByte++)
 			{
-				if(c < 0x20 || c == 0x7f)
+				if(*pByte < 0x20 || *pByte == 0x7f || KogText::IsDirectionMark(pByte))
 					return false;
 			}
 			return true;
