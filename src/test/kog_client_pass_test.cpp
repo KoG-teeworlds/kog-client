@@ -54,37 +54,36 @@ TEST(KogClientPass, TheMessageIsWhatTheAccountServerBuilds)
 
 TEST(KogClientPass, TheSignatureIsTheOneTheAccountServerAccepts)
 {
-	uint8_t aSeed[KogLogin::SEED_SIZE], aNonce[NONCE_SIZE];
+	uint8_t aSeed[KogLogin::SEED_SIZE], aNonce[NONCE_SIZE], aDevice[KogLogin::UUID_SIZE], aSignature[KogLogin::SIGNATURE_SIZE];
 	Seed(aSeed);
 	Nonce(aNonce);
-	SProof Proof;
-	ASSERT_TRUE(SignFeatures(aSeed, "kog.tw", TIME, aNonce, DEVICE, &Proof));
-	EXPECT_STREQ(Proof.m_aNonce, "AAECAwQFBgcICQoLDA0ODw");
-	uint8_t aSignature[KogLogin::SIGNATURE_SIZE];
-	ASSERT_EQ(KogLogin::Base64UrlDecode(aSignature, sizeof(aSignature), Proof.m_aSignature), (int)sizeof(aSignature));
+	ASSERT_TRUE(KogLogin::ParseUuid(DEVICE, aDevice));
+	ASSERT_TRUE(SignFeatures(aSeed, "kog.tw", TIME, aNonce, aDevice, aSignature));
 	const std::vector<uint8_t> Expected = Hex(VECTOR_SIGNATURE);
 	EXPECT_EQ(0, memcmp(aSignature, Expected.data(), sizeof(aSignature)));
+	char aText[NONCE_LENGTH + 1];
+	KogLogin::Base64UrlEncode(aText, sizeof(aText), aNonce, sizeof(aNonce));
+	EXPECT_STREQ(aText, "AAECAwQFBgcICQoLDA0ODw");
 	uint8_t aPublic[KogLogin::PUBLIC_KEY_SIZE];
 	KogLogin::PublicKeyFromSeed(aSeed, aPublic);
 	const std::vector<uint8_t> ExpectedPublic = Hex(VECTOR_PUBLIC);
 	EXPECT_EQ(0, memcmp(aPublic, ExpectedPublic.data(), sizeof(aPublic)));
-	EXPECT_TRUE(VerifyFeatures(aPublic, "kog.tw", TIME, aNonce, DEVICE, aSignature));
+	EXPECT_TRUE(VerifyFeatures(aPublic, "kog.tw", TIME, aNonce, aDevice, aSignature));
 	// another host, time or device is another message
-	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.example", TIME, aNonce, DEVICE, aSignature));
-	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.tw", TIME + 1, aNonce, DEVICE, aSignature));
-	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.tw", TIME, aNonce, "01234567-89ab-4cde-8f01-23456789abce", aSignature));
+	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.example", TIME, aNonce, aDevice, aSignature));
+	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.tw", TIME + 1, aNonce, aDevice, aSignature));
+	aDevice[15] ^= 1;
+	EXPECT_FALSE(VerifyFeatures(aPublic, "kog.tw", TIME, aNonce, aDevice, aSignature));
 }
 
-TEST(KogClientPass, ABadHostOrDeviceSignsNothing)
+TEST(KogClientPass, ABadHostOrTimeSignsNothing)
 {
-	uint8_t aSeed[KogLogin::SEED_SIZE], aNonce[NONCE_SIZE];
+	uint8_t aSeed[KogLogin::SEED_SIZE], aNonce[NONCE_SIZE], aDevice[KogLogin::UUID_SIZE] = {}, aSignature[KogLogin::SIGNATURE_SIZE];
 	Seed(aSeed);
 	Nonce(aNonce);
-	SProof Proof;
-	EXPECT_FALSE(SignFeatures(aSeed, "", TIME, aNonce, DEVICE, &Proof));
-	EXPECT_FALSE(SignFeatures(aSeed, std::string(256, 'a').c_str(), TIME, aNonce, DEVICE, &Proof));
-	EXPECT_FALSE(SignFeatures(aSeed, "kog.tw", TIME, aNonce, "not-a-uuid", &Proof));
-	EXPECT_FALSE(SignFeatures(aSeed, "kog.tw", -1, aNonce, DEVICE, &Proof));
+	EXPECT_FALSE(SignFeatures(aSeed, "", TIME, aNonce, aDevice, aSignature));
+	EXPECT_FALSE(SignFeatures(aSeed, std::string(256, 'a').c_str(), TIME, aNonce, aDevice, aSignature));
+	EXPECT_FALSE(SignFeatures(aSeed, "kog.tw", -1, aNonce, aDevice, aSignature));
 }
 
 TEST(KogClientPass, TheExpiryIsReadInOneFormAndNoOther)

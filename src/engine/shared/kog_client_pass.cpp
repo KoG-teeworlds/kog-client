@@ -6,11 +6,9 @@
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
-#include <engine/shared/kog_login.h>
+#include <engine/shared/kog_wipe.h>
 
 namespace KogClientPass {
-
-static_assert(static_cast<int>(SEED_SIZE) == static_cast<int>(KogLogin::SEED_SIZE) && static_cast<int>(PUBLIC_KEY_SIZE) == static_cast<int>(KogLogin::PUBLIC_KEY_SIZE) && static_cast<int>(SIGNATURE_SIZE) == static_cast<int>(KogLogin::SIGNATURE_SIZE) && static_cast<int>(DEVICE_ID_SIZE) == static_cast<int>(KogLogin::UUID_SIZE) && static_cast<int>(SIGNATURE_LENGTH) == static_cast<int>(KogLogin::PROOF_LENGTH));
 
 enum
 {
@@ -18,12 +16,12 @@ enum
 	MAX_HOST = 255,
 };
 
-size_t BuildFeaturesMessage(uint8_t *pOut, size_t OutSize, const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const uint8_t (&aDeviceId)[KogLogin::UUID_SIZE])
+size_t BuildFeaturesMessage(uint8_t *pOut, size_t OutSize, const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const uint8_t (&aDeviceId)[DEVICE_ID_SIZE])
 {
 	const size_t PrefixLength = static_cast<size_t>(str_length(FEATURES_PREFIX)) + 1; // includes the 0 byte
 	const size_t HostLength = static_cast<size_t>(str_length(pHost));
 	const size_t PathLength = static_cast<size_t>(str_length(FEATURES_PATH));
-	const size_t Total = PrefixLength + 1 + HostLength + 1 + PathLength + 8 + NONCE_SIZE + KogLogin::UUID_SIZE + 1 + 32;
+	const size_t Total = PrefixLength + 1 + HostLength + 1 + PathLength + 8 + NONCE_SIZE + DEVICE_ID_SIZE + 1 + 32;
 	if(HostLength == 0 || HostLength > MAX_HOST || Time < 0 || Total > OutSize)
 		return 0;
 	size_t Pos = 0;
@@ -44,7 +42,7 @@ size_t BuildFeaturesMessage(uint8_t *pOut, size_t OutSize, const char *pHost, in
 		aTime[i] = static_cast<uint8_t>((Stamp >> (8U * i)) & 0xFFU);
 	Add(aTime, sizeof(aTime));
 	Add(aNonce, NONCE_SIZE);
-	Add(aDeviceId, KogLogin::UUID_SIZE);
+	Add(aDeviceId, DEVICE_ID_SIZE);
 	const uint8_t NameSize = 0;
 	Add(&NameSize, 1);
 	const SHA256_DIGEST Empty = sha256("", 0);
@@ -52,36 +50,27 @@ size_t BuildFeaturesMessage(uint8_t *pOut, size_t OutSize, const char *pHost, in
 	return Pos;
 }
 
-bool SignFeatures(const uint8_t (&aSeed)[KogLogin::SEED_SIZE], const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const char *pDeviceId, SProof *pProof)
+bool SignFeatures(const uint8_t (&aSeed)[SEED_SIZE], const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const uint8_t (&aDeviceId)[DEVICE_ID_SIZE], uint8_t (&aSignature)[SIGNATURE_SIZE])
 {
-	uint8_t aDevice[KogLogin::UUID_SIZE];
-	if(!KogLogin::ParseUuid(pDeviceId, aDevice))
-		return false;
 	uint8_t aMessage[MAX_MESSAGE];
-	const size_t Length = BuildFeaturesMessage(aMessage, sizeof(aMessage), pHost, Time, aNonce, aDevice);
+	const size_t Length = BuildFeaturesMessage(aMessage, sizeof(aMessage), pHost, Time, aNonce, aDeviceId);
 	if(Length == 0)
 		return false;
-	uint8_t aSeedCopy[KogLogin::SEED_SIZE];
+	uint8_t aSeedCopy[SEED_SIZE];
 	uint8_t aSecret[64];
-	uint8_t aPublic[KogLogin::PUBLIC_KEY_SIZE];
-	uint8_t aSignature[KogLogin::SIGNATURE_SIZE];
+	uint8_t aPublic[PUBLIC_KEY_SIZE];
 	mem_copy(aSeedCopy, aSeed, sizeof(aSeedCopy));
 	crypto_ed25519_key_pair(aSecret, aPublic, aSeedCopy);
 	crypto_ed25519_sign(aSignature, aSecret, aMessage, Length);
 	KogLogin::Wipe(aSecret, sizeof(aSecret));
 	KogLogin::Wipe(aSeedCopy, sizeof(aSeedCopy));
-	KogLogin::Base64UrlEncode(pProof->m_aSignature, sizeof(pProof->m_aSignature), aSignature, sizeof(aSignature));
-	KogLogin::Base64UrlEncode(pProof->m_aNonce, sizeof(pProof->m_aNonce), aNonce, NONCE_SIZE);
 	return true;
 }
 
-bool VerifyFeatures(const uint8_t (&aPublicKey)[KogLogin::PUBLIC_KEY_SIZE], const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const char *pDeviceId, const uint8_t (&aSignature)[KogLogin::SIGNATURE_SIZE])
+bool VerifyFeatures(const uint8_t (&aPublicKey)[PUBLIC_KEY_SIZE], const char *pHost, int64_t Time, const uint8_t (&aNonce)[NONCE_SIZE], const uint8_t (&aDeviceId)[DEVICE_ID_SIZE], const uint8_t (&aSignature)[SIGNATURE_SIZE])
 {
-	uint8_t aDevice[KogLogin::UUID_SIZE];
-	if(!KogLogin::ParseUuid(pDeviceId, aDevice))
-		return false;
 	uint8_t aMessage[MAX_MESSAGE];
-	const size_t Length = BuildFeaturesMessage(aMessage, sizeof(aMessage), pHost, Time, aNonce, aDevice);
+	const size_t Length = BuildFeaturesMessage(aMessage, sizeof(aMessage), pHost, Time, aNonce, aDeviceId);
 	return Length != 0 && crypto_ed25519_check(aSignature, aPublicKey, aMessage, Length) == 0;
 }
 

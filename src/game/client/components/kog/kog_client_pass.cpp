@@ -10,6 +10,8 @@
 
 #include <game/client/gameclient.h>
 
+static_assert(static_cast<int>(KogClientPass::SEED_SIZE) == static_cast<int>(KogLogin::SEED_SIZE) && static_cast<int>(KogClientPass::SIGNATURE_SIZE) == static_cast<int>(KogLogin::SIGNATURE_SIZE) && static_cast<int>(KogClientPass::DEVICE_ID_SIZE) == static_cast<int>(KogLogin::UUID_SIZE), "sizes of kog_login.h");
+
 void CKogClientPass::Clear()
 {
 	if(m_pRequest)
@@ -53,23 +55,29 @@ void CKogClientPass::Ask()
 	uint8_t aSeed[KogLogin::SEED_SIZE];
 	if(!BaseHost(aHost, sizeof(aHost), aBase, sizeof(aBase)) || !GameClient()->m_KogLogin.LoadDeviceId(aDeviceId, sizeof(aDeviceId)) || !GameClient()->m_KogLogin.LoadSeed(aSeed))
 		return;
+	uint8_t aDevice[KogLogin::UUID_SIZE];
 	uint8_t aNonce[KogClientPass::NONCE_SIZE];
+	uint8_t aSignature[KogLogin::SIGNATURE_SIZE];
+	const int64_t Now = time_timestamp();
 	secure_random_fill(aNonce, sizeof(aNonce));
-	KogClientPass::SProof Proof;
-	const bool Signed = KogClientPass::SignFeatures(aSeed, aHost, (int64_t)time_timestamp(), aNonce, aDeviceId, &Proof);
+	const bool Signed = KogLogin::ParseUuid(aDeviceId, aDevice) && KogClientPass::SignFeatures(aSeed, aHost, Now, aNonce, aDevice, aSignature);
 	KogLogin::Wipe(aSeed, sizeof(aSeed));
 	if(!Signed)
 		return;
+	char aNonceText[KogClientPass::NONCE_LENGTH + 1];
+	char aSignatureText[KogLogin::PROOF_LENGTH + 1];
+	KogLogin::Base64UrlEncode(aNonceText, sizeof(aNonceText), aNonce, sizeof(aNonce));
+	KogLogin::Base64UrlEncode(aSignatureText, sizeof(aSignatureText), aSignature, sizeof(aSignature));
 	str_format(aUrl, sizeof(aUrl), "%s%s", aBase, KogClientPass::FEATURES_PATH);
 	std::shared_ptr<IHttpRequest> pRequest = HttpGet(aUrl);
 	char aHeader[160];
 	str_format(aHeader, sizeof(aHeader), "X-KoG-Device: %s", aDeviceId);
 	pRequest->Header(aHeader);
-	str_format(aHeader, sizeof(aHeader), "X-KoG-Time: %lld", (long long)time_timestamp());
+	str_format(aHeader, sizeof(aHeader), "X-KoG-Time: %lld", (long long)Now);
 	pRequest->Header(aHeader);
-	str_format(aHeader, sizeof(aHeader), "X-KoG-Nonce: %s", Proof.m_aNonce);
+	str_format(aHeader, sizeof(aHeader), "X-KoG-Nonce: %s", aNonceText);
 	pRequest->Header(aHeader);
-	str_format(aHeader, sizeof(aHeader), "X-KoG-Signature: %s", Proof.m_aSignature);
+	str_format(aHeader, sizeof(aHeader), "X-KoG-Signature: %s", aSignatureText);
 	pRequest->Header(aHeader);
 	pRequest->KogUserAgent();
 	pRequest->LogProgress(HTTPLOG::NONE);
