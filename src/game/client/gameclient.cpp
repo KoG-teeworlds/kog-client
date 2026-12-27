@@ -197,6 +197,9 @@ void CGameClient::OnConsoleInit()
 #if defined(KOG_UI_CAPTURE)
 	m_vpAll.push_back(&m_KogUiCapture); // the CI picture job, after everything
 #endif
+#if defined(KOG_JOURNEY)
+	m_vpAll.push_back(&m_KogJourney); // the journey test commands
+#endif
 
 	// build the input stack
 	m_vpInput.insert(m_vpInput.end(), {&m_KeyBinder, // this will take over all input when we want to bind a key

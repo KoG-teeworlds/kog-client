@@ -873,6 +873,9 @@ private:
 #if defined(KOG_UI_CAPTURE)
 	friend class CKogUiCapture; // the CI picture job closes the first-launch popup
 #endif
+#if defined(KOG_JOURNEY)
+	friend class CKogJourney; // the journey test closes the first-launch popup
+#endif
 	CMenusSettingsControls m_MenusSettingsControls;
 	friend CMenusSettingsControls;
 	CMenusStart m_MenusStart;

@@ -1,0 +1,444 @@
+{
+ "version": 1,
+ "display": {
+  "width": 1280,
+  "height": 720
+ },
+ "visual": {
+  "pixel_tolerance": 24,
+  "max_diff_fraction": 0.003,
+  "blur": 1.0
+ },
+ "server_settings": [
+  "sv_register 0",
+  "sv_map journey",
+  "sv_name journey",
+  "sv_max_clients 8",
+  "sv_high_bandwidth 0",
+  "sv_rcon_password journey",
+  "sv_sixup 1",
+  "sv_motd \"\""
+ ],
+ "client_settings": {
+  "all": [
+   "gfx_fullscreen 0",
+   "gfx_borderless 0",
+   "gfx_vsync 0",
+   "snd_enable 0",
+   "cl_save_settings 0",
+   "cl_menu_map \"\"",
+   "cl_show_welcome 0",
+   "player_name journey",
+   "player_skin default",
+   "cl_showfps 0",
+   "cl_auto_demo_record 0",
+   "cl_auto_race_record 0",
+   "cl_overlay_entities 100",
+   "cl_afk_emote 0"
+  ],
+  "kog": [
+   "cl_kog_reduce_motion 1",
+   "kog_hello 1"
+  ]
+ },
+ "steps": [
+  {
+   "id": "server_start",
+   "title": "Start the local server",
+   "timeout": 60,
+   "actions": [
+    {
+     "do": "start_server"
+    }
+   ]
+  },
+  {
+   "id": "client_start",
+   "title": "Start the client and show the main menu",
+   "timeout": 120,
+   "actions": [
+    {
+     "do": "start_client"
+    },
+    {
+     "do": "checkpoint",
+     "name": "main_menu",
+     "frames": 30
+    }
+   ]
+  },
+  {
+   "id": "server_browser",
+   "title": "Open the server browser",
+   "timeout": 30,
+   "requires": [
+    "journey_commands"
+   ],
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "journey_page browser"
+    },
+    {
+     "do": "checkpoint",
+     "name": "server_browser",
+     "frames": 30
+    }
+   ]
+  },
+  {
+   "id": "kog_feature",
+   "title": "A KoG-only screen: the KoG settings",
+   "timeout": 30,
+   "requires": [
+    "journey_commands"
+   ],
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "journey_page settings-kog"
+    },
+    {
+     "do": "checkpoint",
+     "name": "kog_settings",
+     "frames": 30
+    },
+    {
+     "do": "client_cmd",
+     "cmd": "journey_page start"
+    }
+   ]
+  },
+  {
+   "id": "declare_kog_server",
+   "title": "Tell the test client that the local server is a KoG server",
+   "timeout": 10,
+   "requires": [
+    "journey_commands",
+    "kog_server"
+   ],
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "journey_kog_server 127.0.0.1:8303"
+    }
+   ]
+  },
+  {
+   "id": "connect",
+   "title": "Connect over the 0.6 protocol and join the game",
+   "timeout": 60,
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "connect 127.0.0.1:8303"
+    },
+    {
+     "do": "wait_client",
+     "pattern": "client: connected, sending info"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "player has entered the game\\. ClientId=\\d+ addr=<\\{127\\.0\\.0\\.1:\\d+\\}> sixup=0"
+    },
+    {
+     "do": "wait_client",
+     "pattern": "chat/server: \\*\\*\\* Welcome to my server"
+    }
+   ]
+  },
+  {
+   "id": "kog_hello_stock_server",
+   "title": "The KoG client sends no hello to a stock server",
+   "timeout": 20,
+   "requires": [
+    "kog_client"
+   ],
+   "excludes": [
+    "kog_server"
+   ],
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "kog_caps"
+    },
+    {
+     "do": "wait_client",
+     "pattern": "hello not sent"
+    }
+   ]
+  },
+  {
+   "id": "kog_hello",
+   "title": "KoG hello and capabilities with the KoG server",
+   "timeout": 20,
+   "requires": [
+    "kog_client",
+    "kog_server"
+   ],
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "kog_caps"
+    },
+    {
+     "do": "wait_client",
+     "pattern": "hello sent and answered"
+    }
+   ]
+  },
+  {
+   "id": "login",
+   "title": "Log in with the test account",
+   "timeout": 60,
+   "requires": [
+    "dev_account"
+   ],
+   "skip_note": "stage 2: needs the dev test account, see docs/JOURNEY-TEST.md",
+   "actions": []
+  },
+  {
+   "id": "join_team",
+   "title": "Join a team",
+   "timeout": 20,
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "say /team 1"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "chat: \\*\\*\\* 'journey' joined team 1"
+    }
+   ]
+  },
+  {
+   "id": "ingame_hud",
+   "title": "The HUD at the spawn",
+   "timeout": 30,
+   "actions": [
+    {
+     "do": "checkpoint",
+     "name": "ingame_hud",
+     "frames": 30,
+     "ignore": [
+      [
+       440,
+       0,
+       110,
+       36
+      ],
+      [
+       560,
+       0,
+       160,
+       40
+      ],
+      [
+       0,
+       380,
+       520,
+       340
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scoreboard",
+   "title": "The scoreboard",
+   "timeout": 30,
+   "actions": [
+    {
+     "do": "key_down",
+     "key": "Tab"
+    },
+    {
+     "do": "checkpoint",
+     "name": "scoreboard",
+     "frames": 20,
+     "ignore": [
+      [
+       440,
+       0,
+       110,
+       36
+      ],
+      [
+       560,
+       0,
+       160,
+       40
+      ],
+      [
+       0,
+       380,
+       520,
+       340
+      ]
+     ]
+    },
+    {
+     "do": "key_up",
+     "key": "Tab"
+    }
+   ]
+  },
+  {
+   "id": "finish",
+   "title": "Run the map and finish",
+   "timeout": 90,
+   "actions": [
+    {
+     "do": "key_down",
+     "key": "d"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "finished in:",
+     "timeout": 40
+    },
+    {
+     "do": "key_up",
+     "key": "d"
+    }
+   ]
+  },
+  {
+   "id": "finish_screen",
+   "title": "The screen after the finish",
+   "timeout": 30,
+   "actions": [
+    {
+     "do": "checkpoint",
+     "name": "finish_screen",
+     "frames": 30,
+     "ignore": [
+      [
+       440,
+       0,
+       110,
+       36
+      ],
+      [
+       560,
+       0,
+       160,
+       40
+      ],
+      [
+       0,
+       380,
+       520,
+       340
+      ],
+      [
+       460,
+       40,
+       360,
+       60
+      ],
+      [
+       1100,
+       0,
+       180,
+       45
+      ],
+      [
+       480,
+       140,
+       320,
+       320
+      ],
+      [
+       1100,
+       540,
+       180,
+       110
+      ]
+     ]
+    }
+   ],
+   "requires": [
+    "journey_commands"
+   ]
+  },
+  {
+   "id": "check_finish_api",
+   "title": "Check the finish through the website API",
+   "timeout": 30,
+   "requires": [
+    "dev_stack"
+   ],
+   "skip_note": "stage 2: needs the dev stack (backend, website API) reachable from the run and the finish sent to it, see docs/JOURNEY-TEST.md",
+   "actions": []
+  },
+  {
+   "id": "disconnect",
+   "title": "Disconnect",
+   "timeout": 30,
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "disconnect"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "game: leave player='\\d+:journey'"
+    }
+   ]
+  },
+  {
+   "id": "handshake_07",
+   "title": "Connect over the 0.7 protocol",
+   "timeout": 60,
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "connect tw-0.7+udp://127.0.0.1:8303"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "player has entered the game\\. ClientId=\\d+ addr=<\\{127\\.0\\.0\\.1:\\d+\\}> sixup=1"
+    },
+    {
+     "do": "client_cmd",
+     "cmd": "disconnect"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "game: leave player='\\d+:journey'"
+    }
+   ]
+  },
+  {
+   "id": "reconnect",
+   "title": "Reconnect over 0.6",
+   "timeout": 60,
+   "actions": [
+    {
+     "do": "client_cmd",
+     "cmd": "connect 127.0.0.1:8303"
+    },
+    {
+     "do": "wait_server",
+     "pattern": "player has entered the game\\. ClientId=\\d+ addr=<\\{127\\.0\\.0\\.1:\\d+\\}> sixup=0"
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "title": "Quit the client and stop the server",
+   "timeout": 60,
+   "always": true,
+   "actions": [
+    {
+     "do": "stop_client"
+    },
+    {
+     "do": "stop_server"
+    }
+   ]
+  }
+ ]
+}
