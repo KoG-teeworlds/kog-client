@@ -6,8 +6,11 @@
 
 #include <engine/external/monocypher/monocypher-ed25519.h>
 #include <engine/shared/json.h>
+#include <engine/shared/kog_login.h>
 
 namespace KogClientPass {
+
+static_assert(static_cast<int>(SEED_SIZE) == static_cast<int>(KogLogin::SEED_SIZE) && static_cast<int>(PUBLIC_KEY_SIZE) == static_cast<int>(KogLogin::PUBLIC_KEY_SIZE) && static_cast<int>(SIGNATURE_SIZE) == static_cast<int>(KogLogin::SIGNATURE_SIZE) && static_cast<int>(DEVICE_ID_SIZE) == static_cast<int>(KogLogin::UUID_SIZE) && static_cast<int>(SIGNATURE_LENGTH) == static_cast<int>(KogLogin::PROOF_LENGTH));
 
 enum
 {
@@ -36,8 +39,9 @@ size_t BuildFeaturesMessage(uint8_t *pOut, size_t OutSize, const char *pHost, in
 	Add(&PathSize, 1);
 	Add(FEATURES_PATH, PathLength);
 	uint8_t aTime[8];
-	for(int i = 0; i < 8; i++)
-		aTime[i] = static_cast<uint8_t>((static_cast<uint64_t>(Time) >> (8 * i)) & 0xFF);
+	const uint64_t Stamp = static_cast<uint64_t>(Time);
+	for(unsigned i = 0; i < 8; i++)
+		aTime[i] = static_cast<uint8_t>((Stamp >> (8U * i)) & 0xFFU);
 	Add(aTime, sizeof(aTime));
 	Add(aNonce, NONCE_SIZE);
 	Add(aDeviceId, KogLogin::UUID_SIZE);
@@ -98,7 +102,12 @@ bool ParseExpiry(const char *pText, int64_t *pSeconds)
 {
 	if(pText == nullptr || str_length(pText) != 20 || pText[4] != '-' || pText[7] != '-' || pText[10] != 'T' || pText[13] != ':' || pText[16] != ':' || pText[19] != 'Z')
 		return false;
-	int Year, Month, Day, Hour, Minute, Second;
+	int Year = 0;
+	int Month = 0;
+	int Day = 0;
+	int Hour = 0;
+	int Minute = 0;
+	int Second = 0;
 	if(!Digits(pText, 4, &Year) || !Digits(pText + 5, 2, &Month) || !Digits(pText + 8, 2, &Day) || !Digits(pText + 11, 2, &Hour) || !Digits(pText + 14, 2, &Minute) || !Digits(pText + 17, 2, &Second))
 		return false;
 	if(Year < 1970 || Month < 1 || Month > 12 || Day < 1 || Day > 31 || Hour > 23 || Minute > 59 || Second > 59)
@@ -110,9 +119,9 @@ bool ParseExpiry(const char *pText, int64_t *pSeconds)
 	if(Day > DaysInMonth)
 		return false;
 	const int64_t Y = Year - 1;
-	int64_t Days = (int64_t)(Year - 1970) * 365 + (Y / 4 - 1969 / 4) - (Y / 100 - 1969 / 100) + (Y / 400 - 1969 / 400);
+	int64_t Days = static_cast<int64_t>(Year - 1970) * 365 + (Y / 4 - 1969 / 4) - (Y / 100 - 1969 / 100) + (Y / 400 - 1969 / 400);
 	Days += s_aDaysBefore[Month - 1] + (Leap && Month > 2 ? 1 : 0) + (Day - 1);
-	*pSeconds = Days * 86400 + Hour * 3600 + Minute * 60 + Second;
+	*pSeconds = Days * 86400 + static_cast<int64_t>(Hour) * 3600 + static_cast<int64_t>(Minute) * 60 + Second;
 	return true;
 }
 

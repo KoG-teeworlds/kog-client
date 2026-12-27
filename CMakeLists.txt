@@ -3837,9 +3837,9 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_atomic_write_test.cpp
     kog_attest_test.cpp
     kog_attest_vector.h
-    kog_client_pass_test.cpp
     kog_build_test.cpp
     kog_channel_test.cpp
+    kog_client_pass_test.cpp
     kog_community_test.cpp
     kog_config_backup_test.cpp
     kog_crash_text_test.cpp

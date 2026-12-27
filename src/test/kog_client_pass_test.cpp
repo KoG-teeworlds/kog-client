@@ -1,5 +1,6 @@
 #include <engine/shared/kog_client_pass.h>
 #include <engine/shared/kog_hello.h>
+#include <engine/shared/kog_login.h>
 
 #include <gtest/gtest.h>
 
