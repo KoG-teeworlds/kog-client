@@ -144,6 +144,16 @@ bool CKogLogin::LoadSeed(uint8_t (&aSeed)[KogLogin::SEED_SIZE])
 	return Ok;
 }
 
+bool CKogLogin::LoadDeviceId(char *pBuf, size_t Size)
+{
+	KogLogin::SDeviceKey Key;
+	const bool Ok = LoadKey(&Key) && (size_t)str_length(Key.m_aId) < Size;
+	if(Ok)
+		str_copy(pBuf, Key.m_aId, Size);
+	KogLogin::Wipe(&Key, sizeof(Key));
+	return Ok;
+}
+
 void CKogLogin::Unlock(const char *pPassphrase)
 {
 	if(m_KeyState != EKeyState::LOCKED)
@@ -153,6 +163,7 @@ void CKogLogin::Unlock(const char *pPassphrase)
 	if(Result == KogKeyFile::ELoad::OK && KogLogin::DecodeKey(aBlob, &m_UnlockedKey))
 	{
 		m_KeyState = EKeyState::UNLOCKED;
+		GameClient()->m_KogClientPass.OnKeyChanged();
 		Succeed(Localize("Device key unlocked."));
 	}
 	else if(Result == KogKeyFile::ELoad::WRONG_PASSPHRASE)
@@ -410,6 +421,7 @@ void CKogLogin::StartLogout()
 	}
 	m_KeyState = EKeyState::NONE;
 	WipeUnlocked();
+	GameClient()->m_KogClientPass.OnKeyChanged();
 	g_Config.m_ClKogAccountName[0] = '\0';
 	Reset();
 	if(WasLocked)
@@ -812,6 +824,7 @@ void CKogLogin::StepDevice()
 	}
 	m_KeyState = EKeyState::PLAIN;
 	m_aFingerprint[0] = '\0';
+	GameClient()->m_KogClientPass.OnKeyChanged();
 	m_Failures = 0;
 	m_RetryAtMs = 0;
 	str_copy(g_Config.m_ClKogAccountName, m_aAccountName);

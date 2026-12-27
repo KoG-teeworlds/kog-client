@@ -2564,6 +2564,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   kog_atomic_write.h
   kog_attest.cpp
   kog_attest.h
+  kog_client_pass.cpp
+  kog_client_pass.h
   kog_community.h
   kog_config_backup.cpp
   kog_config_backup.h
@@ -2962,6 +2964,8 @@ if(CLIENT)
     components/key_binder.h
     components/kog/kog_attest.cpp
     components/kog/kog_attest.h
+    components/kog/kog_client_pass.cpp
+    components/kog/kog_client_pass.h
     components/kog/kog_hello.cpp
     components/kog/kog_hello.h
     components/kog/kog_install_proof.cpp
@@ -3835,6 +3839,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     kog_attest_vector.h
     kog_build_test.cpp
     kog_channel_test.cpp
+    kog_client_pass_test.cpp
     kog_community_test.cpp
     kog_config_backup_test.cpp
     kog_crash_text_test.cpp
@@ -4624,6 +4629,7 @@ endif()
 set(KOG_STRICT_SOURCES
   src/engine/client/kog_keystore.cpp
   src/engine/shared/kog_atomic_write.cpp
+  src/engine/shared/kog_client_pass.cpp
   src/engine/shared/kog_config_backup.cpp
   src/engine/shared/kog_crash_text.cpp
   src/engine/shared/kog_ddnet_import.cpp

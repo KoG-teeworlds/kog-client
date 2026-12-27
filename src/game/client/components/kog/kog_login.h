@@ -59,6 +59,8 @@ public:
 	void Unlock(const char *pPassphrase);
 	void SetPassphrase(const char *pNew, const char *pCurrent);
 	void RemovePassphrase(const char *pCurrent);
+	// The id of the device as the account server issued it (UUID text). False: no key, or it is locked.
+	bool LoadDeviceId(char *pBuf, size_t Size);
 	// The fingerprint of the key as kog.tw lists it, 16 hex characters. Empty: no key, or it is locked.
 	const char *Fingerprint();
 	// The account page of the website, where the devices are listed and revoked. False: the account address is unusable.
