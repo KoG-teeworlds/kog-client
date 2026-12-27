@@ -33,8 +33,15 @@ bool MaySendHello(const SHelloDecision &Decision)
 	return Decision.m_SwitchOn && Decision.m_ServerIsKog && Decision.m_MainConnection && !Decision.m_Sixup && Decision.m_Offer != 0;
 }
 
-void PackClientHello(CAbstractPacker *pPacker, uint32_t Offer, const char *pBuild, const char *pChannel)
+bool MayAnnounceKeyId(bool SettingOn, bool HoldsPass, bool KeyUsable)
 {
+	return SettingOn && HoldsPass && KeyUsable;
+}
+
+void PackClientHello(CAbstractPacker *pPacker, uint32_t Offer, const char *pBuild, const char *pChannel, const uint8_t (*paKeyId)[KEY_ID_SIZE])
+{
+	if(paKeyId == nullptr)
+		Offer &= ~Bit(EKogCap::CLIENT_PASS);
 	int Count = 0;
 	for(int Cap = 0; Cap < (int)EKogCap::COUNT; Cap++)
 		Count += (Offer >> Cap) & 1;
@@ -47,6 +54,8 @@ void PackClientHello(CAbstractPacker *pPacker, uint32_t Offer, const char *pBuil
 	}
 	pPacker->AddString(pBuild, 31);
 	pPacker->AddString(pChannel, 15);
+	if(Has(Offer, EKogCap::CLIENT_PASS))
+		pPacker->AddRaw(*paKeyId, KEY_ID_SIZE);
 }
 
 bool UnpackServerHello(CUnpacker *pUnpacker, SServerHello *pHello)

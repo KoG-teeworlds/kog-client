@@ -40,8 +40,18 @@ struct SHelloDecision
 // dummy and an empty offer: never.
 bool MaySendHello(const SHelloDecision &Decision);
 
-// revision, number of ids, the ids, build, channel. Only the capabilities in the offer are listed.
-void PackClientHello(CAbstractPacker *pPacker, uint32_t Offer, const char *pBuild, const char *pChannel);
+enum
+{
+	KEY_ID_SIZE = 16,
+};
+
+// Whether the key id of the install key is announced (client_pass). The client only hints: the server still wants
+// the attestation. Off by default: the hello is then byte for byte the one without the feature.
+bool MayAnnounceKeyId(bool SettingOn, bool HoldsPass, bool KeyUsable);
+
+// revision, number of ids, the ids, build, channel, and with client_pass in the offer the 16 bytes of the key id.
+// Only the capabilities in the offer are listed; client_pass without a key id is dropped from the offer.
+void PackClientHello(CAbstractPacker *pPacker, uint32_t Offer, const char *pBuild, const char *pChannel, const uint8_t (*paKeyId)[KEY_ID_SIZE] = nullptr);
 
 struct SServerHello
 {

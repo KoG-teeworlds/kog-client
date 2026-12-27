@@ -227,3 +227,60 @@ TEST(KogHello, ClientAttestIsInTheFormattedMask)
 	KogHello::FormatMask(LOGIN | ATTEST, aBuf, sizeof(aBuf));
 	EXPECT_STREQ(aBuf, "client_login,client_attest");
 }
+
+static const uint32_t PASS = 1u << (int)EKogCap::CLIENT_PASS;
+
+TEST(KogHello, ClientPassIsId11)
+{
+	EXPECT_EQ(KogHello::WireId(EKogCap::CLIENT_PASS), 11);
+	EXPECT_STREQ(KogHello::Label(EKogCap::CLIENT_PASS), "client_pass");
+}
+
+TEST(KogHello, ClientPassAnnouncesTheKeyIdAfterTheChannel)
+{
+	uint8_t aKeyId[KogHello::KEY_ID_SIZE];
+	for(int i = 0; i < KogHello::KEY_ID_SIZE; i++)
+		aKeyId[i] = (uint8_t)(0xA0 + i);
+	CPacker Packer;
+	Packer.Reset();
+	KogHello::PackClientHello(&Packer, LOGIN | ATTEST | PASS, "1.3.0", "stable", &aKeyId);
+	// revision 1, three ids (1, 4, 11), build, channel, then the 16 bytes
+	static const unsigned char s_aHead[] = {0x01, 0x03, 0x01, 0x04, 0x0B, '1', '.', '3', '.', '0', 0, 's', 't', 'a', 'b', 'l', 'e', 0};
+	ASSERT_EQ(Packer.Size(), (int)sizeof(s_aHead) + KogHello::KEY_ID_SIZE);
+	EXPECT_EQ(0, memcmp(Packer.Data(), s_aHead, sizeof(s_aHead)));
+	EXPECT_EQ(0, memcmp(Packer.Data() + sizeof(s_aHead), aKeyId, sizeof(aKeyId)));
+}
+
+TEST(KogHello, ClientPassOffIsIdenticalToToday)
+{
+	uint8_t aKeyId[KogHello::KEY_ID_SIZE] = {1};
+	CPacker Without;
+	Without.Reset();
+	KogHello::PackClientHello(&Without, LOGIN | ATTEST, "1.3.0", "stable");
+	// a key id that is passed but not offered is never written
+	CPacker Passed;
+	Passed.Reset();
+	KogHello::PackClientHello(&Passed, LOGIN | ATTEST, "1.3.0", "stable", &aKeyId);
+	ASSERT_EQ(Without.Size(), Passed.Size());
+	EXPECT_EQ(0, memcmp(Without.Data(), Passed.Data(), Without.Size()));
+}
+
+TEST(KogHello, ClientPassWithoutKeyIdIsDropped)
+{
+	CPacker Packer;
+	Packer.Reset();
+	KogHello::PackClientHello(&Packer, LOGIN | PASS, "1.3.0", "stable");
+	CPacker Plain;
+	Plain.Reset();
+	KogHello::PackClientHello(&Plain, LOGIN, "1.3.0", "stable");
+	ASSERT_EQ(Packer.Size(), Plain.Size());
+	EXPECT_EQ(0, memcmp(Packer.Data(), Plain.Data(), Plain.Size()));
+}
+
+TEST(KogHello, KeyIdIsAnnouncedOnlyWithPassAndSetting)
+{
+	EXPECT_TRUE(KogHello::MayAnnounceKeyId(true, true, true));
+	EXPECT_FALSE(KogHello::MayAnnounceKeyId(false, true, true)) << "kill switch";
+	EXPECT_FALSE(KogHello::MayAnnounceKeyId(true, false, true)) << "no pass";
+	EXPECT_FALSE(KogHello::MayAnnounceKeyId(true, true, false)) << "no usable key";
+}
