@@ -63,8 +63,9 @@ while IFS= read -r change; do
   [ -z "$change" ] || extra+=(--change "$change")
 done <<< "${CHANGES:-}"
 
+# ${a[@]+"${a[@]}"}: the bash 3.2 of macOS takes an empty array for unset under set -u
 python3 scripts/kog/make_manifest.py draft --channel "$channel" --version "$version" --repo "$repo" --tag "$tag" --data work/linux \
-  "${base_args[@]}" "${previous_args[@]}" "${extra[@]}" \
+  "${base_args[@]}" ${previous_args[@]+"${previous_args[@]}"} ${extra[@]+"${extra[@]}"} \
   "${package_args[@]}" --client "linux-x86_64=work/linux/$exe" --client "win64=work/windows/$exe.exe" \
   --out release/update.draft.json --uploads work/uploads.json
 
