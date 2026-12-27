@@ -7,6 +7,7 @@
 #include <engine/message.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
+#include <engine/shared/kog_login.h>
 #include <engine/shared/packer.h>
 #include <engine/shared/protocol.h>
 #include <engine/shared/protocol_ex.h>
@@ -169,6 +170,8 @@ void CKogHello::OnStateChange(int NewState, int OldState)
 		m_Sent = false;
 		m_Answered = false;
 		m_InfoSent = false;
+		m_HaveKeyId = false;
+		mem_zero(m_aKeyId, sizeof(m_aKeyId));
 		mem_zero(m_aHelloHash, sizeof(m_aHelloHash));
 	}
 	else if(NewState == IClient::STATE_ONLINE)
@@ -193,7 +196,24 @@ uint32_t CKogHello::Offer() const
 		Offer |= KogHello::Bit(EKogCap::INSTALL_PROOF);
 	if(g_Config.m_ClKogPuzzle)
 		Offer |= KogHello::Bit(EKogCap::PUZZLE);
+	if(KogHello::MayAnnounceKeyId(g_Config.m_ClKogClientPass != 0, m_HoldsPass, GameClient()->m_KogLogin.KeyUsable()) && KogHello::Has(Offer, EKogCap::CLIENT_ATTEST))
+		Offer |= KogHello::Bit(EKogCap::CLIENT_PASS);
 	return Offer;
+}
+
+bool CKogHello::LoadKeyId()
+{
+	if(m_HaveKeyId)
+		return true;
+	uint8_t aSeed[KogLogin::SEED_SIZE];
+	if(!GameClient()->m_KogLogin.LoadSeed(aSeed))
+		return false;
+	uint8_t aPublicKey[KogLogin::PUBLIC_KEY_SIZE];
+	KogLogin::PublicKeyFromSeed(aSeed, aPublicKey);
+	KogLogin::Wipe(aSeed, sizeof(aSeed));
+	KogAttest::KeyId(aPublicKey, m_aKeyId);
+	m_HaveKeyId = true;
+	return true;
 }
 
 bool CKogHello::MakeHello(CAbstractPacker *pPacker)
@@ -212,7 +232,10 @@ bool CKogHello::MakeHello(CAbstractPacker *pPacker)
 	if(!KogHello::MaySendHello(Decision))
 		return false;
 
-	KogHello::PackClientHello(pPacker, Decision.m_Offer, KOG_CLIENT_VERSION, KOG_CLIENT_CHANNEL);
+	if(KogHello::Has(Decision.m_Offer, EKogCap::CLIENT_PASS) && !LoadKeyId())
+		Decision.m_Offer &= ~KogHello::Bit(EKogCap::CLIENT_PASS);
+	const bool Announce = KogHello::Has(Decision.m_Offer, EKogCap::CLIENT_PASS);
+	KogHello::PackClientHello(pPacker, Decision.m_Offer, KOG_CLIENT_VERSION, KOG_CLIENT_CHANNEL, Announce ? &m_aKeyId : nullptr);
 	m_Offered = Decision.m_Offer;
 	m_Sent = true;
 	KogAttest::HelloHash(pPacker->Data(), pPacker->Size(), m_aHelloHash);

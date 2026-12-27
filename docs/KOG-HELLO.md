@@ -15,6 +15,7 @@ One message, `kog-client-hello@kog.tw`, right after the normal DDNet version rep
 | ids | the numbers of the KoG features this client supports right now (at most 64) |
 | build | the client version, for example `0.1.0` or `0.2.0-canary.57` |
 | channel | `stable`, `canary` or `dev` |
+| key id | optional, only with `client_pass` (id 11): 16 raw bytes, the first 16 bytes of SHA-256 of the install public key |
 
 It contains no account name, no device id, no key, no address of yours and no random per-install value. (The id 9 only says that the client can send an install ID; the ID itself goes in a separate message, only after you said yes, see [KOG_INSTALL_INFO.md](KOG_INSTALL_INFO.md).) It is not
 encrypted (the game connection is not), so treat the build and the channel as public.
@@ -42,6 +43,7 @@ The numbers are written once and never reused. They are the same on every client
 | 6 | `puzzle` | `cl_kog_puzzle` (on) | the client solves one small SHA-256 puzzle if the server asks while it is under pressure: one thread, at most 5 seconds, never above difficulty 24; the server only counts it for now (shadow). See `docs/protocol/connect-puzzle.md` in `kog-2.0-server` |
 | 9 | `install_info` | the install ID file could be read or created | the client may send `kog-install-info@kog.tw` (a random install ID and coarse environment buckets), only if `kog_share_install_id` is on; the first time it asks you in a popup, default no. See [KOG_INSTALL_INFO.md](KOG_INSTALL_INFO.md) |
 | 10 | `install_proof` | `kog_install_proof` (off) | the client may answer a fresh challenge with its own install key, see [INSTALL-PROOF.md](INSTALL-PROOF.md) |
+| 11 | `client_pass` | `cl_kog_client_pass` (off), the account holds a client pass, the key is usable and `client_attest` is offered | the key id follows the channel in the hello, so the server can ask for the attestation before you join. The id is a hint, the server still requires the proof. See the client pass design in `kog-2.0-server` (issue 520) |
 
 The list is generated from one table in `src/engine/shared/kog_protocol.h` (`KOG_CAPABILITIES`); adding a feature is
 one line there. A feature is offered only if its own settings are on.
@@ -61,6 +63,7 @@ The join proof answers a challenge only if `client_login` was agreed in this con
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| `cl_kog_client_pass` | off | Off: the key id is never announced; the hello is byte for byte the one without the feature |
 | `kog_hello` | off in stable, on in canary and dev builds | Off: no hello is ever sent, the client behaves as a stock client towards every server |
 
 Console: `kog_caps` prints what this client offers, whether a hello was sent and answered on this connection, and what
@@ -69,7 +72,7 @@ was agreed. `kog_version` prints the version.
 ## Tests
 
 `src/test/kog_hello_test.cpp`: the table (ids unique, `client_login` is 1), the two message UUIDs, the bytes of a
-hello, only the offered ids are listed, long texts, every malformed answer, unknown ids and a newer revision, that a
+hello (also with the key id, and byte identical with the setting off), only the offered ids are listed, long texts, every malformed answer, unknown ids and a newer revision, that a
 server cannot enable what the client did not offer, and the decision to send (vanilla server, switch off, dummy, 0.7,
 empty offer: nothing). The test of the join proof decision also checks that it needs the agreed feature. Not tested
 automatically: the exchange with a running KoG server.
