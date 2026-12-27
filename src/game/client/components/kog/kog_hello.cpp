@@ -196,7 +196,7 @@ uint32_t CKogHello::Offer() const
 		Offer |= KogHello::Bit(EKogCap::INSTALL_PROOF);
 	if(g_Config.m_ClKogPuzzle)
 		Offer |= KogHello::Bit(EKogCap::PUZZLE);
-	if(KogHello::MayAnnounceKeyId(g_Config.m_ClKogClientPass != 0, m_HoldsPass, GameClient()->m_KogLogin.KeyUsable()) && KogHello::Has(Offer, EKogCap::CLIENT_ATTEST))
+	if(KogHello::MayAnnounceKeyId(g_Config.m_ClKogClientPass != 0, GameClient()->m_KogClientPass.Holds(), GameClient()->m_KogLogin.KeyUsable()) && KogHello::Has(Offer, EKogCap::CLIENT_ATTEST))
 		Offer |= KogHello::Bit(EKogCap::CLIENT_PASS);
 	return Offer;
 }

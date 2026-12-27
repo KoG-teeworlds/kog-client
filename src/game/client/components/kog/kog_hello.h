@@ -26,7 +26,6 @@ class CKogHello : public CComponent
 	bool m_HaveShareId = false;
 	bool m_InfoSent = false;
 
-	bool m_HoldsPass = false;
 	bool m_HaveKeyId = false;
 	uint8_t m_aKeyId[KogHello::KEY_ID_SIZE] = {};
 	bool LoadKeyId();
@@ -54,10 +53,6 @@ public:
 	// SHA-256 of the fields of the hello sent on this connection, the attestation signs it. False: no hello was sent.
 	bool HelloHash(uint8_t (&aHash)[KogAttest::HASH_SIZE]) const;
 	bool Has(EKogCap Cap) const { return KogHello::Has(m_Negotiated, Cap); }
-
-	// Whether the account holds a client pass. Nothing sets it yet: until the client learns it (kog-client#151) the key
-	// id is never announced.
-	void SetHoldsPass(bool HoldsPass) { m_HoldsPass = HoldsPass; }
 
 	// The player answered the one-time question about sharing the install ID.
 	void OnShareAnswered(bool Share);

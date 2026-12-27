@@ -53,6 +53,7 @@
 #include "components/kog/kog_attest.h"
 #include "components/kog/kog_hello.h"
 #include "components/kog/kog_install_proof.h"
+#include "components/kog/kog_client_pass.h"
 #include "components/kog/kog_login.h"
 #include "components/kog/kog_network.h"
 #include "components/kog/kog_notices.h"
@@ -241,6 +242,7 @@ public:
 	CTClient m_TClient;
 	CKogHello m_KogHello;
 	CKogLogin m_KogLogin;
+	CKogClientPass m_KogClientPass;
 	KogQuests::CList m_KogQuests;
 	CKogNotices m_KogNotices;
 	CKogTrust m_KogTrust;
